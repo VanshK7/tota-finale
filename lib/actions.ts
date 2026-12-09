@@ -1,6 +1,7 @@
 "use client";
 import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase } from "./store";
 import { L, normT, sleep, clamp } from "./helpers";
+import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop } from "./audio";
@@ -130,6 +131,7 @@ export function checkDone() {
 }
 
 export function go(t: string) {
+  react("hop");
   const st = getStore();
   if (["aaah", "read", "fluency", "loud", "breath"].includes(t)) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }
@@ -157,7 +159,7 @@ export function langCycle() {
   toast(({ hi: "हिन्दी", hinglish: "Hinglish", en: "English" } as const)[st.S.lang]);
 }
 
-export function openStreakSheet() { const st = getStore(); buzz(8); st.ui.sheet = { kind: "streak" }; emit(); }
+export function openStreakSheet() { const st = getStore(); react("chirp"); buzz(8); st.ui.sheet = { kind: "streak" }; emit(); }
 export function closeSheet(nav?: boolean) {
   const st = getStore(); st.ui.sheet = null; emit();
   if (nav) go("today");

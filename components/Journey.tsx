@@ -3,6 +3,7 @@ import { useToto } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
+import BirdArt from "./BirdArt";
 
 export default function Journey() {
   const { S } = useToto();
@@ -40,8 +41,9 @@ export default function Journey() {
   let curSet = false;
   return (
     <>
-      <div className="jhead">
+      <div className="jhead" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div className="sec" style={{ margin: 0 }}>{L("आज का सफ़र", "Today's journey")}</div>
+        <BirdArt pose="flying" width={56} />
       </div>
       <div className="jpath">
         {nodes.map((n) => {

@@ -3,6 +3,7 @@ import { useToto } from "@/lib/store";
 import { go, greet } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
 import { useEffect, useRef, useCallback, useState } from "react";
+import { react } from "./BirdArt";
 import Landing from "./Landing";
 import Today from "./Today";
 import Journey from "./Journey";
@@ -33,6 +34,7 @@ export default function App() {
   const greetedRef = useRef(false);
 
   const confetti = useCallback(() => {
+    react("celebrate");
     const c = confettiRef.current; if (!c) return;
     const ctx = c.getContext("2d"); if (!ctx) return;
     c.width = c.clientWidth * 2; c.height = c.clientHeight * 2;

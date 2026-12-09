@@ -773,6 +773,21 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .bart.sleeping .ba-lid{animation:none;transform:translate(-50%,-52%) scaleY(1)}
 .bart.sleeping .ba-pup{opacity:0}
 .bart:active{transform:scale(.965)}
+.bart{transition:transform .18s ease-out;cursor:pointer}
+.bart:not(.listening):not(.speaking):not(.sleeping):hover{animation-play-state:paused;transform:scale(1.025) rotate(1.2deg)}
+.bart.react-hop{animation:ba-hop .5s cubic-bezier(.3,1.6,.5,1) 1}
+.bart.react-tilt{animation:ba-tilt .6s ease-in-out 1}
+.bart.react-flap{animation:ba-flap .55s ease-in-out 1}
+@keyframes ba-tilt{0%{transform:rotate(0)}30%{transform:rotate(-7deg)}65%{transform:rotate(4deg)}100%{transform:rotate(0)}}
+@keyframes ba-flap{0%,100%{transform:scaleX(1) scaleY(1)}25%{transform:scaleX(1.12) scaleY(.94)}50%{transform:scaleX(.94) scaleY(1.05)}75%{transform:scaleX(1.08) scaleY(.96)}}
+.ba-spark{position:absolute;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#FFD60A,#FF9F0A);pointer-events:none;animation:ba-spark .7s ease-out forwards;z-index:3}
+@keyframes ba-spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx),var(--sy)) scale(.2);opacity:0}}
+.mascot-xs,.mascot{animation:ba-breathe 3.4s ease-in-out infinite;transform-origin:50% 88%}
+@media (prefers-reduced-motion: reduce){
+  .bart,.bart:hover,.bart.react-hop,.bart.react-tilt,.bart.react-flap,.bart.happy,.bart.thinking,.bart.speaking,.mascot-xs,.mascot{animation:none !important;transform:none !important;transition:none !important}
+  .ba-lid{animation:none !important}
+  .ba-spark{display:none !important}
+}
 
 /* Strong Voice (loudness) */
 .loudstage{position:relative;width:220px;height:220px;margin:8px auto 4px}

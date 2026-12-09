@@ -3,7 +3,7 @@ import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, unlockAudio } from "@/lib/audio";
 import { clamp } from "@/lib/helpers";
-import BirdArt from "./BirdArt";
+import BirdArt, { react } from "./BirdArt";
 import { useEffect, useRef, useState } from "react";
 
 /* Calm Breathing: 4 in, 2 hold, 6 out. Steady breath is the base of a steady voice.
@@ -78,7 +78,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         }
       }
       const wasHeard = hearRef.current >= 0.5;
-      if (wasHeard) { heardCount++; buzz(12); }
+      if (wasHeard) { heardCount++; react("hop"); buzz(12); }
       setHeard((h) => [...h, wasHeard]);
       setCycles((x) => x + 1);
     }
