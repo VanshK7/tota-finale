@@ -8,8 +8,9 @@ img = (modal.Image.debian_slim(python_version="3.11")
 
 SARVAM = "https://api.sarvam.ai"
 OR = "https://openrouter.ai/api/v1/chat/completions"
-OC = "https://opencode.ai/inference/openai/v1/chat/completions"
-OC_MODELS = ("deepseek-v4.1-flash", "glm-5.3-flash")  # Vansh: whichever works first goes live
+OC = "https://opencode.ai/inference/go/v1/chat/completions"
+OC_HEADERS_EXTRA = {"x-opencode-session": "tota-demo-shared"}  # Go needs a stable session id for routing
+OC_MODELS = ("glm-5.3-flash", "deepseek-v4.1-flash")  # Vansh: whichever works first goes live
 ALLOWED = ("google/gemini-4-neon", "google/gemini-4-hydrogen")  # only these two, per owner
 LISTEN_MODEL = "google/gemini-4-hydrogen"
 CHAT_MODEL = "google/gemini-4-hydrogen"
@@ -136,7 +137,7 @@ def web():
                 try:
                     body = {"model": ocm, "max_tokens": 1600,
                             "messages": [{"role": "system", "content": sys + "\nAnswer with ONLY a JSON object, no other text."}] + msgs}
-                    r = await client.post(OC, headers={"Authorization": "Bearer " + OCK}, json=body)
+                    r = await client.post(OC, headers={"Authorization": "Bearer " + OCK, **OC_HEADERS_EXTRA}, json=body)
                     if r.status_code == 200:
                         txt = (r.json()["choices"][0]["message"].get("content") or "").strip()
                         if txt:
@@ -201,7 +202,7 @@ def web():
         text = payload["text"][:900]; lang = payload.get("lang", "hi-IN")
         r = await client.post(f"{SARVAM}/text-to-speech", headers={"api-subscription-key": SK},
                               json={"text": text, "target_language_code": lang, "model": "bulbul:v3",
-                                    "speaker": payload.get("speaker", "priya"), "pace": payload.get("pace", 0.95)})
+                                    "speaker": payload.get("speaker", "kavya"), "pace": payload.get("pace", 0.95)})
         if r.status_code != 200:
             return JSONResponse({"error": r.text[:300]}, status_code=502)
         return {"audio": r.json()["audios"][0]}
