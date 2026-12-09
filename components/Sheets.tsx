@@ -1,10 +1,10 @@
 "use client";
-import { useTota, streak, dayKey, addDays } from "@/lib/store";
+import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { closeSheet } from "@/lib/actions";
 import { lastTalkedAbout } from "@/lib/helpers";
 
 export default function Sheets() {
-  const { S, ui } = useTota();
+  const { S, ui } = useToto();
   if (!ui.sheet) return null;
   const n = streak(), first = S.name.split(" ")[0];
   const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), d: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
@@ -12,7 +12,7 @@ export default function Sheets() {
     return (
       <div id="sheet">
         <div className="in center">
-          <img className="mascot-sm" src="/tota_flying.png" alt="Tota flying with joy" style={{ width: 150 }} />
+          <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" style={{ width: 150 }} />
           <div className="bignum">{n}</div>
           <div className="bigsub">{S.lang === "hi" ? "दिन लगातार" : "days together"}</div>
           <div className="dots7" style={{ maxWidth: 340, margin: "18px auto 0" }}>
@@ -29,14 +29,14 @@ export default function Sheets() {
   return (
     <div id="sheet">
       <div className="in">
-        <img className="mascot-sm" src="/tota_flying.png" alt="Tota flying with joy" />
+        <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" />
         <h2>Well done, {first}!</h2>
         <p className="center" style={{ fontSize: 18, color: "var(--ink2)", margin: "6px 0 14px" }}>
           All of today&#39;s goals are done. <b>{n} days</b> in a row.
         </p>
         <div className="wa">
           <small>Message to the family · for Aarav</small>
-          Tota: {first} finished all of today's goals and is on a {n}-day streak. Today he talked about {lastTalkedAbout()}. A short message from you would make his day.
+          Toto: {first} finished all of today's goals and is on a {n}-day streak. Today he talked about {lastTalkedAbout()}. A short message from you would make his day.
         </div>
         <p className="fine">Preview only. In the real app this goes to the family&#39;s WhatsApp. Nothing was sent in this demo.</p>
         <button className="btn green big" style={{ width: "100%", marginTop: 14 }} onClick={() => closeSheet(true)}>Continue</button>

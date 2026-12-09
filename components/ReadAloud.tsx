@@ -1,6 +1,6 @@
 "use client";
 import BirdArt from "./BirdArt";
-import { useTota, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz } from "@/lib/store";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen } from "@/lib/api";
@@ -15,7 +15,7 @@ const SENTENCES = [
 ];
 
 export default function ReadAloud({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [msg, setMsg] = useState("Tap and read");
   const [rec, setRec] = useState(false);
   const [busyCls, setBusyCls] = useState(false);

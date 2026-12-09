@@ -93,7 +93,7 @@ export const resetDemo = () => {
   window.location.href = window.location.pathname + window.location.hash;
 };
 
-export function useTota(): Store {
+export function useToto(): Store {
   useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
     () => version,

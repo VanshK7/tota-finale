@@ -1,5 +1,5 @@
 "use client";
-import { useTota, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen } from "@/lib/api";
@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 const CATS = [{ h: "फलों के नाम", e: "fruits" }, { h: "शहरों के नाम", e: "cities" }, { h: "फूलों के नाम", e: "flowers" }, { h: "मिठाइयों के नाम", e: "sweets" }];
 
 export default function Fluency({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [msg, setMsg] = useState("Tap to start");
   const [time, setTime] = useState("20");
   const [rec, setRec] = useState(false);

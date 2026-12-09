@@ -1,5 +1,5 @@
 "use client";
-import { useTota, dayKey, persist, buzz } from "@/lib/store";
+import { useToto, dayKey, persist, buzz } from "@/lib/store";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio } from "@/lib/audio";
 import { clamp } from "@/lib/helpers";
@@ -7,7 +7,7 @@ import { MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
 
 export default function Aaah({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [msg, setMsg] = useState<React.ReactNode>(`Tap and say "aaaah"`);
   const [time, setTime] = useState("0.0s");
   const [rec, setRec] = useState(false);

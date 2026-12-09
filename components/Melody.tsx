@@ -1,5 +1,5 @@
 "use client";
-import { useTota, persist, buzz, getStore, save, dayKey } from "@/lib/store";
+import { useToto, persist, buzz, getStore, save, dayKey } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { getMic, unlockAudio } from "@/lib/audio";
 import { clamp } from "@/lib/helpers";
@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 
 /* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!.
    Say "ooo" and slide your voice from low to high, like a little siren.
-   Tota rides the ladder with your voice. 3 glides, semitone range is the score. */
+   Toto rides the ladder with your voice. 3 glides, semitone range is the score. */
 
 function pitchOf(buf: Float32Array, sr: number): number | null {
   let rms = 0;
@@ -35,7 +35,7 @@ function pitchOf(buf: Float32Array, sr: number): number | null {
 const GLIDES = 3, GLIDE_MS = 5000;
 
 export default function Melody({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [msg, setMsg] = useState("Tap, then glide low to high");
   const [round, setRound] = useState(0);
   const [pos, setPos] = useState(0.15);
@@ -95,7 +95,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Melody Voice</div>
-      <div className="sub">Say "ooo" and slide your voice from low to high. Tota rides along.</div>
+      <div className="sub">Say "ooo" and slide your voice from low to high. Toto rides along.</div>
       <div className="card center">
         <div className="melstage">
           <div className="meltrack" aria-hidden="true">

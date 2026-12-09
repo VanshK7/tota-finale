@@ -1,5 +1,5 @@
 "use client";
-import { useTota, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { clamp } from "@/lib/helpers";
@@ -9,9 +9,9 @@ import { useRef, useState } from "react";
 
 /* Strong Voice: loudness practice inspired by LSVT LOUD.
    The parrot is a living mirror of your voice: the louder you speak,
-   the more alive Tota gets. 15 seconds, keep your voice in the strong zone. */
+   the more alive Toto gets. 15 seconds, keep your voice in the strong zone. */
 export default function Loud({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [msg, setMsg] = useState("Tap, then speak up");
   const [pct, setPct] = useState(0);
   const [time, setTime] = useState("15");
@@ -60,7 +60,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Strong Voice</div>
-      <div className="sub">Speak up, loud and clear. Your voice wakes Tota up.</div>
+      <div className="sub">Speak up, loud and clear. Your voice wakes Toto up.</div>
       <div className="card center">
         <div className="loudstage">
           <svg className="loudarc" viewBox="0 0 220 220" aria-hidden="true">

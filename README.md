@@ -1,7 +1,7 @@
-# Tota — Build A (finale)
+# Toto — Build A (finale)
 
 A warm voice companion for older adults working on speech strength: daily Hinglish
-check-ins with Tota the parrot, voice-strength games inspired by LSVT LOUD and
+check-ins with Toto the parrot, voice-strength games inspired by LSVT LOUD and
 SPEAK OUT!, a memory book, a family view, and a weekly wellness report for the
 care team (wellness tracking, not a diagnosis).
 

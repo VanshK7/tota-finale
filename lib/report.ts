@@ -46,7 +46,7 @@ export function openDoctorReport() {
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Tota voice report</title><style>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Toto voice report</title><style>
   body{font-family:-apple-system,'Inter',system-ui,sans-serif;color:#1D1D1F;max-width:640px;margin:32px auto;padding:0 20px}
   h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em} h2{font-size:17px;margin:26px 0 8px}
   .sub{color:#6E6E73;font-size:14px;margin-bottom:20px}
@@ -59,7 +59,7 @@ export function openDoctorReport() {
   .fine{margin-top:28px;font-size:12.5px;color:#A1A1A6;line-height:1.5}
   @media print{body{margin:0}}</style></head><body>
   <h1>Weekly voice report</h1>
-  <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Tota</div>
+  <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Toto</div>
   <h2>This week</h2>
   <div class="row"><b>Days active</b><span>${weekActive} of 7</span></div>
   <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
@@ -72,7 +72,7 @@ export function openDoctorReport() {
   <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag">${trendWord(pc1, pc2)}</span></div>
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
   <div class="trend"><div><b>Breath support (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
-  <p class="fine">Tota measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
+  <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
   const w = window.open("", "_blank");

@@ -22,7 +22,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   }, []);
   const p = pose || "proud";
   return (
-    <div ref={root} className={"bart " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Tota the parrot">
+    <div ref={root} className={"bart " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot">
       <img src={`/tota_${p}.png`} alt="" draggable={false} />
       {p === "proud" && <>
         <i className="ba-pup" style={{ left: "43.1%", top: "20.8%" }} />

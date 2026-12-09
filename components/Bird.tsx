@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/* Tota: layered SVG parrot. Reacts to phase (listening/thinking/speaking/happy/sleeping),
+/* Toto: layered SVG parrot. Reacts to phase (listening/thinking/speaking/happy/sleeping),
    voice level (--l on :root while recording), speech level (--talk on :root while TTS plays),
    pointer (eyes follow), and taps. */
 export default function Bird({ state, id, width }: { state?: string; id?: string; width?: number }) {
@@ -27,7 +27,7 @@ export default function Bird({ state, id, width }: { state?: string; id?: string
 
   const st = state || "";
   return (
-    <div ref={root} className={"bbird " + st} id={id} style={width ? { width } : undefined} role="img" aria-label="Tota the parrot">
+    <div ref={root} className={"bbird " + st} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot">
       <svg viewBox="0 0 240 260" width="100%" height="100%">
         <defs>
           <linearGradient id="bb-body" x1="0" y1="0" x2="0" y2="1">

@@ -1,10 +1,10 @@
 "use client";
-import { useTota, buzz } from "@/lib/store";
+import { useToto, buzz } from "@/lib/store";
 import { useState } from "react";
 import BirdArt from "./BirdArt";
 
 export default function Stage({ pose }: { pose?: string }) {
-  const { ui } = useTota();
+  const { ui } = useToto();
   const [pet, setPet] = useState(0);
   const p = pose || ui.pose;
   const hour = typeof window !== "undefined" ? new Date().getHours() : 12;

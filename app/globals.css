@@ -854,3 +854,12 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 @media(min-width:960px){
   #app:has(.wa)>.seg,#app:has(.ex)>.seg{width:max-content;margin-left:auto;margin-right:auto}
 }
+
+/* laptop game polish (Dec 9 round 2) */
+@media(min-width:960px){
+  #app:has(>.back)>.card{width:100%;max-width:720px;margin-left:auto;margin-right:auto;padding:26px 30px}
+  #app:has(>.back) .sent{font-size:32px}
+  #app:has(>.back) .mascot-sm{width:88px;height:88px}
+  #app:has(>.back) .big{font-size:40px}
+  #app:has(>.back) .btn.big{font-size:19px;padding:15px 30px}
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useTota, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import BirdArt from "./BirdArt";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,7 @@ const STEPS = [
 ] as const;
 
 export default function Breath({ confetti }: { confetti: () => void }) {
-  const { S } = useTota();
+  const { S } = useToto();
   const [running, setRunning] = useState(false);
   const [label, setLabel] = useState("Tap to begin");
   const [count, setCount] = useState("");

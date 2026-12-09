@@ -34,7 +34,7 @@ export const MIC_LABELS: Record<string, string> = {
   listening: "Listening…|",
   thinking: "Thinking…|",
   "speaking-wait": "One moment…|",
-  speaking: "Tota is speaking…|",
+  speaking: "Toto is speaking…|",
   idle: "Tap and talk|",
 };
 
@@ -43,8 +43,8 @@ export function setSay(text: string) { const st = getStore(); st.ui.say = text; 
 export function systemPrompt() {
   const S = getStore().S;
   const h = new Date().getHours(), part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
-  const mem = S.mem.slice(-24).map((m) => `- [${m.src === "doctor" ? "doctor note" : m.src === "family" ? "family note" : "told Tota"}] ${m.fact}`).join("\n");
-  return `You are Tota (तोता), a warm, playful parrot who is the daily friend of ${S.name}, an older person in India who may find speaking effortful. You talk by voice, so keep it short and natural.
+  const mem = S.mem.slice(-24).map((m) => `- [${m.src === "doctor" ? "doctor note" : m.src === "family" ? "family note" : "told Toto"}] ${m.fact}`).join("\n");
+  return `You are Toto (तोतो), a warm, playful parrot who is the daily friend of ${S.name}, an older person in India who may find speaking effortful. You talk by voice, so keep it short and natural.
 STYLE: 1 or 2 short sentences, at most 28 words. Warm, curious, a little humour, never childish. Ask ONE easy question that invites them to talk about their own life (family, food, songs, hometown, today). Use at most one remembered fact per reply, naturally, so they feel remembered.
 LANGUAGE (the user picked "${S.lang}"): ${S.lang === "en" ? 'Reply in simple English. Set lang to "en", and set speak = the reply.' : S.lang === "hi" ? 'Reply in Hindi written in Devanagari. Set lang to "hi", and set speak = the reply.' : 'Reply in the natural Hinglish of an educated urban Indian texting a respected elder: mostly simple English words with light Hindi grammar, calm, warm, respectful. The reply field MUST be in Roman script (Latin letters), never Devanagari. No fillers like "arre wah", no slang, no baby-talk, no exaggerated exclamations. Example tone: "Aarav se baat hui? Acha laga sunke. Kaunsi team jeeti?" Set lang to "hinglish", and set speak = the same reply written in Devanagari Hindi (for the voice).'}
 SAFETY: Never mention or guess any illness, never diagnose, never give medical advice. Only when they mention pain, a fall, an injury, or feeling clearly unwell (not ordinary tiredness, boredom or a slightly low mood), respond with warmth first, then gently suggest they call their family or their doctor themselves. For everyday tiredness or sadness, simply be warm: acknowledge it kindly, suggest rest or a small comfort like chai or a favourite song, and keep the conversation going. NEVER say you will tell, inform or notify anyone - you cannot; never promise any action beyond talking. If a doctor note exists, you may encourage it kindly as a friendly reminder, never as an order. Always encouraging, never correct their speech.
@@ -71,7 +71,7 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
     if (S.mem.some((x) => normT(x.fact) === normT(f))) return;
     S.mem.push({ fact: f, kind: KIND_ICON[m.kind || "other"] ? (m.kind as string) : "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() });
     const short = f.length > 42 ? f.slice(0, 42).replace(/\s+\S*$/, "") + "…" : f;
-    toast("Tota will remember: " + short);
+    toast("Toto will remember: " + short);
   });
   save(); setSay(reply); checkDone();
   if (j.topic) S.lastTopic = String(j.topic).toLowerCase().slice(0, 30);

@@ -1,5 +1,5 @@
 "use client";
-import { useTota } from "@/lib/store";
+import { useToto } from "@/lib/store";
 import { go, greet } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
 import { useEffect, useRef, useCallback } from "react";
@@ -24,7 +24,7 @@ const TABS = [
 ];
 
 export default function App() {
-  const { S, ui, toasts } = useTota();
+  const { S, ui, toasts } = useToto();
   const confettiRef = useRef<HTMLCanvasElement>(null);
   const greetedRef = useRef(false);
 
@@ -87,7 +87,7 @@ export default function App() {
           : <Fluency confetti={confetti} />}
       </main>
       <nav id="tabs" hidden={!S.onboarded}>
-        <span className="wordmark">Tota</span>
+        <span className="wordmark">Toto</span>
         {TABS.map((t) => (
           <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => go(t.id)}>
             <Ic n={t.icn} s={22} /><b>{t.b}</b>

@@ -1,11 +1,11 @@
 "use client";
-import { useTota } from "@/lib/store";
+import { useToto } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
 
 export default function Journey() {
-  const { S } = useTota();
+  const { S } = useToto();
   const t = S.today;
   const nodes = [
     { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
@@ -52,10 +52,10 @@ export default function Journey() {
                 <b>{n.b}</b>{n.s ? <span>{n.s}</span> : null}
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
                 {!n.done && n.rx && <span className="rx"><Ic n="clip" s={13} /> Doctor&#39;s plan</span>}
-                {!n.done && n.id === pick && <span className="jpick">Tota&#39;s pick</span>}
+                {!n.done && n.id === pick && <span className="jpick">Toto&#39;s pick</span>}
               </div>
               <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.b}>
-                {cur && <img className="jbird" src="/tota_flying.png" alt="Tota is waiting here" />}
+                {cur && <img className="jbird" src="/tota_flying.png" alt="Toto is waiting here" />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
               </button>
               <div className="jside">{cur && <span className="jnow">{L("अभी यहाँ", "You are here")}</span>}</div>

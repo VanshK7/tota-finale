@@ -1,5 +1,5 @@
 "use client";
-import { useTota, streak, dayKey, addDays } from "@/lib/store";
+import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, turn, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
@@ -8,7 +8,7 @@ import { useState } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
-  const { S, ui } = useTota();
+  const { S, ui } = useToto();
   const [typing, setTyping] = useState(false);
   const [info, setInfo] = useState(false);
   const [typed, setTyped] = useState("");
@@ -47,7 +47,7 @@ export default function Today() {
       <div className="tgrid">
         <div className="tleft">
           <Stage />
-          <div className="say" id="say" key={ui.say}><small>Tota</small>{ui.say || "…"}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto</small>{ui.say || "…"}</div>
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said")}</small>{ui.me}</div>}</div>
           <div id="confirm">
             {ui.confirm && (
@@ -61,12 +61,12 @@ export default function Today() {
             )}
           </div>
           <div className="micwrap">
-            <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label="Talk to Tota"><span className="lvl"></span><MicSvg /></button>
+            <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label="Talk to Toto"><span className="lvl"></span><MicSvg /></button>
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>
             <button className="infodot" onClick={() => setInfo((x) => !x)} aria-label="Privacy info">i</button>
-            {info && <div className="fine" style={{ marginTop: 6, textAlign: "center" }}>Your voice is sent to be understood. Tota keeps short notes, not recordings.</div>}
+            {info && <div className="fine" style={{ marginTop: 6, textAlign: "center" }}>Your voice is sent to be understood. Toto keeps short notes, not recordings.</div>}
             <button className="typebtn bigalt" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> Type instead</button>
             <div className={"typebox" + (typing ? "" : " hide")} id="typebox">
               <input

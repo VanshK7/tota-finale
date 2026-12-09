@@ -1,12 +1,12 @@
 "use client";
-import { useTota, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
+import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
 import { daily, sparkGeom } from "@/lib/helpers";
 import { openDoctorReport } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { useState } from "react";
 
 export default function Family() {
-  const { S, ui } = useTota();
+  const { S, ui } = useToto();
   const [famNote, setFamNote] = useState("");
   const [docNote, setDocNote] = useState("");
   const first = S.name.split(" ")[0];
@@ -67,17 +67,17 @@ export default function Family() {
           <p style={{ margin: "10px 0 0", color: "var(--ink2)" }}>Rest days are fine.</p>
         </div>
         <div className="wa" style={{ marginTop: 14 }}>
-          <small>Tota → Aarav, this evening</small>{wa}
+          <small>Toto → Aarav, this evening</small>{wa}
           <p className="fine">Preview only. Nothing is sent in this demo.</p>
         </div>
         <div className="card">
-          <h3><Ic n="heart" s={20} /> Add to Tota&#39;s memory</h3>
+          <h3><Ic n="heart" s={20} /> Add to Toto&#39;s memory</h3>
 
           <div className="note">
             <input placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
             <button className="btn green" onClick={() => {
               const v = famNote.trim();
-              if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast("Tota will remember this"); setFamNote(""); }
+              if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast("Toto will remember this"); setFamNote(""); }
             }}>Add</button>
           </div>
         </div>
@@ -105,7 +105,7 @@ export default function Family() {
       </div>
       <div className="card">
         <h3>Daily exercises</h3>
-        <p>Turn one on and Tota adds it to today&#39;s goals as a game.</p>
+        <p>Turn one on and Toto adds it to today&#39;s goals as a game.</p>
         {ex("wind", "Sustained \"aaah\" 10 sec", "phonation time, breath support", "aaah")}
         {ex("note", "Strong Voice practice", "speaking up, loud and clear", "loud")}
         {ex("wave", "Melody Voice glides", "voice range, low to high", "melody")}
@@ -115,7 +115,7 @@ export default function Family() {
       </div>
       <div className="card">
         <h3>Voice trends <span className="chip sample">sample history + today&#39;s real sessions</span></h3>
-        <p>Tota measures these quietly during conversation; Ramesh only ever sees encouragement.</p>
+        <p>Toto measures these quietly during conversation; Ramesh only ever sees encouragement.</p>
         {row("Voice strength", "how loudly he speaks", "loud", "#2FA85A", "/100")}
         {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
         {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}
@@ -124,12 +124,12 @@ export default function Family() {
       </div>
       <div className="card">
         <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
-        <p>Tota will gently remind him in conversation.</p>
+        <p>Toto will gently remind him in conversation.</p>
         <div className="note">
           <input placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
-            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Tota will remind him of this"); setDocNote(""); }
+            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind him of this"); setDocNote(""); }
           }}>Add</button>
         </div>
       </div>
