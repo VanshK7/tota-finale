@@ -370,7 +370,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
   #tabs{padding:8px 44px}
   .tleft{padding:18px 26px}
   .tleft #tota{width:132px}
-  .tleft .say{font-size:20px;min-height:64px;padding:14px 18px;margin-top:14px}
+  .tleft .say{font-size:20px;min-height:64px;padding:14px 18px;margin-top:26px}
   .tleft .mic{width:92px;height:92px}
   .tleft .micwrap{margin:16px 0 4px;gap:10px}
   .tleft .miclabel{margin-top:0;font-size:15.5px}
@@ -658,8 +658,8 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 /* desktop hero scale */
 @media(min-width:960px){
   .tleft #tota{width:186px}
-  .tleft .stage{margin-bottom:2px}
-  .tleft .say{margin-top:14px}
+  .tleft .stage{margin-bottom:0}
+  .tleft .say{margin-top:24px}
   .tleft{padding:20px 28px}
 }
 
@@ -670,7 +670,7 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
   .tleft .mic{width:84px;height:84px}
   .tleft .mic svg{width:38px;height:38px}
   .tleft .micwrap{margin:6px 0 0;gap:4px}
-  .tleft .say{margin-top:10px;font-size:17px}
+  .tleft .say{margin-top:24px;font-size:19px}
   .tleft .fine{margin-top:6px;font-size:13.5px}
   .tleft .typebtn{margin-top:4px}
 }
