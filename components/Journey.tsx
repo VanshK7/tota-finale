@@ -9,7 +9,7 @@ export default function Journey() {
   const t = S.today;
   const nodes = [
     { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
-    { id: "aaah", icn: "wind", b: "Balloon Aaah", s: "", done: t.aaah, rx: !!S.rx.aaah },
+    { id: "aaah", icn: "wind", b: "Wake Toto", s: "", done: t.aaah, rx: !!S.rx.aaah },
     { id: "read", icn: "book", b: "Read Aloud", s: "", done: t.read, rx: !!S.rx.read },
     { id: "fluency", icn: "tag", b: "Name Things", s: "", done: t.fluency, rx: false },
     { id: "loud", icn: "note", b: "Strong Voice", s: "", done: t.loud, rx: !!S.rx.loud },

@@ -50,7 +50,7 @@ export function openDoctorReport() {
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
   const t = S.today;
-  const exDone = [t.aaah && "Balloon Aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
+  const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
   const weekActive = Object.keys(S.days || {}).filter((k) => S.days[k]).slice(-7).length;
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
