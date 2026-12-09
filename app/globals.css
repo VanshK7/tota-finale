@@ -41,7 +41,6 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 /* ---------- stage / mascot ---------- */
 .stage{position:relative;display:flex;flex-direction:column;align-items:center;margin:10px 0 0}
-.glow{position:absolute;top:6px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,#F5E7C8 0%,rgba(245,231,200,0) 68%)}
 .tota-wrap{display:block;position:relative;z-index:1;animation:bob 3.6s ease-in-out infinite;transform-origin:50% 92%}
 #tota{width:200px;display:block;filter:drop-shadow(0 16px 18px rgba(50,80,40,.16));transition:opacity .18s ease;transform-origin:50% 92%;animation:blsq 5s ease-in-out infinite}
 #tota.fade{opacity:0}
@@ -248,8 +247,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
   .goal.done:after{position:static;margin-left:0}
   .tleft #tota{width:184px}
   .tleft .stage{margin:0}
-  .tleft .glow{width:170px;height:170px;top:0}
-  .tleft .say{font-size:18px;min-height:64px;padding:13px 16px;margin-top:10px}
+  .tleft   .tleft .say{font-size:18px;min-height:64px;padding:13px 16px;margin-top:10px}
   .mic{width:80px;height:80px}
   .mic svg{width:36px;height:36px}
   .micwrap{margin:12px 0 2px;gap:6px}
@@ -266,8 +264,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
   .langs{justify-content:flex-start}
   #tota{width:300px}
   .welcome #tota{width:260px}
-  .welcome .glow{width:290px;height:290px}
-  /* sheet centered dialog on desktop */
+  .welcome   /* sheet centered dialog on desktop */
   #sheet{align-items:center;justify-content:center}
   #sheet .in{width:520px;border-radius:28px;padding:30px}
   /* games / lists breathe */
@@ -309,8 +306,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 }
 @media(max-width:959px){
   #tota{width:176px}
-  .glow{width:200px;height:200px}
-  .say{font-size:20px;min-height:70px}
+    .say{font-size:20px;min-height:70px}
   .mic{width:96px;height:96px}
   .mic svg{width:42px;height:42px}
   .micwrap{margin:14px 0 4px}
@@ -381,8 +377,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
   #tabs{padding:8px 44px}
   .tleft{padding:14px 26px}
   .tleft #tota{width:132px}
-  .tleft .glow{width:150px;height:150px}
-  .tleft .say{font-size:17px;min-height:56px;padding:11px 16px;margin-top:8px}
+  .tleft   .tleft .say{font-size:17px;min-height:56px;padding:11px 16px;margin-top:8px}
   .tleft .mic{width:92px;height:92px}
   .tleft .micwrap{margin:8px 0 2px;gap:5px}
   .tleft .miclabel{margin-top:4px;font-size:15.5px}
@@ -393,8 +388,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 }
 @media(max-width:959px){
   #tota{width:168px}
-  .glow{width:190px;height:190px}
-  .hello b{font-size:27px}
+    .hello b{font-size:27px}
   .say{padding:14px 17px;font-size:21px}
   .micwrap{margin:10px 0 4px;gap:6px}
   .fine{font-size:14px;margin-top:6px}
@@ -481,8 +475,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(31,107,74,.
 .jmeta .rx{white-space:nowrap;font-size:12px;padding:3px 9px;border-radius:999px}
 @media(max-width:959px){
   #tota{width:186px}
-  .glow{width:210px;height:210px}
-  .jhead .sec{font-size:34px}
+    .jhead .sec{font-size:34px}
 }
 @media(min-width:960px){
   .tleft #tota{width:152px}
@@ -532,18 +525,15 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(31,107,74,.
   .hello{font-size:17px}
   .stage{margin-top:2px}
   #tota{width:212px}
-  .glow{width:250px;height:250px;background:radial-gradient(circle,rgba(0,113,227,.10) 0%,rgba(0,113,227,0) 66%)}
-  .mic{width:108px;height:108px;border-width:5px}
+    .mic{width:108px;height:108px;border-width:5px}
   .mic svg{width:48px;height:48px}
   .goal{border-radius:20px}
   .jhead .sec{font-size:32px}
 }
 @media(min-width:960px){
   .tleft #tota{width:158px}
-  .tleft .glow{background:radial-gradient(circle,rgba(0,113,227,.10) 0%,rgba(0,113,227,0) 66%)}
-  .hello b{font-size:36px}
+  .tleft   .hello b{font-size:36px}
 }
-.glow{background:radial-gradient(circle,rgba(0,113,227,.10) 0%,rgba(0,113,227,0) 66%)}
 
 /* primary action: system blue, layered depth */
 .mic{box-shadow:0 1px 2px rgba(0,98,196,.4),0 18px 40px rgba(0,113,227,.32),inset 0 2px 3px rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.12)}
@@ -666,8 +656,7 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 /* landing: giant headline, scene glow */
 .welcome h1{font-size:58px;font-weight:800;letter-spacing:-.032em}
 .welcome .brand{color:var(--green)}
-.welcome .glow{background:radial-gradient(circle,rgba(59,152,255,.16) 0%,rgba(255,180,120,.10) 45%,rgba(0,0,0,0) 68%)}
-@media(max-width:959px){.welcome h1{font-size:52px}}
+.welcome @media(max-width:959px){.welcome h1{font-size:52px}}
 .langs button{border-radius:999px;background:rgba(255,255,255,.8);backdrop-filter:blur(8px)}
 .langs button.on{background:var(--green);color:#fff;border-color:var(--green)}
 
