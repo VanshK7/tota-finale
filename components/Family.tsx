@@ -54,7 +54,6 @@ export default function Family() {
     return (
       <>
         <div className="sec">{first}&#39;s week</div>
-        <div className="sub">The family view. Only love and encouragement here.</div>
         {tabs}
         <div className="card">
           <h3 style={{ display: "flex", alignItems: "center", gap: 10 }}>

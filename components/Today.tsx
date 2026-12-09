@@ -10,7 +10,6 @@ import Stage from "./Stage";
 export default function Today() {
   const { S, ui } = useToto();
   const [typing, setTyping] = useState(false);
-  const [info, setInfo] = useState(false);
   const [typed, setTyped] = useState("");
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
@@ -66,9 +65,7 @@ export default function Today() {
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>
-            <button className="infodot" onClick={() => setInfo((x) => !x)} aria-label="Privacy info">i</button>
-            {info && <div className="fine" style={{ marginTop: 6, textAlign: "center" }}>Your voice is sent to be understood. Toto keeps short notes, not recordings.</div>}
-            <button className="typebtn bigalt" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> Type instead</button>
+            <button className="typebtn quietlink" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> Type instead</button>
             <div className={"typebox" + (typing ? "" : " hide")} id="typebox">
               <input
                 id="typein" placeholder="Type here…" autoComplete="off"

@@ -54,7 +54,6 @@ export default function Journey() {
                 <b>{n.b}</b>{n.s ? <span>{n.s}</span> : null}
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
                 {!n.done && n.rx && <span className="rx"><Ic n="clip" s={13} /> Doctor&#39;s plan</span>}
-                {!n.done && n.id === pick && <span className="jpick">Toto&#39;s pick</span>}
               </div>
               <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.b}>
                 {cur && <img className="jbird" src="/tota_flying.png" alt="Toto is waiting here" />}

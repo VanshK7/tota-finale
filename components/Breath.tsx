@@ -99,7 +99,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>← Back</button>
       <div className="sec">Calm Breathing</div>
-      <div className="sub">Slow breath, steady voice. Follow the circle and breathe out so Toto can hear it.</div>
+      <div className="sub">Follow the circle and breathe out.</div>
       <div className="card center">
         <div className="breathstage">
           <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "Hold" ? 0.3 : label === "Breathe in" ? 4 : 6}s ease-in-out` }}>

@@ -73,7 +73,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Strong Voice</div>
-      <div className="sub">Speak up, loud and clear. Your voice wakes Toto up.</div>
+      <div className="sub">Speak up, loud and clear.</div>
       <div className="card center">
         <div className="loudstage">
           <svg className="loudarc" viewBox="0 0 220 220" aria-hidden="true">

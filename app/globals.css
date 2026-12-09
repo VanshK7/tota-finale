@@ -870,3 +870,13 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 
 /* one card level on Memories */
 .mem{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:10px}
+
+/* calm pass: smaller type, quieter chrome, one primary action per screen */
+.hello b{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.sec{font-size:25px;font-weight:700;letter-spacing:-.01em}
+.jhead .sec{font-size:25px}
+#app:has(>.back) .sec{font-size:25px}
+@media(min-width:960px){.hello b{font-size:34px}.sec{font-size:27px}.jhead .sec{font-size:27px}#app:has(>.back) .sec{font-size:27px}}
+.big{font-size:22px}
+.bigalt{border:1px solid var(--line);box-shadow:none}
+.quietlink{border:0;background:none;box-shadow:none;padding:6px 4px;min-height:0;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}

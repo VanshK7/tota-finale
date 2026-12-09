@@ -69,7 +69,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Wake Toto</div>
-      <div className="sub">Toto is asleep. One long, loud "aaah" is the alarm.</div>
+      <div className="sub">One long, loud "aaah" wakes Toto.</div>
       <div className="wakestage" style={{ position: "relative", height: 320, margin: "0 auto", maxWidth: 420, background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
         <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}s · the daily goal</div>
@@ -85,7 +85,6 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg}</div>
         <div className="fine">Your best: {S.aaahBest.toFixed(1)} seconds</div>
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 8 }}>The classic voice exercise: hold one long aaah for about 10 seconds.</div>
     </>
   );
 }

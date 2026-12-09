@@ -95,7 +95,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Melody Voice</div>
-      <div className="sub">Say "ooo" and slide your voice from low to high. Toto rides along.</div>
+      <div className="sub">Say "ooo" and glide low to high.</div>
       <div className="card center">
         <div className="melstage">
           <div className="meltrack" aria-hidden="true">

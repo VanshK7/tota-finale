@@ -35,7 +35,7 @@ export default function Memories() {
       <div className="memhero">
         <img className="mascot-xs" src="/tota_reading.png" alt="Toto with his memory book" />
         <p>{S.mem.length
-          ? <>I keep <b>{S.mem.length} little {S.mem.length === 1 ? "thing" : "things"}</b> about you safe, so our talks feel like old friends meeting.</>
+          ? <>I keep <b>{S.mem.length} little {S.mem.length === 1 ? "thing" : "things"}</b> about you safe.</>
           : <>Nothing yet. Talk to Toto and this book fills up.</>}</p>
       </div>
       {groups.map(([k, label]) => (
