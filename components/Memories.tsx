@@ -41,7 +41,7 @@ export default function Memories() {
       {groups.map(([k, label]) => (
         <div key={k} className="memgroup">
           <div className="memghead"><span className={"memgic k-" + k}><Ic n={KIND_ICON[k] || "heart"} s={17} /></span>{label}</div>
-          <div className="card" style={{ marginTop: 6 }}>
+          <div style={{ marginTop: 6 }}>
             {[...byKind[k]].reverse().map((m, i) => (
               <div key={i} className={"mem" + (m.fresh ? " new" : "")}>
                 <div>

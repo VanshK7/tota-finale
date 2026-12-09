@@ -867,3 +867,6 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
   #app:has(>.back) .big{font-size:40px}
   #app:has(>.back) .btn.big{font-size:19px;padding:15px 30px}
 }
+
+/* one card level on Memories */
+.mem{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:10px}
