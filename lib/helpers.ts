@@ -19,7 +19,11 @@ export const wdist = (a: string, b: string) => lev(a, b) / Math.max(a.length, b.
 export const stripEmoji = (s: string) =>
   (s || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
 
-export const L = (hi: string, en: string) => (getStore().S.lang === "hi" ? hi : en);
+export const L = (hi: string, en: string, hing?: string) => {
+  const l = getStore().S.lang;
+  return l === "hi" ? hi : l === "hinglish" ? (hing ?? en) : en;
+};
+export const hasDeva = (s: string) => /[\u0900-\u097F]/.test(s || "");
 
 export const lastTalkedAbout = (): string => {
   const S = getStore().S;
