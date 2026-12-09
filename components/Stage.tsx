@@ -1,7 +1,8 @@
 "use client";
 import { useToto, buzz } from "@/lib/store";
 import { useState } from "react";
-import BirdArt from "./BirdArt";
+import dynamic from "next/dynamic";
+const Toto3D = dynamic(() => import("./Toto3D"), { ssr: false });
 
 export default function Stage({ pose }: { pose?: string }) {
   const { ui } = useToto();
@@ -25,7 +26,7 @@ export default function Stage({ pose }: { pose?: string }) {
         key={pet}
         onClick={() => { setPet((x) => x + 1); buzz(8); }}
       >
-        <BirdArt id="tota" state={st} pose={p} />
+        <Toto3D state={st} pose={p} width={280} />
       </span>
     </div>
   );
