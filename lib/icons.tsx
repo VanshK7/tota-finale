@@ -1,0 +1,50 @@
+export const IC: Record<string, string> = {
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none"/>',
+  heart: '<path d="M12 20.5C7 16.5 3.5 13.4 3.5 9.6 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.8-3.5 6.9-8.5 10.9z"/>',
+  users: '<circle cx="9" cy="8" r="3.4"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5M15.8 4.9a3.4 3.4 0 0 1 0 6.6M17.3 14.6c2 .7 3.4 2.4 3.4 4.9"/>',
+  chat: '<path d="M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v6a3.5 3.5 0 0 1-3.5 3.5H10l-4.6 3.6c-.6.4-1.4 0-1.4-.8z"/>',
+  wind: '<path d="M3 8.5h9a2.5 2.5 0 1 0-2.4-3.2M3 12.5h13a2.5 2.5 0 1 1-2.4 3.2M3 16.5h6"/>',
+  book: '<path d="M12 6.5C10.5 5 8.3 4.5 4 4.5v14c4.3 0 6.5.5 8 2 1.5-1.5 3.7-2 8-2v-14c-4.3 0-6.5.5-8 2z"/><path d="M12 6.5v14"/>',
+  tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="9" cy="9" r="1.6"/>',
+  flame: '<path d="M12 3s5.5 4.5 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2 1-3.8 2.2-5.2.4 1.2 1.2 2.1 2.3 2.6C10.6 7.6 11 5 12 3z"/>',
+  clip: '<rect x="5" y="4.5" width="14" height="17" rx="3"/><path d="M9 4.5a3 3 0 0 1 6 0M8.5 12h7M8.5 16h5"/>',
+  kb: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10.5h.01M11 10.5h.01M15 10.5h.01M17 10.5h.01M7 14h10"/>',
+  back: '<path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/>',
+  note: '<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
+  pin: '<path d="M12 21s-6.5-5.5-6.5-10a6.5 6.5 0 0 1 13 0c0 4.5-6.5 10-6.5 10z"/><circle cx="12" cy="11" r="2.4"/>',
+  leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/><path d="M5 19c3-5 7-9 11-11"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2.5"/>',
+  wave: '<path d="M2.5 12c2.2-5.5 4.4-5.5 6.6 0s4.4 5.5 6.6 0 3.3-4 5.8-2.2"/>',
+  bowl: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 12c0-2.5 1.8-4 4-4s4 1.5 4 4M12 8V5.5"/>',
+};
+
+export function Ic({ n, s = 22 }: { n: string; s?: number }) {
+  return (
+    <svg
+      className="icn"
+      viewBox="0 0 24 24"
+      width={s}
+      height={s}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      dangerouslySetInnerHTML={{ __html: IC[n] || "" }}
+    />
+  );
+}
+
+export const KIND_ICON: Record<string, string> = {
+  family: "users", food: "bowl", music: "note", place: "pin", health: "leaf", routine: "clock", other: "heart",
+};
+
+export const MIC_PATH =
+  "M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11z";
+export function MicSvg() {
+  return (
+    <svg viewBox="0 0 24 24"><path d={MIC_PATH} /></svg>
+  );
+}

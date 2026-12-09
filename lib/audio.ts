@@ -1,0 +1,146 @@
+"use client";
+import { getStore, emit, save } from "./store";
+import { clamp, stripEmoji } from "./helpers";
+import { api } from "./api";
+import { dayKey } from "./store";
+
+export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number };
+
+let micStream: MediaStream | null = null;
+export let player: HTMLAudioElement | null = null;
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+export function unlockAudio() {
+  if (!player) player = new Audio();
+  player.src = SILENT; player.play().catch(() => {});
+}
+
+export async function getMic() {
+  if (micStream && micStream.getTracks().some((t) => t.readyState === "live")) return micStream;
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  return micStream;
+}
+
+let AC: AudioContext | null = null;
+export function record(opts: {
+  vad?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
+  onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
+  onStop?: (c: { stop: () => void; cancel: () => void }) => void;
+} = {}): Promise<Rec> {
+  const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
+  return new Promise(async (resolve, reject) => {
+    let stream: MediaStream;
+    try { stream = await getMic(); } catch (e) { return reject(e); }
+    AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
+      (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    mr.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+    const levels: number[] = [];
+    let noise = 0.01, t0 = Date.now(), lastVoice = 0, spoke = false, done = false, iv: ReturnType<typeof setInterval>;
+    const ctrl = { stop: () => finish("manual"), cancel: () => finish("cancel") };
+    if (onStop) onStop(ctrl);
+    function finish(why: string) {
+      if (done) return; done = true; clearInterval(iv);
+      try { src.disconnect(); } catch { /* ignore */ }
+      mr.onstop = () => {
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+        const thr = Math.max(0.012, noise * 2.6);
+        resolve({ blob, why, spoke, levels, thr, durMs: Date.now() - t0 });
+      };
+      if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop") as unknown as Event);
+    }
+    mr.start();
+    iv = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
+      levels.push(rms);
+      if (el < 600) noise = el < 100 ? rms : Math.min(noise, rms);
+      const thr = Math.max(0.012, noise * 2.6);
+      const voiced = rms > thr;
+      if (voiced) { spoke = true; lastVoice = el; }
+      if (onLevel) onLevel(rms, thr, voiced, el);
+      if (fixedMs) { if (el >= fixedMs) finish("time"); return; }
+      if (vad) {
+        if (spoke && el - lastVoice > 2800 && el > 900) finish("silence");
+        else if (!spoke && el > noSpeechMs) finish("nospeech");
+      }
+      if (el > maxMs) finish("max");
+    }, 50);
+  });
+}
+
+export function measures(rec: Rec, words: number) {
+  const thr = rec.thr, LV = rec.levels; let first = -1, last = -1;
+  LV.forEach((v, i) => { if (v > thr) { if (first < 0) first = i; last = i; } });
+  if (first < 0) return null;
+  const v: number[] = []; let gaps = 0, run = 0;
+  for (let i = first; i <= last; i++) { if (LV[i] > thr) { v.push(20 * Math.log10(LV[i])); if (run >= 6) gaps++; run = 0; } else run++; }
+  const spanMin = ((last - first + 1) * 0.05) / 60, voicedS = v.length * 0.05;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  return {
+    loud: clamp(Math.round((mean + 60) * 2), 0, 100), pause: spanMin > 0 ? Math.round(gaps / spanMin) : 0,
+    pace: words && spanMin > 0 ? Math.round(words / spanMin) : null, voicedS,
+  };
+}
+
+export function saveSession(m: ReturnType<typeof measures>, extra: Record<string, unknown> = {}) {
+  if (!m) return;
+  const st = getStore();
+  st.S.sessions.push({ d: dayKey(), loud: m.loud, pace: m.pace, pause: m.pause, sample: false, ...extra });
+  save();
+}
+
+/* ---- speaking: TTS + live bird bounce ---- */
+let actx: AudioContext | null = null, analyser: AnalyserNode | null = null;
+function liveAttach() {
+  if (actx || !player) return;
+  try {
+    actx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const src = actx.createMediaElementSource(player);
+    analyser = actx.createAnalyser(); analyser.fftSize = 256;
+    src.connect(analyser); analyser.connect(actx.destination);
+  } catch { actx = null; }
+}
+let liveOn = false;
+function liveLoop() {
+  if (!analyser || liveOn) return; liveOn = true;
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  const step = () => {
+    if (getStore().ui.phase !== "speaking") { document.documentElement.style.setProperty("--talk", "0"); liveOn = false; return; }
+    analyser!.getByteFrequencyData(buf); let s2 = 0; for (let i = 0; i < buf.length; i++) s2 += buf[i];
+    const lv = s2 / buf.length / 255;
+    document.documentElement.style.setProperty("--talk", Math.min(1, lv * 2.2).toFixed(3));
+    requestAnimationFrame(step);
+  };
+  step();
+}
+export function startLiveLoop() { liveLoop(); }
+
+export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void) {
+  const t = stripEmoji(text); const st = getStore();
+  if (!t || st.S.quiet) return;
+  setPhase("speaking-wait");
+  try {
+    const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN" }) });
+    if (!r.ok) throw 0; const j = await r.json();
+    if (!player) player = new Audio();
+    liveAttach(); if (actx && actx.state === "suspended") actx.resume();
+    player.src = "data:audio/wav;base64," + j.audio;
+    setPhase("speaking");
+    await new Promise<void>((res) => {
+      let d = false; const fin = () => { if (!d) { d = true; res(); } };
+      player!.onended = fin; player!.onerror = fin;
+      player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
+    });
+  } catch { /* ignore */ }
+  setPhase("idle");
+}
+
+export function stopSpeaking() {
+  if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
+}
+export { emit };
