@@ -2,7 +2,7 @@
 import { useToto } from "@/lib/store";
 import { go, greet } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import Landing from "./Landing";
 import Today from "./Today";
 import Journey from "./Journey";
@@ -25,6 +25,10 @@ const TABS = [
 
 export default function App() {
   const { S, ui, toasts } = useToto();
+  // Hydration gate: server renders seed state, a revisiting client has saved
+  // state. Render the same static splash on both first passes, swap after mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const confettiRef = useRef<HTMLCanvasElement>(null);
   const greetedRef = useRef(false);
 
@@ -66,6 +70,19 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.onboarded]);
+
+  if (!mounted) return (
+    <div id="phone" data-theme="today">
+      <main id="app">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "72vh", gap: 14 }}>
+          <img src="/tota_waking.png" alt="Toto" width={120} height={120} style={{ objectFit: "contain" }} />
+          <div style={{ fontWeight: 800, fontSize: 24, letterSpacing: "-0.01em" }}>Toto</div>
+        </div>
+      </main>
+      <nav id="tabs" hidden></nav>
+      <canvas id="confetti"></canvas>
+    </div>
+  );
 
   const theme = ["aaah","read","fluency","loud","breath","melody"].includes(ui.sub || "") ? "play" : ui.sub || ui.tab;
   const listeningCls = ui.phase === "listening" || ui.phase === "thinking" || ui.phase === "speaking-wait" || ui.phase === "speaking";
