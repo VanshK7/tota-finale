@@ -14,6 +14,15 @@ function spark(values: (number | null | undefined)[], color: string): string {
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>${dots}</svg>`;
 }
 
+function trendPace(first: number[], second: number[]): string {
+  if (!first.length || !second.length) return "not enough data yet";
+  const a = first.reduce((x, y) => x + y, 0) / first.length;
+  const b = second.reduce((x, y) => x + y, 0) / second.length;
+  const diff = b - a;
+  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return "steady";
+  return diff > 0 ? "faster than before (worth mentioning)" : "slower than before (worth mentioning)";
+}
+
 function trendWord(first: number[], second: number[], lowerBetter = false): string {
   if (!first.length || !second.length) return "not enough data yet";
   const a = first.reduce((x, y) => x + y, 0) / first.length;
@@ -69,7 +78,7 @@ export function openDoctorReport() {
   <div class="row"><b>Melody best</b><span>${S.melodyBest ? S.melodyBest + " semitones of glide" : "not played yet"}</span></div>
   <h2>Two-week trends</h2>
   <div class="trend"><div><b>Voice strength</b><small>average ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
-  <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag">${trendWord(pc1, pc2)}</span></div>
+  <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
   <div class="trend"><div><b>Breath support (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
   <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
