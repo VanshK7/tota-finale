@@ -90,7 +90,7 @@ export const toast = (msg: string) => {
 export const buzz = (p: number | number[] = 12) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } };
 export const resetDemo = () => {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  window.location.href = window.location.pathname + window.location.hash;
+  window.location.reload();
 };
 
 export function useToto(): Store {

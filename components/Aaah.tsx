@@ -47,7 +47,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       stopRef.current = null; setRec(false);
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      if (sec < 1) setMsg("Toto is still sleepy. Once more, a little louder?");
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "10%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
       else {
         const best = sec > S.aaahBest; if (best) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;

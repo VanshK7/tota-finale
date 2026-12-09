@@ -82,7 +82,7 @@ export default function Today() {
           <h3 className="tside-h">Today&#39;s plan</h3>
           <div className="goals" id="goals">
             {goal(t.turns >= 3 ? "done" : "", "chat", "Talk", "Talk", pct, "today")}
-            {goal(t.aaah ? "done" : "", "wind", "Aaah", "Aaah", null, "aaah")}
+            {goal(t.aaah ? "done" : "", "wind", "Wake Toto", "Aaah", null, "aaah")}
             {goal(t.read ? "done" : "", "book", "Read", "Read", null, "read")}
           </div>
           {rxLine && (
