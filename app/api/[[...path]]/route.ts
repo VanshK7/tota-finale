@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server";
+
+/* Same-origin proxy to the Modal backend. The gate key lives only here,
+   server-side, as an env var - never in the client bundle. Free-credit
+   protection: per-IP per-minute and per-day request caps (per serverless
+   instance, best-effort), with a friendly message when hit. */
+const BACKEND = "https://vanshkharidia7--tota-finale-web.us-east.modal.run/api/";
+const KEY = process.env.TOTA_GATE_TOKEN || "";
+const MIN_LIMIT = Number(process.env.TOTA_RATE_PER_MIN || 30);
+const DAY_LIMIT = Number(process.env.TOTA_RATE_PER_DAY || 200);
+
+export const dynamic = "force-dynamic";
+
+type Win = { n: number; reset: number };
+const perMin = new Map<string, Win>();
+const perDay = new Map<string, Win>();
+
+function limited(map: Map<string, Win>, key: string, limit: number, windowMs: number, now: number): boolean {
+  let w = map.get(key);
+  if (!w || now > w.reset) { w = { n: 0, reset: now + windowMs }; map.set(key, w); }
+  w.n++;
+  if (map.size > 5000) { for (const [k, v] of map) if (now > v.reset) map.delete(k); }
+  return w.n > limit;
+}
+
+async function proxy(req: NextRequest, { params }: { params: { path?: string[] } }) {
+  const p = (params.path || []).join("/");
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const now = Date.now();
+  if (limited(perMin, ip, MIN_LIMIT, 60_000, now))
+    return NextResponse.json({ error: "Easy, easy - too many taps in a minute. Give Toto a few seconds and try again." }, { status: 429 });
+  if (limited(perDay, ip, DAY_LIMIT, 86_400_000, now))
+    return NextResponse.json({ error: "Toto is resting now - too many visitors today. Please come back tomorrow." }, { status: 429 });
+  if (!KEY) return NextResponse.json({ error: "The demo is not configured yet. Please try again later." }, { status: 503 });
+
+  let body: ArrayBuffer | undefined;
+  if (req.method !== "GET" && req.method !== "HEAD") body = await req.arrayBuffer();
+  const headers: Record<string, string> = { "x-tota": KEY };
+  const ct = req.headers.get("content-type");
+  if (ct) headers["content-type"] = ct;
+  let r: Response;
+  try {
+    r = await fetch(BACKEND + p, { method: req.method, headers, body, cache: "no-store" });
+  } catch {
+    return NextResponse.json({ error: "Toto could not be reached. One more try in a moment?" }, { status: 502 });
+  }
+  const buf = await r.arrayBuffer();
+  return new NextResponse(buf, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/json" } });
+}
+
+export { proxy as GET, proxy as POST };

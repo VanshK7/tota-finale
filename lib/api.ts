@@ -1,21 +1,20 @@
 "use client";
 
-export const TOKEN: string = (() => {
-  if (typeof window === "undefined") return "";
-  const m = window.location.hash.match(/k=([\w-]+)/);
-  if (m) { try { localStorage.setItem("tota.k", m[1]); } catch { /* ignore */ } }
-  try { return localStorage.getItem("tota.k") || (m && m[1]) || ""; } catch { return (m && m[1]) || ""; }
-})();
-const API_BASE =
-  typeof window !== "undefined" && window.location.host.includes("vercel.app")
-    ? "https://vanshkharidia7--tota-finale-web.us-east.modal.run/api/"
-    : "/api/";
 export class NoKeyError extends Error {
   constructor() { super("no-access-key"); }
 }
+export class CapError extends Error {
+  constructor(msg: string) { super(msg); }
+}
+/* All calls go through the same-origin proxy (app/api), which holds the gate
+   key server-side. No key in the client bundle; plain links just work. */
 export const api = async (p: string, o: RequestInit = {}) => {
-  if (!TOKEN) throw new NoKeyError();
-  const r = await fetch(API_BASE + p, { ...o, headers: { "x-tota": TOKEN, ...((o.headers as Record<string, string>) || {}) } });
+  const r = await fetch("/api/" + p, o);
+  if (r.status === 429) {
+    let msg = "Toto is resting now - too many visitors. Please come back a little later.";
+    try { const j = await r.json(); if (j && j.error) msg = String(j.error); } catch { /* ignore */ }
+    throw new CapError(msg);
+  }
   if (r.status === 401 || r.status === 403) throw new NoKeyError();
   return r;
 };

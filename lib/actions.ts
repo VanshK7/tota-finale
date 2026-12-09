@@ -2,7 +2,7 @@
 import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase } from "./store";
 import { L, normT, sleep, clamp } from "./helpers";
 import { KIND_ICON } from "./icons";
-import { post, listen, NoKeyError } from "./api";
+import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop } from "./audio";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -64,8 +64,9 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
   catch (e) {
-    setSay(e instanceof NoKeyError
-      ? L("आवाज़ और बातचीत के लिए एक्सेस-की वाला लिंक खोलिए। बाकी सब कुछ चलता रहेगा।", "Voice and chat need the access key link. The games still work without it.")
+    setSay(e instanceof CapError ? e.message
+      : e instanceof NoKeyError
+      ? L("आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "Voice and chat are resting. The games still work.")
       : L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?"));
     setPhase("idle"); return;
   }
@@ -109,8 +110,9 @@ export async function talk() {
     busy = false; await turn(res.text);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
-    if (e instanceof NoKeyError)
-      setSay(L("आवाज़ और बातचीत के लिए एक्सेस-की वाला लिंक खोलिए।", "Voice and chat need the access key link. The games still work without it."));
+    if (e instanceof CapError) setSay(e.message);
+    else if (e instanceof NoKeyError)
+      setSay(L("आवाज़ और बातचीत अभी बंद है।", "Voice and chat are resting. The games still work."));
     else if (e && ((e as DOMException).name === "NotAllowedError" || (e as DOMException).name === "NotFoundError"))
       setSay(L("माइक चालू कीजिए, फिर बात करते हैं।", "Please allow the mic, then we can talk."));
     else setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?"));

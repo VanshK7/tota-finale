@@ -3,7 +3,7 @@ import BirdArt from "./BirdArt";
 import { useToto, persist, buzz } from "@/lib/store";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
-import { listen, NoKeyError } from "@/lib/api";
+import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, wdist, sleep } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
@@ -59,7 +59,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       setMsg("Tap to read again"); setBusyCls(false);
       if (stars >= 2) { confetti(); buzz(20); }
       checkDone();
-    } catch (e) { setRec(false); setBusyCls(false); setMsg(e instanceof NoKeyError ? "Voice needs the access key link" : "Something went wrong, tap to retry"); }
+    } catch (e) { setRec(false); setBusyCls(false); setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? "Voice is resting" : "Something went wrong, tap to retry"); }
     runRef.current = false;
   };
 
