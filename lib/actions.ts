@@ -2,7 +2,7 @@
 import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase } from "./store";
 import { L, normT, sleep, clamp } from "./helpers";
 import { KIND_ICON } from "./icons";
-import { post, listen } from "./api";
+import { post, listen, NoKeyError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop } from "./audio";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -63,7 +63,12 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   if (!start) { S.chat.push({ role: "user", text: userText }); S.today.turns++; st.ui.me = userText; }
   let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
-  catch { setSay(L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?")); setPhase("idle"); return; }
+  catch (e) {
+    setSay(e instanceof NoKeyError
+      ? L("आवाज़ और बातचीत के लिए एक्सेस-की वाला लिंक खोलिए। बाकी सब कुछ चलता रहेगा।", "Voice and chat need the access key link. The games still work without it.")
+      : L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?"));
+    setPhase("idle"); return;
+  }
   const reply = (j.reply || "").trim() || L("हूँ, बताइए, मैं सुन रही हूँ।", "Yes, go on, I am listening.");
   S.chat.push({ role: "assistant", text: reply });
   (j.memory || []).forEach((m) => {
@@ -104,7 +109,9 @@ export async function talk() {
     busy = false; await turn(res.text);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
-    if (e && ((e as DOMException).name === "NotAllowedError" || (e as DOMException).name === "NotFoundError"))
+    if (e instanceof NoKeyError)
+      setSay(L("आवाज़ और बातचीत के लिए एक्सेस-की वाला लिंक खोलिए।", "Voice and chat need the access key link. The games still work without it."));
+    else if (e && ((e as DOMException).name === "NotAllowedError" || (e as DOMException).name === "NotFoundError"))
       setSay(L("माइक चालू कीजिए, फिर बात करते हैं।", "Please allow the mic, then we can talk."));
     else setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?"));
   }

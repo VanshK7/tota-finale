@@ -25,12 +25,12 @@ export const lastTalkedAbout = (): string => {
   const S = getStore().S;
   if (S.lastTopic) return S.lastTopic;
   const f = [...S.mem].reverse().find((m) => m.src === "talk");
-  if (!f) return S.lastTopic || "his day";
+  if (!f) return S.lastTopic || "their day";
   const STOP = new Set(["with", "about", "at", "on", "in", "and", "or", "to", "for", "when", "while", "during", "his", "her", "their", "the", "a", "an"]);
   const words = f.fact.replace(/^(Likes|Loved|Loves|Enjoys|Enjoyed|Watched|Watch|Talked|Talks|Spoke|Has|Had|Is|Was|Were|Felt|Feels|Met|Visited|Got|Went|Played|Listened( to)?|Sang|Ate|Cooked|Made|Did|Saw) +/i, "").split(/\s+/).filter(Boolean);
   const topic: string[] = [];
   for (const wd of words) { if (STOP.has(wd.toLowerCase())) break; topic.push(wd); if (topic.length >= 3) break; }
-  return topic.length ? topic.join(" ") : (S.lastTopic || "his day");
+  return topic.length ? topic.join(" ") : (S.lastTopic || "their day");
 };
 
 export function daily() {

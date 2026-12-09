@@ -2,7 +2,7 @@
 import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
-import { listen } from "@/lib/api";
+import { listen, NoKeyError } from "@/lib/api";
 import { clamp, normT } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
@@ -40,7 +40,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       setRes({ n, toks });
       setMsg("Go back for a new category");
       if (n >= 6) { confetti(); buzz(20); }
-    } catch { setMsg("Please allow the mic"); }
+    } catch (e) { setMsg(e instanceof NoKeyError ? "Voice needs the access key link" : "Please allow the mic"); }
     setRec(false); setBusyCls(false); runRef.current = false;
   };
 

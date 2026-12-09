@@ -36,7 +36,7 @@ export default function Sheets() {
         </p>
         <div className="wa">
           <small>Message to the family · for Aarav</small>
-          Toto: {first} finished all of today's goals and is on a {n}-day streak. Today he talked about {lastTalkedAbout()}. A short message from you would make his day.
+          Toto: {first} finished all of today's goals and is on a {n}-day streak. Today they talked about {lastTalkedAbout()}. A short message from you would make their day.
         </div>
         <p className="fine">Preview only. In the real app this goes to the family&#39;s WhatsApp. Nothing was sent in this demo.</p>
         <button className="btn green big" style={{ width: "100%", marginTop: 14 }} onClick={() => closeSheet(true)}>Continue</button>

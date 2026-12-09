@@ -10,8 +10,15 @@ const API_BASE =
   typeof window !== "undefined" && window.location.host.includes("vercel.app")
     ? "https://vanshkharidia7--tota-finale-web.us-east.modal.run/api/"
     : "/api/";
-export const api = (p: string, o: RequestInit = {}) =>
-  fetch(API_BASE + p, { ...o, headers: { "x-tota": TOKEN, ...((o.headers as Record<string, string>) || {}) } });
+export class NoKeyError extends Error {
+  constructor() { super("no-access-key"); }
+}
+export const api = async (p: string, o: RequestInit = {}) => {
+  if (!TOKEN) throw new NoKeyError();
+  const r = await fetch(API_BASE + p, { ...o, headers: { "x-tota": TOKEN, ...((o.headers as Record<string, string>) || {}) } });
+  if (r.status === 401 || r.status === 403) throw new NoKeyError();
+  return r;
+};
 
 export const post = async (p: string, body: unknown) => {
   const r = await api(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

@@ -788,6 +788,10 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .breathlabel{font-size:24px;font-weight:700;text-align:center;letter-spacing:-.01em}
 .d7{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
 .d7.on{background:var(--green)}
+.d7.heard{box-shadow:0 0 0 2px rgba(52,199,89,.45)}
+.loudmeter{position:relative;width:220px;height:10px;margin:8px auto 0;background:var(--line);border-radius:6px}
+.loudmeter-fill{height:100%;border-radius:6px;transition:width .12s linear}
+.loudmeter-zone{position:absolute;top:-2px;bottom:-2px;width:2px;background:#34C759}
 .jpick{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:#0A84FF;background:rgba(10,132,255,.1);padding:3px 9px;border-radius:999px}
 
 /* Melody Voice */

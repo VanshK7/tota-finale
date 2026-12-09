@@ -1,16 +1,23 @@
 "use client";
 import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
+import { record, unlockAudio } from "@/lib/audio";
+import { clamp } from "@/lib/helpers";
 import BirdArt from "./BirdArt";
 import { useEffect, useRef, useState } from "react";
 
 /* Calm Breathing: 4 in, 2 hold, 6 out. Steady breath is the base of a steady voice.
-   Five guided cycles with the bird resting on the breath circle. */
+   The mic listens for the exhale, calibrated to the room's ambient level, and the
+   meter follows the breath live. If the mic is blocked or missing, the guided
+   circle still runs - tap "Begin without mic". */
 const STEPS = [
   { k: "Breathe in", s: 4, scale: 1.35 },
   { k: "Hold", s: 2, scale: 1.35 },
   { k: "Breathe out", s: 6, scale: 1 },
 ] as const;
+const CYCLES = 5;
+const TOTAL_S = CYCLES * (4 + 2 + 6);
+const HEAR_P = 0.2;
 
 export default function Breath({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
@@ -19,28 +26,70 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const [count, setCount] = useState("");
   const [scale, setScale] = useState(1);
   const [cycles, setCycles] = useState(0);
+  const [heard, setHeard] = useState<boolean[]>([]);
+  const [pct, setPct] = useState(0);
+  const [micState, setMicState] = useState<"off" | "listening" | "blocked">("off");
   const [done, setDone] = useState(false);
   const stopRef = useRef(false);
+  const ambRef = useRef<number | null>(null);
+  const hearRef = useRef(0);
+  const stepRef = useRef("");
+  const stopRecRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => () => { stopRef.current = true; }, []);
+  const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; };
+  useEffect(() => () => { stopRef.current = true; stopRecording(); }, []);
 
-  const run = async () => {
+  const run = async (withMic: boolean) => {
     if (running) return;
-    stopRef.current = false; setRunning(true); setDone(false); setCycles(0); buzz();
-    for (let c = 0; c < 5 && !stopRef.current; c++) {
+    stopRef.current = false; setRunning(true); setDone(false); setCycles(0); setHeard([]); setPct(0); buzz();
+    unlockAudio();
+    ambRef.current = null; hearRef.current = 0; stepRef.current = ""; stopRecRef.current = null;
+    if (withMic) {
+      setMicState("listening");
+      record({
+        vad: false, fixedMs: (TOTAL_S + 3) * 1000,
+        onStop: (c) => { stopRecRef.current = () => c.cancel(); },
+        onLevel: (lv, _t, _v, el) => {
+          if (el < 1000) { // calibration second
+            ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
+            return;
+          }
+          const amb = ambRef.current ?? 0.005;
+          const span = Math.max(amb * 2.7, 0.02);
+          const p = clamp((lv - amb * 1.3) / span, 0, 1);
+          setPct(Math.round(p * 100));
+          if (stepRef.current === "Breathe out" && p >= HEAR_P) hearRef.current += 0.05;
+        },
+      }).catch(() => { setMicState("blocked"); setPct(0); });
+    } else setMicState("off");
+
+    if (withMic) { setLabel("Listening to your room"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
+
+    let heardCount = 0;
+    for (let c = 0; c < CYCLES && !stopRef.current; c++) {
+      hearRef.current = 0;
       for (const st of STEPS) {
         if (stopRef.current) break;
+        stepRef.current = st.k;
         setLabel(st.k); setScale(st.scale);
         for (let t = st.s; t >= 1 && !stopRef.current; t--) {
           setCount(String(t));
           await new Promise((r) => setTimeout(r, 1000));
         }
       }
+      const wasHeard = hearRef.current >= 0.5;
+      if (wasHeard) { heardCount++; buzz(12); }
+      setHeard((h) => [...h, wasHeard]);
       setCycles((x) => x + 1);
     }
+    stepRef.current = "";
+    stopRecording();
     if (!stopRef.current) {
       S.today.breath = true; persist();
-      setDone(true); setLabel("Well done. Five calm breaths."); setCount(""); setScale(1);
+      setDone(true); setCount(""); setScale(1); setPct(0);
+      setLabel(withMic && micState === "listening" && heardCount === 0
+        ? "Well done. Five calm breaths. Toto barely heard you - try a slow, steady whoosh next time."
+        : "Well done. Five calm breaths.");
       confetti(); buzz(20);
     }
     setRunning(false);
@@ -48,9 +97,9 @@ export default function Breath({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => { stopRef.current = true; go("play"); }}>← Back</button>
+      <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>← Back</button>
       <div className="sec">Calm Breathing</div>
-      <div className="sub">Slow breath, steady voice. Follow the circle.</div>
+      <div className="sub">Slow breath, steady voice. Follow the circle and breathe out so Toto can hear it.</div>
       <div className="card center">
         <div className="breathstage">
           <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "Hold" ? 0.3 : label === "Breathe in" ? 4 : 6}s ease-in-out` }}>
@@ -58,11 +107,30 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           </div>
         </div>
         <div className="breathlabel" id="blabel">{label}{count ? ` · ${count}` : ""}</div>
+        {micState === "listening" && (
+          <>
+            <div className="loudmeter" style={{ marginTop: 10 }} aria-hidden="true">
+              <div className="loudmeter-fill" style={{ width: pct + "%", background: pct >= HEAR_P * 100 ? "#34C759" : "#0A84FF" }} />
+              <i className="loudmeter-zone" style={{ left: HEAR_P * 100 + "%" }} />
+            </div>
+            <div className="fine">your breath, live - past the green mark counts as heard</div>
+          </>
+        )}
+        {micState === "blocked" && (
+          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>Mic is blocked or unavailable - follow the circle; Toto is not listening.</div>
+        )}
         <div className="dots7" style={{ justifyContent: "center", marginTop: 10 }}>
-          {[0, 1, 2, 3, 4].map((i) => <span key={i} className={"d7" + (i < cycles ? " on" : "")} />)}
+          {Array.from({ length: CYCLES }).map((_, i) => (
+            <span key={i} className={"d7" + (i < cycles ? " on" : "") + (heard[i] ? " heard" : "")} />
+          ))}
         </div>
-        {!running && !done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={run}>Begin</button>}
-        {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; }}>Stop</button>}
+        {!running && !done && (
+          <>
+            <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => run(true)}>Begin</button>
+            <button className="typebtn" style={{ marginTop: 8 }} onClick={() => run(false)}>No mic? Begin without it</button>
+          </>
+        )}
+        {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; stopRecording(); }}>Stop</button>}
         {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>Done</button>}
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Steady breath supports a steady speaking voice.</div>

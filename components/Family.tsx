@@ -45,12 +45,12 @@ export default function Family() {
   );
 
   if (fam) {
-    const done = [S.today.aaah && "played the aaah game", S.today.read && "did his reading"].filter(Boolean);
+    const done = [S.today.aaah && "played the aaah game", S.today.read && "did their reading"].filter(Boolean);
     let wa: string;
     if (S.today.turns || done.length) {
       const parts = [S.today.turns ? `chatted ${S.today.turns} time${S.today.turns > 1 ? "s" : ""}` : "", done.length ? done.join(" and ") : ""].filter(Boolean);
-      wa = `${first} had a lovely day: he ${parts.join(" and ")}.`;
-    } else wa = `${first} is doing well. He has not finished today's games yet.`;
+      wa = `${first} had a lovely day: they ${parts.join(" and ")}.`;
+    } else wa = `${first} is doing well. They have not finished today's games yet.`;
     return (
       <>
         <div className="sec">{first}&#39;s week</div>
@@ -116,7 +116,7 @@ export default function Family() {
       <div className="card">
         <h3>Voice trends <span className="chip sample">sample history + today&#39;s real sessions</span></h3>
         <p>Toto measures these quietly during conversation; Ramesh only ever sees encouragement.</p>
-        {row("Voice strength", "how loudly he speaks", "loud", "#2FA85A", "/100")}
+        {row("Voice strength", "how loudly they speak", "loud", "#2FA85A", "/100")}
         {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
         {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}
         {row("Longest aaah", "breath support, seconds", "aaah", "#7A4FD6", " s", 1)}
@@ -124,12 +124,12 @@ export default function Family() {
       </div>
       <div className="card">
         <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
-        <p>Toto will gently remind him in conversation.</p>
+        <p>Toto will gently remind them in conversation.</p>
         <div className="note">
           <input placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
-            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind him of this"); setDocNote(""); }
+            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind them of this"); setDocNote(""); }
           }}>Add</button>
         </div>
       </div>

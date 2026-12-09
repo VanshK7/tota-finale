@@ -84,6 +84,8 @@ export function openDoctorReport() {
   <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
-  const w = window.open("", "_blank");
-  if (w) { w.document.write(html); w.document.close(); }
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const w = window.open(url, "_blank");
+  if (!w) window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
