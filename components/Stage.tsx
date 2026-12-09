@@ -17,7 +17,6 @@ export default function Stage({ pose }: { pose?: string }) {
     night && (pose || ui.pose) === "sleeping" ? "sleeping" : "";
   return (
     <div className={"stage " + st} id="stage">
-      <div className="dots"><i></i><i></i><i></i></div>
       <span
         className={"tota-wrap" + (pet ? " pet" : "")}
         key={pet}

@@ -18,6 +18,7 @@ export default function Today() {
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
   const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;
   const label = (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
+  const thinking = ui.phase === "thinking" || ui.phase === "speaking-wait";
   const micCls = "mic" + (ui.phase === "listening" ? " rec" : ui.phase === "thinking" || ui.phase === "speaking-wait" ? " busy" : "");
 
   const goal = (cls: string, icn: string, b: string, s: string, bar: number | null, tab: string) => (
@@ -47,7 +48,7 @@ export default function Today() {
       <div className="tgrid">
         <div className="tleft">
           <Stage />
-          <div className="say" id="say" key={ui.say}><small>Toto</small>{ui.say || "…"}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said")}</small>{ui.me}</div>}</div>
           <div id="confirm">
             {ui.confirm && (
