@@ -669,7 +669,7 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
   .tleft{padding:14px 28px}
   .tleft .mic{width:84px;height:84px}
   .tleft .mic svg{width:38px;height:38px}
-  .tleft .micwrap{margin:6px 0 0;gap:4px}
+  .tleft .micwrap{margin:16px 0 0;gap:10px}
   .tleft .say{margin-top:24px;font-size:19px}
   .tleft .fine{margin-top:6px;font-size:13.5px}
   .tleft .typebtn{margin-top:4px}
