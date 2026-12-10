@@ -96,7 +96,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("सुर वाली आवाज़", "Melody Voice", "Sur wali awaaz")}</div>
-      <div className="sub">{L(GAME_TEXT.melody.hi, GAME_TEXT.melody.en, GAME_TEXT.melody.hing)}</div>
+      <div className="sub">{L(GAME_TEXT.melody.hi, GAME_TEXT.melody.en, GAME_TEXT.melody.hinglish)}</div>
       <div className="card center">
         <div className="melstage">
           <div className="meltrack" aria-hidden="true">

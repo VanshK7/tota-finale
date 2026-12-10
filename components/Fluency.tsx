@@ -54,7 +54,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("चीज़ों के नाम", "Name Things", "Cheezon ke naam")}</div>
-      <div className="sub">{L(GAME_TEXT.fluency.hi, GAME_TEXT.fluency.en, GAME_TEXT.fluency.hing)}</div>
+      <div className="sub">{L(GAME_TEXT.fluency.hi, GAME_TEXT.fluency.en, GAME_TEXT.fluency.hinglish)}</div>
       <div className="card center">
         <div className="big" style={{ fontSize: 34, margin: "8px 0" }}>{S.lang === "hi" ? c.hi : S.lang === "hinglish" ? c.hing : c.en}</div>
         <div className="orbwrap" style={{ height: 150 }}>
