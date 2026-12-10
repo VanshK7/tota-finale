@@ -2,7 +2,7 @@
 import { useToto, dayKey, persist, buzz } from "@/lib/store";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio } from "@/lib/audio";
-import { clamp } from "@/lib/helpers";
+import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
@@ -16,7 +16,7 @@ const TARGET = 10;
 
 export default function Aaah({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
-  const [msg, setMsg] = useState<React.ReactNode>(`Tap, then one long "aaaah"`);
+  const [msg, setMsg] = useState<React.ReactNode>(null);
   const [time, setTime] = useState(0);
   const [rec, setRec] = useState(false);
   const [res, setRes] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();
-    setRec(true); setRes(null); setMsg("Aaaaah… keep it going");
+    setRec(true); setRes(null); setMsg(L("आआआ… बोलते रहिए", "Aaaaah… keep it going", "Aaaaah… bolte rahiye"));
     let ticks = 0;
     try {
       const r = await record({
@@ -59,7 +59,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
         if (best || sec >= 8) { confetti(); buzz(20); }
       }
-    } catch { setRec(false); setMsg("Please allow the mic"); }
+    } catch { setRec(false); setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
     runRef.current = false;
   };
 
@@ -67,12 +67,12 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
-      <div className="sec">Wake Toto</div>
-      <div className="sub">One long, loud "aaah" wakes Toto.</div>
+      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
+      <div className="sec">{L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye")}</div>
+      <div className="sub">{L("एक लंबी, ज़ोरदार \"आआआ\" से तोतो जाग जाते हैं।", "One long, loud \"aaah\" wakes Toto.", "Ek lambi, zordaar \"aaah\" se Toto jaag jaate hain.")}</div>
       <div className="wakestage" style={{ position: "relative", height: 360, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
-        <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}s · the daily goal</div>
+        <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
         <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: "15%", transition: "bottom .15s linear, transform .3s", width: 176 }}>
           <BirdArt pose={pose as "sleeping" | "waking" | "flying"} width={176} />
         </div>
@@ -82,8 +82,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start wake Toto">
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg}</div>
-        <div className="fine">Your best: {S.aaahBest.toFixed(1)} seconds</div>
+        <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>
+        <div className="fine">{L("आपका सबसे अच्छा", "Your best", "Aapka sabse achha")}: {S.aaahBest.toFixed(1)} {L("सेकंड", "seconds", "second")}</div>
       </div>
     </>
   );

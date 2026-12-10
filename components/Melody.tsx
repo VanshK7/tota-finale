@@ -2,7 +2,7 @@
 import { useToto, persist, buzz, getStore, save, dayKey } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { getMic, unlockAudio } from "@/lib/audio";
-import { clamp } from "@/lib/helpers";
+import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
@@ -36,7 +36,7 @@ const GLIDES = 3, GLIDE_MS = 5000;
 
 export default function Melody({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
-  const [msg, setMsg] = useState("Tap, then glide low to high");
+  const [msg, setMsg] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [pos, setPos] = useState(0.15);
   const [res, setRes] = useState<{ total: number; best: boolean } | null>(null);
@@ -46,7 +46,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); buzz();
-    setRec(true); setRes(null); setMsg("Glide up, like a little siren");
+    setRec(true); setRes(null); setMsg(L("सीटी जैसी आवाज़ में ऊपर ले जाइए", "Glide up, like a little siren", "Seeti jaisi awaaz mein upar le jaiye"));
     let total = 0;
     try {
       const stream = await getMic();
@@ -73,7 +73,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
           }, 66);
         });
         if (lo < Infinity && hi > lo) total += Math.round(12 * Math.log2(hi / lo));
-        if (g < GLIDES - 1) { setMsg("And once more"); await new Promise((r) => setTimeout(r, 1200)); }
+        if (g < GLIDES - 1) { setMsg(L("और एक बार", "And once more", "Aur ek baar")); await new Promise((r) => setTimeout(r, 1200)); }
       }
       try { src.disconnect(); } catch { /* ignore */ }
       AC.close().catch(() => {});
@@ -84,40 +84,40 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       st.S.sessions.push({ d: dayKey(), loud: null, pace: null, pause: null, sample: false, src: "melody", melody: total } as never);
       save();
       setRes({ total, best });
-      setMsg(total >= 18 ? "What a melody!" : total >= 9 ? "Lovely glide." : "Good start. Stretch a little more next time.");
+      setMsg(total >= 18 ? L("क्या सुर है!", "What a melody!", "Kya sur hai!") : total >= 9 ? L("बढ़िया ग्लाइड।", "Lovely glide.", "Badhiya glide.") : L("अच्छी शुरुआत। अगली बार थोड़ा और खींचिए।", "Good start. Stretch a little more next time.", "Achhi shuruaat. Agli baar thoda aur kheenchiye."));
       if (total >= 18) { confetti(); buzz(20); }
-    } catch { setMsg("Please allow the mic"); }
+    } catch { setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
     document.documentElement.style.setProperty("--l", "0");
     setPos(0.15); setRec(false); runRef.current = false;
   };
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
-      <div className="sec">Melody Voice</div>
-      <div className="sub">Say "ooo" and glide low to high.</div>
+      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
+      <div className="sec">{L("सुर वाली आवाज़", "Melody Voice", "Sur wali awaaz")}</div>
+      <div className="sub">{L("‘ऊ’ कहिए और आवाज़ को नीचे से ऊपर ले जाइए।", 'Say "ooo" and glide low to high.', "Ooo kahiye aur awaaz ko neeche se upar le jaiye.")}</div>
       <div className="card center">
         <div className="melstage">
           <div className="meltrack" aria-hidden="true">
-            <span className="melmark hi">high</span>
-            <span className="melmark lo">low</span>
+            <span className="melmark hi">{L("ऊँचा", "high", "ooncha")}</span>
+            <span className="melmark lo">{L("नीचा", "low", "neecha")}</span>
             <div className="melfill" style={{ height: `${pos * 100}%` }} />
             <div className="meldot" style={{ bottom: `calc(${pos * 100}% - 26px)` }}>
               <BirdArt pose="stretching" width={52} />
             </div>
           </div>
           <div className="melside">
-            <div className="melround">{res ? "done" : rec ? `glide ${round} of ${GLIDES}` : `${GLIDES} glides`}</div>
+            <div className="melround">{res ? L("पूरा", "done", "poora") : rec ? L(`ग्लाइड ${round} / ${GLIDES}`, `glide ${round} of ${GLIDES}`, `glide ${round} / ${GLIDES}`) : L(`${GLIDES} ग्लाइड`, `${GLIDES} glides`, `${GLIDES} glide`)}</div>
             <div className="meldots">{Array.from({ length: GLIDES }, (_, i) => <span key={i} className={"meld" + (res || round > i ? " on" : "")} />)}</div>
-            <div className="miclabel">{msg}{res?.best ? " New best!" : ""}</div>
-            {res ? <div className="loudbest">{res.total} semitones of glide</div> : S.melodyBest ? <div className="loudbest">Best: {S.melodyBest} semitones</div> : null}
+            <div className="miclabel">{msg ?? L("टैप कीजिए, फिर नीचे से ऊपर ले जाइए", "Tap, then glide low to high", "Tap kijiye, phir neeche se upar le jaiye")}{res?.best ? " " + L("नया रिकॉर्ड!", "New best!", "Naya record!") : ""}</div>
+            {res ? <div className="loudbest">{res.total} {L("सेमीटोन का ग्लाइड", "semitones of glide", "semitone ka glide")}</div> : S.melodyBest ? <div className="loudbest">{L("सबसे अच्छा", "Best", "Sabse achha")}: {S.melodyBest} {L("सेमीटोन", "semitones", "semitone")}</div> : null}
             <button className={"mic" + (rec ? " rec" : "")} style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start melody voice">
               <span className="lvl"></span><MicSvg />
             </button>
           </div>
         </div>
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Voice practice inspired by SPEAK OUT!</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, SPEAK OUT! से प्रेरित।", "Voice practice inspired by SPEAK OUT!", "Awaaz ka abhyas, SPEAK OUT! se prerit.")}</div>
     </>
   );
 }

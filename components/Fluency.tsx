@@ -3,15 +3,20 @@ import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
-import { clamp, normT } from "@/lib/helpers";
+import { clamp, normT, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
 
-const CATS = [{ h: "फलों के नाम", e: "fruits" }, { h: "शहरों के नाम", e: "cities" }, { h: "फूलों के नाम", e: "flowers" }, { h: "मिठाइयों के नाम", e: "sweets" }];
+const CATS = [
+  { hi: "फलों के नाम", hing: "Phalon ke naam", en: "Fruits" },
+  { hi: "शहरों के नाम", hing: "Shehron ke naam", en: "Cities" },
+  { hi: "फूलों के नाम", hing: "Phoolon ke naam", en: "Flowers" },
+  { hi: "मिठाइयों के नाम", hing: "Mithaiyon ke naam", en: "Sweets" },
+];
 
 export default function Fluency({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
-  const [msg, setMsg] = useState("Tap to start");
+  const [msg, setMsg] = useState<string | null>(null);
   const [time, setTime] = useState("20");
   const [rec, setRec] = useState(false);
   const [busyCls, setBusyCls] = useState(false);
@@ -23,7 +28,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); buzz();
-    setRec(true); setRes(null); setMsg("Keep going…");
+    setRec(true); setRes(null); setMsg(L("बोलते रहिए…", "Keep going…", "Bolte rahiye…"));
     try {
       const r = await record({
         vad: false, fixedMs: 20000,
@@ -32,36 +37,36 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
           micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2));
         },
       });
-      setRec(false); setBusyCls(true); setMsg("Counting…");
+      setRec(false); setBusyCls(true); setMsg(L("गिन रहे हैं…", "Counting…", "Gin rahe hain…"));
       const out = await listen(r);
       const toks = [...new Set(normT(out.text || "").split(" ").filter((w) => w.length > 1))];
       const n = toks.length, m = measures(r, n); saveSession(m, { src: "fluency" });
       S.today.fluency = true; S.fluIdx++; persist();
       setRes({ n, toks });
-      setMsg("Go back for a new category");
+      setMsg(L("नई श्रेणी के लिए वापस जाइए", "Go back for a new category", "Nayi category ke liye wapas jaiye"));
       if (n >= 6) { confetti(); buzz(20); }
-    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? "Voice is resting" : "Please allow the mic"); }
+    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai") : L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
     setRec(false); setBusyCls(false); runRef.current = false;
   };
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
-      <div className="sec">Name Things</div>
-      <div className="sub">Say as many as come to mind in 20 seconds.</div>
+      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
+      <div className="sec">{L("चीज़ों के नाम", "Name Things", "Cheezon ke naam")}</div>
+      <div className="sub">{L("बीस सेकंड में जितने नाम याद आएँ, बोलिए।", "Say as many as come to mind in 20 seconds.", "Bees second mein jitne naam yaad aayein, boliye.")}</div>
       <div className="card center">
-        <div className="big" style={{ fontSize: 34, margin: "8px 0" }}>{S.lang === "hi" ? c.h : c.e[0].toUpperCase() + c.e.slice(1)}</div>
+        <div className="big" style={{ fontSize: 34, margin: "8px 0" }}>{S.lang === "hi" ? c.hi : S.lang === "hinglish" ? c.hing : c.en}</div>
         <div className="orbwrap" style={{ height: 150 }}>
           <div className="t" id="ftime" style={{ position: "static", fontSize: 64 }}>{time}</div>
         </div>
         <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="fmic" ref={micRef} style={{ margin: "0 auto" }} onClick={play}>
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="fmsg" style={{ marginTop: 8 }}>{msg}</div>
+        <div className="miclabel" id="fmsg" style={{ marginTop: 8 }}>{msg ?? L("शुरू करने के लिए टैप कीजिए", "Tap to start", "Shuru karne ke liye tap kijiye")}</div>
         <div id="fres">
           {res && (
             <>
-              <div className="big" style={{ fontSize: 40 }}>{res.n} words</div>
+              <div className="big" style={{ fontSize: 40 }}>{res.n} {L("शब्द", "words", "shabd")}</div>
               <p className="center" style={{ color: "var(--ink2)", fontSize: 17 }}>{res.toks.slice(0, 12).join(" · ")}</p>
             </>
           )}

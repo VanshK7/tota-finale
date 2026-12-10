@@ -2,7 +2,7 @@
 import { useToto, persist, buzz } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
-import { clamp } from "@/lib/helpers";
+import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
@@ -15,7 +15,7 @@ const ZONE = 50;
 
 export default function Loud({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
-  const [msg, setMsg] = useState("Tap, then speak up");
+  const [msg, setMsg] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [time, setTime] = useState("15");
   const [rec, setRec] = useState(false);
@@ -30,7 +30,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setBlocked(false);
-    setMsg("Listening to your room… stay quiet for a second");
+    setMsg(L("कमरा सुन रहे हैं… एक पल चुप रहिए", "Listening to your room… stay quiet for a second", "Kamra sun rahe hain… ek pal chup rahiye"));
     strongRef.current = 0; lastRef.current = 0; ambRef.current = null;
     try {
       const r = await record({
@@ -38,7 +38,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
         onLevel: (lv, _thr, _v, el) => {
           if (el < 1000) { // calibration second: measure the room, not the player
             ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
-            if (el > 800) setMsg("Speak up, loud and clear!");
+            if (el > 800) setMsg(L("ज़ोर से, साफ़ बोलिए!", "Speak up, loud and clear!", "Zor se, saaf boliye!"));
             return;
           }
           const amb = ambRef.current ?? 0.005;
@@ -51,8 +51,8 @@ export default function Loud({ confetti }: { confetti: () => void }) {
             const last = lastRef.current;
             if (last) strongRef.current += Math.min(el - last, 300);
             setMsg("Strong! Toto is awake");
-          } else if (p < 0.15) setMsg("Too quiet - speak up so Toto can hear you");
-          else setMsg("Almost there - a little louder");
+          } else if (p < 0.15) setMsg(L("बहुत धीमा है - ज़ोर से बोलिए ताकि तोतो सुन सके", "Too quiet - speak up so Toto can hear you", "Bahut dheema hai - zor se boliye taaki Toto sun sake"));
+          else setMsg(L("बस थोड़ा और - ज़रा ज़ोर से", "Almost there - a little louder", "Bas thoda aur - zara zor se"));
           lastRef.current = el;
         },
       });
@@ -62,18 +62,18 @@ export default function Loud({ confetti }: { confetti: () => void }) {
       S.today.loud = true; persist();
       saveSession(measures(r, 0), { src: "loud" });
       setRes({ secs, best });
-      setMsg(secs >= 8 ? "That filled the room!" : secs >= 4 ? "Good and strong." : "Good start. A little louder next time.");
+      setMsg(secs >= 8 ? L("पूरा कमरा गूँज उठा!", "That filled the room!", "Poora kamra goonj utha!") : secs >= 4 ? L("अच्छा और मज़बूत।", "Good and strong.", "Achha aur mazboot.") : L("अच्छी शुरुआत। अगली बार थोड़ा ज़ोर से।", "Good start. A little louder next time.", "Achhi shuruaat. Agli baar thoda zor se."));
       if (secs >= 8) { confetti(); buzz(20); }
-    } catch { setBlocked(true); setMsg("Mic is blocked or unavailable - allow the microphone, then tap again"); }
+    } catch { setBlocked(true); setMsg(L("माइक बंद है - माइक की अनुमति दीजिए, फिर टैप कीजिए", "Mic is blocked or unavailable - allow the microphone, then tap again", "Mic band hai - mic ki permission dijiye, phir tap kijiye")); }
     document.documentElement.style.setProperty("--l", "0");
     setPct(0); setRec(false); runRef.current = false;
   };
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
-      <div className="sec">Strong Voice</div>
-      <div className="sub">Speak up, loud and clear.</div>
+      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
+      <div className="sec">{L("ज़ोर की आवाज़", "Strong Voice", "Zor ki awaaz")}</div>
+      <div className="sub">{L("ज़ोर से, साफ़ बोलिए।", "Speak up, loud and clear.", "Zor se, saaf boliye.")}</div>
       <div className="card center">
         <div className="loudstage">
           <svg className="loudarc" viewBox="0 0 220 220" aria-hidden="true">
@@ -88,16 +88,16 @@ export default function Loud({ confetti }: { confetti: () => void }) {
           <div className="loudmeter-fill" style={{ width: pct + "%", background: pct >= ZONE ? "#34C759" : "#0A84FF" }} />
           <i className="loudmeter-zone" style={{ left: ZONE + "%" }} />
         </div>
-        <div className="fine">{rec ? (pct >= ZONE ? "in the strong zone" : "your voice, live - the green mark is the goal") : "the green mark is the strong zone"}</div>
-        <div className="loudtime" id="ltime">{res ? `${res.secs}s strong` : rec ? time : "15s"}</div>
-        <div className="miclabel" id="lmsg">{msg}{res?.best ? " New best!" : ""}</div>
-        {S.loudBest ? <div className="loudbest">Best: {S.loudBest}s</div> : null}
+        <div className="fine">{rec ? (pct >= ZONE ? L("ज़ोर वाले हिस्से में", "in the strong zone", "zor wale hisse mein") : L("आपकी आवाज़, लाइव - हरा निशान लक्ष्य है", "your voice, live - the green mark is the goal", "Aapki awaaz, live - hara nishan target hai")) : L("हरा निशान ज़ोर वाला हिस्सा है", "the green mark is the strong zone", "Hara nishan zor wala hissa hai")}</div>
+        <div className="loudtime" id="ltime">{res ? `${res.secs}${L("s ज़ोर", "s strong", "s zor")}` : rec ? time : "15s"}</div>
+        <div className="miclabel" id="lmsg">{msg ?? L("टैप कीजिए, फिर ज़ोर से बोलिए", "Tap, then speak up", "Tap kijiye, phir zor se boliye")}{res?.best ? " " + L("नया रिकॉर्ड!", "New best!", "Naya record!") : ""}</div>
+        {S.loudBest ? <div className="loudbest">{L("सबसे अच्छा", "Best", "Sabse achha")}: {S.loudBest}s</div> : null}
         <button className={"mic" + (rec ? " rec" : "")} id="lmic" style={{ margin: "10px auto 0" }} onClick={play} aria-label="Start strong voice">
           <span className="lvl"></span><MicSvg />
         </button>
-        {blocked && <div className="fine" style={{ marginTop: 6 }}>No sound came through. Check the browser's mic permission for this site.</div>}
+        {blocked && <div className="fine" style={{ marginTop: 6 }}>{L("आवाज़ नहीं आई। ब्राउज़र में इस साइट के लिए माइक की अनुमति देखिए।", "No sound came through. Check the browser's mic permission for this site.", "Awaaz nahi aayi. Browser mein is site ke liye mic ki permission dekhiye.")}</div>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Voice practice inspired by LSVT LOUD.</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, LSVT LOUD से प्रेरित।", "Voice practice inspired by LSVT LOUD.", "Awaaz ka abhyas, LSVT LOUD se prerit.")}</div>
     </>
   );
 }
