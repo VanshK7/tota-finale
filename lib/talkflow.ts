@@ -140,3 +140,61 @@ export function routeGame(text: string): "loud" | "breath" | null {
   if (/(breath|breathe|breathing|saans|साँस|सांस|सांसें)/.test(t)) return "breath";
   return null;
 }
+
+/* ---- grounding filter for the model's reply ----
+   A prompt rule is a nudge; the model still invents a plausible claim ("your daughter
+   makes good khir", "does she cook for you") and states it as known. This filter is the
+   backstop. It looks at what each sentence ASSERTS, not which words it uses: a risky
+   verb (make, cook, visit, love, bring, help, live, plan...) must appear in the
+   grounding (what was remembered, plus what the person just said) or the sentence is
+   replaced. A question that fails is replaced by the scripted follow up, which is
+   always grounded, and a question already asked this session is never asked again. */
+const RISKY = /\b(makes?|made|making|cooks?|cooked|cooking|bakes?|baked|loves?|loved|likes?|liked|enjoys?|enjoyed|always|usually|never|prefers?|preferred|visits?|visited|visiting|brings?|brought|takes care|helps?|helped|lives?|lived|stays?|stayed|gives?|gave|wants?|wanted|needs?|needed|buys?|bought|plans?|planned|teaches?|taught|works?|worked)\b/i;
+
+const stem = (w: string) => w.toLowerCase().replace(/(ing|ed|es|s)$/, "");
+
+function unsupported(sentence: string, grounded: string): boolean {
+  const g = grounded.toLowerCase();
+  const words = sentence.match(RISKY);
+  if (!words) return false;
+  const stems = g.split(/[^a-z]+/).filter(Boolean).map(stem);
+  return words.some((w) => !stems.includes(stem(w)));
+}
+
+const SAFE: Record<Lang, string[]> = {
+  en: ["That sounds nice.", "I'm glad you told me.", "Thank you for telling me."],
+  hinglish: ["Acha laga sunke.", "Batane ke liye shukriya.", "Bahut achha."],
+  hi: ["अच्छा लगा सुनकर।", "बताने के लिए धन्यवाद।", "बहुत अच्छा।"],
+};
+
+const norm = (q: string) => q.toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g, "").replace(/\s+/g, " ").trim();
+
+export type Filtered = { text: string; stripped: number; replacedQuestion: boolean; repeatedQuestion: boolean };
+
+/* grounded: everything the reply is allowed to treat as known.
+   asked: questions already asked this session (mutated here so the caller can store it).
+   scripted: the grounded follow up to fall back to for this beat. */
+export function filterReply(lang: Lang, reply: string, grounded: string, asked: string[], scripted: string): Filtered {
+  const sentences = (reply || "").match(/[^.!?]+[.!?]*/g) || [];
+  const out: string[] = [];
+  let stripped = 0, replacedQuestion = false, repeatedQuestion = false;
+  const safe = SAFE[lang] || SAFE.en;
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s) continue;
+    const isQuestion = /\?\s*$/.test(s);
+    if (isQuestion) {
+      const q = norm(s);
+      if (asked.some((a) => a === q || (a.length > 12 && q.startsWith(a.slice(0, 12))))) {
+        repeatedQuestion = true; out.push(scripted); asked.push(norm(scripted)); continue;
+      }
+      if (unsupported(s, grounded)) { replacedQuestion = true; out.push(scripted); asked.push(norm(scripted)); continue; }
+      asked.push(q); out.push(s); continue;
+    }
+    if (unsupported(s, grounded)) { stripped++; out.push(safe[stripped % safe.length]); continue; }
+    out.push(s);
+  }
+  let text = out.join(" ").replace(/\s+/g, " ").trim();
+  if (!text) text = scripted;
+  return { text, stripped, replacedQuestion, repeatedQuestion };
+}

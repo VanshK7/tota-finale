@@ -6,7 +6,7 @@ import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -203,6 +203,18 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   }
   if (S.lang === "en" && hasDeva(reply)) reply = "";
   if (!reply) reply = L("हूँ, बताइए, मैं सुन रही हूँ।", "Yes, go on, I am listening.", "Hmm, boliye, main sun rahi hoon.");
+  /* Backstop: the model states plausible things it was never told, and asks questions
+     the memory cannot answer. Anything it asserts with an ungrounded verb is replaced,
+     and a failing question falls back to the scripted, grounded follow up. */
+  {
+    const lang = S.lang === "hi" ? "hi" : S.lang === "hinglish" ? "hinglish" : "en";
+    const grounded = S.mem.slice(-24).map((m) => m.fact).join(" . ") + " . " + (userText || "");
+    const ui = st.ui as unknown as { asked?: string[] };
+    const asked = ui.asked || (ui.asked = []);
+    const fb = memoryFollow(lang, S.mem.length ? S.mem.length - 1 : 0, pickFollow(userText || ""));
+    const f = filterReply(lang, reply, grounded, asked, fb);
+    if (f.text && f.text !== reply) { reply = f.text; if (speakT) speakT = f.text; }
+  }
   S.chat.push({ role: "assistant", text: reply });
   (j.memory || []).forEach((m) => {
     if (!m || !m.fact) return; const f = String(m.fact).trim();
