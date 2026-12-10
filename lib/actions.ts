@@ -7,6 +7,7 @@ import { post, listen, listen2, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, speakStream, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { startSTT } from "./stt";
+import { mem2On, remember, vetOps, applyOps } from "./memops";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -252,6 +253,22 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
     toast("Toto will remember: " + short);
   });
   save(); checkDone();
+  /* P1 memory rewrite, behind toto.mem2 until it is measured. Runs after the
+     reply is already spoken, so it never sits on the critical path. Every
+     operation has to quote the person's own words or it is dropped, and an
+     update has to name a memory that exists. */
+  if (mem2On() && userText) {
+    const said = userText;
+    remember(said, st.S.mem).then((ops) => {
+      if (!ops || !ops.length) return;
+      const vetted = vetOps(ops, said, st.S.mem);
+      if (!vetted.length) return;
+      const res = applyOps(st.S.mem, vetted);
+      st.S.mem = res.mem; save();
+      if (res.added.length) toast("Toto will remember: " + res.added[0].slice(0, 42));
+      else if (res.replaced.length) toast("Toto updated a memory");
+    }).catch(() => { /* the book is usable without this */ });
+  }
   if (j.topic) S.lastTopic = String(j.topic).toLowerCase().slice(0, 30);
   if (silent) { setPhase("idle"); return reply; }
   setSay(reply);
