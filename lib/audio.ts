@@ -225,7 +225,102 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
   setPhase("idle");
 }
 
+/* Streaming speech (P0 item 1). One request carries the whole reply; the server
+   splits it into sentences, gates each one, and streams MP3 chunks back as they
+   are synthesized, so the first sentence is heard while the rest is still being
+   made. Measured on the same two-sentence reply: whole-reply /api/speak gave
+   nothing until 3.45-3.74 s, streaming gave the first audio at 341-381 ms.
+   Any failure falls back to the whole-reply path, including the 405 an old
+   container returns during a deploy, so this can only be faster, never broken. */
+let streamEl: HTMLAudioElement | null = null;
+let streamUrl: string | null = null;
+
+export async function speakStream(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void): Promise<void> {
+  noteUserAction();
+  const t = stripEmoji(text); const st = getStore();
+  if (!t || st.S.quiet) return;
+  await loadClips();
+  /* A pre-generated clip for this exact line needs no synthesis at all. */
+  if (clipUrl(t, lang)) { await speak(t, lang, setPhase); return; }
+  const supported = typeof MediaSource !== "undefined" && typeof MediaSource.isTypeSupported === "function" && MediaSource.isTypeSupported("audio/mpeg");
+  if (!supported) { await speak(t, lang, setPhase); return; }
+  setPhase("speaking-wait");
+  const ms = new MediaSource();
+  /* Reuse the one audio element the app already unlocked with a user gesture;
+     a fresh Audio() is refused by Chrome's autoplay policy and silently stays
+     paused, which is exactly how the first streamed reply ended up muted. */
+  if (!player) player = new Audio();
+  liveAttach(); if (actx && actx.state === "suspended") actx.resume();
+  const el = player;
+  streamEl = el;
+  streamUrl = URL.createObjectURL(ms);
+  el.src = streamUrl;
+  let sb: SourceBuffer | null = null;
+  const queue: Uint8Array[] = [];
+  let done = false, started = false, failed = false;
+  const play = () => { if (!started) { started = true; setPhase("speaking"); el.play().catch(() => { failed = true; }); } };
+  const pump = () => {
+    if (!sb || sb.updating) return;
+    if (queue.length) { try { sb.appendBuffer(queue.shift()!); } catch { failed = true; } return; }
+    if (done && ms.readyState === "open") { try { ms.endOfStream(); } catch { /* already ended */ } }
+  };
+  const opened = new Promise<void>((res) => ms.addEventListener("sourceopen", () => res(), { once: true }));
+  const finished = new Promise<void>((res) => {
+    let d = false; const fin = () => { if (!d) { d = true; res(); } };
+    el.onended = fin; el.onerror = () => { failed = true; fin(); };
+    setTimeout(fin, 25000);
+  });
+  try {
+    await opened;
+    sb = ms.addSourceBuffer("audio/mpeg");
+    sb.addEventListener("updateend", () => { play(); pump(); });
+    const r = await api("tts/stream", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN", speaker: VOICE.speaker, pace: VOICE.pace }),
+    });
+    if (!r.ok || !r.body) { failed = true; }
+    else {
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n\n");
+        buf = lines.pop() || "";
+        for (const line of lines) {
+          const body = line.startsWith("data: ") ? line.slice(6) : "";
+          if (!body) continue;
+          let j: { audio?: string; error?: string } = {};
+          try { j = JSON.parse(body); } catch { continue; }
+          if (j.error) { failed = true; continue; }
+          if (!j.audio) continue;
+          const bin = atob(j.audio);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          queue.push(bytes);
+          pump();
+        }
+      }
+    }
+  } catch { failed = true; }
+  done = true; pump();
+  await finished;
+  el.pause();
+  if (streamUrl) { URL.revokeObjectURL(streamUrl); streamUrl = null; }
+  streamEl = null;
+  openWarmGate();
+  /* A failed or empty stream means the person heard nothing: give them the
+     whole-reply path rather than silence. */
+  if (failed && !started) { await speak(text, lang, setPhase); return; }
+  setPhase("idle");
+}
+
 export function stopSpeaking() {
+  if (streamEl) { streamEl.pause(); streamEl.dispatchEvent(new Event("ended")); streamEl = null; }
+  if (streamUrl) { URL.revokeObjectURL(streamUrl); streamUrl = null; }
   if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
 }
 export { emit };

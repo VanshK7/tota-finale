@@ -4,7 +4,7 @@ import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, listen2, NoKeyError, CapError } from "./api";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
+import { record, measures, saveSession, speak, speakStream, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
@@ -256,7 +256,8 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   setSay(reply);
   if (j.mood === "happy") { setPhase("happy"); await sleep(900); }
   const v = lastVoice || voiceOf(reply);
-  await speak(v.text, v.lang, setPhase);
+  /* Streamed, so the first sentence is heard while the rest is still being made. */
+  await speakStream(v.text, v.lang, setPhase);
   return reply;
 }
 
@@ -355,7 +356,7 @@ export async function talk() {
     if (said) {
       const v = lastVoice || voiceOf(said);
       setSay(said);
-      await speak(v.text, v.lang, setPhase);
+      await speakStream(v.text, v.lang, setPhase);
     } else {
       const line = flowLineText();
       if (line) { setSay(line); await speak(line, langOf() === "en" ? "en" : "hi", setPhase); }
