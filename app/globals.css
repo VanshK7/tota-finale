@@ -982,3 +982,19 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
   .tleft .choice{display:flex;gap:8px;padding:7px;margin-top:8px}
   .tleft .choice .opt{flex:1;margin:0;padding:10px 12px;font-size:16.5px;text-align:center}
 }
+
+/* phone: pin the greeting and the language/streak chips so the column can scroll
+   under them without anything looking chopped at the top edge */
+@media(max-width:959px){
+  #app>.top{position:sticky;top:0;z-index:9;flex-direction:row;align-items:center;justify-content:space-between;
+    gap:10px;text-align:left;
+    margin:calc(-1 * max(14px,env(safe-area-inset-top))) 0 4px;
+    padding:max(10px,env(safe-area-inset-top)) 0 12px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 90%,transparent) 68%,transparent 100%);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 82%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0,#000 82%,transparent 100%)}
+  #app>.top .hello{font-size:15px}
+  #app>.top .hello b{font-size:27px}
+  #app>.top .topright{position:static;top:auto;right:auto}
+}
