@@ -5,7 +5,7 @@ import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame } from "./talkflow";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -53,7 +53,7 @@ const langOf = (): "hi" | "hinglish" | "en" => (getStore().S.lang || "hinglish")
 function planFor(cyc: number): FlowBeat[] {
   const lang = langOf();
   return [
-    { kind: "opener", i: (cyc + openerTurn) % OPENERS[lang].length, mem: 0 },
+    { kind: "opener", i: (cyc + openerTurn) % openersFor(lang, partOfDay()).length, mem: 0 },
     { kind: "memory", i: 0, mem: cyc % PLANTED[lang].length },
     { kind: "follow", i: 0, mem: 0 },
   ];
@@ -65,9 +65,10 @@ export function flowLineText(): string {
   if (f.step !== "ask") return "";
   const b = f.plan[f.idx];
   if (!b) return "";
-  if (b.kind === "opener") return OPENERS[lang][b.i % OPENERS[lang].length];
+  if (b.kind === "opener") { const pool = openersFor(lang, partOfDay()); return pool[b.i % pool.length]; }
   if (b.kind === "memory") return callbackText(lang, b.mem, f.cyc);
-  return FOLLOWS[lang][b.i % FOLLOWS[lang].length];
+  const memBeat = f.plan.find((x) => x.kind === "memory");
+  return memoryFollow(lang, memBeat ? memBeat.mem : 0, b.i);
 }
 
 async function sayFlow() {
@@ -81,7 +82,7 @@ async function sayFlow() {
 export function startTalk() {
   const st = getStore();
   st.ui.flow = { step: "ask", plan: planFor(0), idx: 0, cyc: 0 };
-  openerTurn = (openerTurn + 1) % OPENERS.en.length;
+  openerTurn = (openerTurn + 1) % 3;
   st.ui.me = null; st.ui.confirm = null;
   emit();
   void sayFlow();

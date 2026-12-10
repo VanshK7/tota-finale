@@ -4,38 +4,41 @@
 
 export type Lang = "hi" | "hinglish" | "en";
 
-export const OPENERS: Record<Lang, string[]> = {
-  en: [
-    "Tell me about your morning.",
-    "What did you eat today?",
-    "What's one thing that made you smile today?",
-    "Who did you talk to today?",
-    "What's the nicest thing that happened this week?",
-    "If you could go anywhere this weekend, where would you go?",
-    "Tell me a festival memory you love.",
-    "Tell me about a place you love.",
-  ],
-  hinglish: [
-    "Aaj subah kya kiya? Bataiye.",
-    "Aaj aap ne kya khaya?",
-    "Aaj kis baat par aap muskuraye?",
-    "Aaj kis se baat hui?",
-    "Is hafte sabse achhi baat kya hui?",
-    "Weekend par kahin ja saken to kahan jaana chahenge?",
-    "Koi favourite festival ki yaad bataiye.",
-    "Koi favourite jagah bataiye.",
-  ],
-  hi: [
-    "आज सुबह क्या किया? बताइए।",
-    "आज आपने क्या खाया?",
-    "आज किस बात पर आप मुस्कुराए?",
-    "आज किससे बात हुई?",
-    "इस हफ्ते सबसे अच्छी बात क्या हुई?",
-    "वीकेंड पर कहीं जा सकें तो कहाँ जाना चाहेंगे?",
-    "कोई पसंदीदा त्योहार की याद बताइए।",
-    "कोई पसंदीदा जगह बताइए।",
-  ],
+export type Part = "morning" | "afternoon" | "evening" | "night";
+
+/* Which part of the day it is, in the person's own clock. The opener and the
+   next question both follow it, so Toto never asks about the morning at night. */
+export function partOfDay(hour = new Date().getHours()): Part {
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  if (hour >= 17 && hour < 21) return "evening";
+  return "night";
+}
+
+export const OPENERS: Record<Lang, Record<Part, string[]>> = {
+  en: {
+    morning: ["Good morning. How did you sleep?", "Tell me about your morning.", "What did you have for breakfast today?"],
+    afternoon: ["How has your afternoon been?", "What did you eat today?", "Who did you talk to today?"],
+    evening: ["Good evening. How was your day?", "What's one thing that made you smile today?", "What did you do this evening?"],
+    night: ["It's late. How was your day?", "Did anything nice happen today?", "What's the nicest thing that happened this week?"],
+  },
+  hinglish: {
+    morning: ["Subah ho gayi. Neend kaisi thi?", "Aaj subah kya kiya? Bataiye.", "Nashte mein kya khaya?"],
+    afternoon: ["Din kaisa ja raha hai?", "Aaj aap ne kya khaya?", "Aaj kis se baat hui?"],
+    evening: ["Shaam ho gayi. Din kaisa tha?", "Aaj kis baat par aap muskuraye?", "Shaam ko kya kiya?"],
+    night: ["Raat ho gayi. Din kaisa tha?", "Aaj koi achhi baat hui?", "Is hafte sabse achhi baat kya hui?"],
+  },
+  hi: {
+    morning: ["सुप्रभात। नींद कैसी रही?", "आज सुबह क्या किया? बताइए।", "नाश्ते में क्या खाया?"],
+    afternoon: ["दिन कैसा जा रहा है?", "आज आपने क्या खाया?", "आज किससे बात हुई?"],
+    evening: ["शुभ संध्या। दिन कैसा था?", "आज किस बात पर आप मुस्कुराए?", "शाम को क्या किया?"],
+    night: ["रात हो गई। दिन कैसा था?", "आज कोई अच्छी बात हुई?", "इस हफ्ते सबसे अच्छी बात क्या हुई?"],
+  },
 };
+
+export function openersFor(lang: Lang, part: Part): string[] {
+  return OPENERS[lang][part];
+}
 
 export const FOLLOWS: Record<Lang, string[]> = {
   en: ["That's nice. What happened next?", "How did that make you feel?", "Who was there with you?"],
@@ -100,6 +103,27 @@ export function pickFollow(text: string): number {
   if (PEOPLE.test(t)) return 2;
   if (FEELING.test(t)) return 1;
   return 0;
+}
+
+/* The follow up names the memory it came from inside the sentence, so it cannot
+   read as an unrelated question. kind: 2 = someone was there, 1 = a feeling,
+   0 = anything else. */
+export function memoryFollow(lang: Lang, mem: number, kind: number): string {
+  const list = PLANTED[lang];
+  const about = list[Math.abs(mem) % list.length].about;
+  if (lang === "en") {
+    if (kind === 2) return "About " + about + ", who was with you?";
+    if (kind === 1) return "About " + about + ", how did that feel?";
+    return "About " + about + ", what happened next?";
+  }
+  if (lang === "hinglish") {
+    if (kind === 2) return about.charAt(0).toUpperCase() + about.slice(1) + " ke baare mein, saath mein kaun tha?";
+    if (kind === 1) return about.charAt(0).toUpperCase() + about.slice(1) + " ke baare mein, kaisa laga?";
+    return about.charAt(0).toUpperCase() + about.slice(1) + " ke baare mein, phir kya hua?";
+  }
+  if (kind === 2) return about + " के बारे में, साथ में कौन था?";
+  if (kind === 1) return about + " के बारे में, कैसा लगा?";
+  return about + " के बारे में, फिर क्या हुआ?";
 }
 
 /* Game routing on what the person asks for, never on how they sound. */

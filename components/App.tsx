@@ -2,6 +2,7 @@
 import { useToto, getStore, emit } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
+import { L } from "@/lib/helpers";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { react } from "./BirdArt";
 import Landing from "./Landing";
@@ -18,11 +19,12 @@ import Fluency from "./Fluency";
 import Sheets from "./Sheets";
 
 const TABS = [
-  { id: "today", icn: "sun", b: "Today" },
-  { id: "play", icn: "play", b: "Games" },
-  { id: "memory", icn: "heart", b: "Memories" },
-  { id: "family", icn: "users", b: "Family" },
+  { id: "today", icn: "sun", hi: "आज", en: "Today", hing: "Aaj" },
+  { id: "play", icn: "play", hi: "खेल", en: "Games", hing: "Games" },
+  { id: "memory", icn: "heart", hi: "यादें", en: "Memories", hing: "Yaadein" },
+  { id: "family", icn: "users", hi: "परिवार", en: "Family", hing: "Parivaar" },
 ];
+const tabLabel = (t: (typeof TABS)[number]) => L(t.hi, t.en, t.hing);
 
 export default function App() {
   const { S, ui, toasts } = useToto();
@@ -107,15 +109,15 @@ export default function App() {
           : v === "melody" ? <Melody confetti={confetti} />
           : <Fluency confetti={confetti} />}
       </main>
-      <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label="Sections">
+      <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label={L("हिस्से", "Sections", "Hisse")}>
         <span className="wordmark">Toto</span>
-        <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? "Close menu" : "Open menu, currently " + cur.b} onClick={() => setNavOpen((o) => !o)}>
-          <Ic n={cur.icn} s={20} /><b>{cur.b}</b><span className="chev">▾</span>
+        <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? L("मेन्यू बंद कीजिए", "Close menu", "Menu band kijiye") : L("मेन्यू खोलिए, अभी ", "Open menu, currently ", "Menu kholiye, abhi ") + tabLabel(cur)} onClick={() => setNavOpen((o) => !o)}>
+          <Ic n={cur.icn} s={20} /><b>{tabLabel(cur)}</b><span className="chev">▾</span>
         </button>
         <div className="navitems" id="navitems">
           {TABS.map((t) => (
             <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => { setNavOpen(false); go(t.id); }}>
-              <Ic n={t.icn} s={22} /><b>{t.b}</b>
+              <Ic n={t.icn} s={22} /><b>{tabLabel(t)}</b>
             </button>
           ))}
         </div>
