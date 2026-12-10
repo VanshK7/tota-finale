@@ -1103,3 +1103,7 @@ button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px sol
 .kbquiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink2);opacity:.85;border-radius:999px;box-shadow:var(--shadow-sm);transition:opacity .15s,background .15s}
 .kbquiet:hover,.kbquiet:focus-visible{opacity:1;background:var(--greensoft)}
 .kbquiet .lbl{font-size:14.5px;font-weight:600}
+
+/* A memory that shipped with the demo, not one Toto learned this session. Quiet,
+   but there: the stage claim depends on being able to tell the two apart. */
+.mem .chip.sample{background:var(--greensoft);color:var(--green2);border-color:transparent;font-weight:700;letter-spacing:.04em}

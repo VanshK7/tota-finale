@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; sample?: boolean };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
@@ -45,14 +45,14 @@ export function seed(): S {
     name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false, picks: [],
     mem: [
       // planted demo memories, kept by the person: the talk flow calls one back
-      { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true },
-      { fact: "Grandson's exam is this month", kind: "family", src: "talk", who: "Told Toto", kept: true },
-      { fact: "Neighbour sent sweets for the festival", kind: "food", src: "talk", who: "Told Toto", kept: true },
-      { fact: "Grandson Aarav lives in Bengaluru and studies engineering", kind: "family", src: "family", who: "Aarav" },
-      { fact: "Daughter Meena calls every Sunday evening", kind: "family", src: "family", who: "Aarav" },
-      { fact: "Was born in Indore and loves poha and jalebi for breakfast", kind: "food", src: "family", who: "Aarav" },
-      { fact: "Loves old Kishore Kumar songs", kind: "music", src: "family", who: "Aarav" },
-      { fact: "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises", kind: "health", src: "doctor", who: "Dr. Mehta" },
+      { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true, sample: true },
+      { fact: "Grandson's exam is this month", kind: "family", src: "talk", who: "Told Toto", kept: true, sample: true },
+      { fact: "Neighbour sent sweets for the festival", kind: "food", src: "talk", who: "Told Toto", kept: true, sample: true },
+      { fact: "Grandson Aarav lives in Bengaluru and studies engineering", kind: "family", src: "family", who: "Aarav", sample: true },
+      { fact: "Daughter Meena calls every Sunday evening", kind: "family", src: "family", who: "Aarav", sample: true },
+      { fact: "Was born in Indore and loves poha and jalebi for breakfast", kind: "food", src: "family", who: "Aarav", sample: true },
+      { fact: "Loves old Kishore Kumar songs", kind: "music", src: "family", who: "Aarav", sample: true },
+      { fact: "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises", kind: "health", src: "doctor", who: "Dr. Mehta", sample: true },
     ],
     chat: [], today: { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false },
     rx: { aaah: true, read: true, fluency: false }, readIdx: 0, fluIdx: 0,
