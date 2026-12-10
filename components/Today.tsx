@@ -77,7 +77,7 @@ export default function Today() {
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">
-                <h3>{L("क्या आपने यह कहा?", "Did you mean…", "Yahi kaha na aapne?")}</h3>
+                <h3>{L("दो तरह से सुनाई दिया। आपने क्या कहा?", "I heard that two ways. Which one did you say?", "Do tarah se suna. Aapne kya kaha?")}</h3>
                 {ui.confirm.alts.map((a, i) => (
                   <button key={i} className="opt" onClick={() => pickConfirm(i)}>{a}</button>
                 ))}

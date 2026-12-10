@@ -3,7 +3,7 @@ import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase, Flow
 import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
-import { post, listen, NoKeyError, CapError } from "./api";
+import { post, listen, listen2, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
@@ -229,6 +229,32 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   await speak(speakT || reply, j.lang === "en" ? "en" : "hi", setPhase);
 }
 
+let confirmSeq = 0;
+let comparing = false;
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
+/* Two engines, one clip. When they genuinely disagree the person picks, which is
+   the whole research demo; when they agree, or the second engine is unavailable,
+   there is nothing to ask and no card. It is only ever a second opinion on a
+   sentence Toto has already answered. */
+async function confirmLater(rec: { blob: Blob }, first: string) {
+  if (comparing) return;
+  comparing = true;
+  const st = getStore();
+  const seq = ++confirmSeq;
+  try {
+    const j = await withTimeout(listen2(rec, first), 9000);
+    if (!j || seq !== confirmSeq) return;
+    const alts: string[] = Array.isArray(j.alts) ? j.alts.filter((a: string) => !!a) : [];
+    if (j.agree !== false || alts.length < 2) return;
+    if (st.ui.phase !== "idle" && st.ui.phase !== "speaking") return;
+    st.ui.confirm = { text: first, alts, agree: false, engines: { sarvam: first, gemini: j.gemini } };
+    emit();
+  } catch { /* the second engine is allowed to be absent: no card, no error */ }
+  finally { comparing = false; }
+}
+
 export async function talk() {
   const st = getStore();
   if (busy) return;
@@ -258,6 +284,10 @@ export async function talk() {
       st.ui.lastMeasure = m;
     } catch { /* ignore */ }
     busy = false; setPhase("idle");
+    // The second reading is asked for here and never awaited: the turn is over
+    // as far as the person is concerned. If it comes back disagreeing, the card
+    // appears under the bubbles; if it fails or is slow, nothing shows.
+    if (heard) void confirmLater(rec, heard);
     await flowAnswer(heard);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
