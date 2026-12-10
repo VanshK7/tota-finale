@@ -28,7 +28,7 @@ export default function Today() {
     const a = window.setTimeout(toBottom, 60);
     const b = window.setTimeout(toBottom, 460);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
-  }, [ui.say, ui.me, ui.flow.step, typing]);
+  }, [ui.say, ui.me, ui.flow.step, ui.phase, typing]);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
