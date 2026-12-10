@@ -22,7 +22,10 @@ const EYES: Record<string, [number, number][]> = {
 };
 /* Blink lids only where the painted pupil sits at the eye centre (proud, flying);
    the reading pupil sits low-right of the eyeball, so a lid anchored there would mis-cover. */
-const LIDS = new Set(["proud", "flying"]);
+const LIDS = new Set(["proud", "flying", "reading"]);
+/* The reading pose's painted pupil sits low and right of its eyeball, so its lid
+   is anchored up and left of the pupil instead of on top of it. */
+const LID_SHIFT: Record<string, [number, number]> = { reading: [-0.9, -2.3] };
 
 export default function BirdArt({ state, id, width, pose }: { state?: string; id?: string; width?: number; pose?: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -144,10 +147,13 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   const p = pose || "proud";
   const eyes = EYES[p];
   return (
-    <div ref={root} className={"bart " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot" onPointerDown={tap}>
+    <div ref={root} className={"bart pose-" + (pose || "proud") + " " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot" onPointerDown={tap}>
       <img src={`/tota_${p}.png`} alt="" draggable={false} />
       {eyes && eyes.map(([x, y], i) => <i key={"p" + i} className="ba-pup" style={{ left: x + "%", top: y + "%" }} />)}
-      {eyes && LIDS.has(p) && eyes.map(([x, y], i) => <i key={"l" + i} className="ba-lid" style={{ left: x + "%", top: y + "%" }} />)}
+      {eyes && LIDS.has(p) && eyes.map(([x, y], i) => {
+        const [dx, dy] = LID_SHIFT[p] || [0, 0];
+        return <i key={"l" + i} className="ba-lid" style={{ left: (x + dx) + "%", top: (y + dy) + "%" }} />;
+      })}
       {p === "proud" && <i className="ba-mouth" />}
     </div>
   );

@@ -42,7 +42,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 /* ---------- stage / mascot ---------- */
 .stage{position:relative;display:flex;flex-direction:column;align-items:center;margin:8px 0 0}
 .tota-wrap{display:block;position:relative;z-index:1;animation:bob 3.6s ease-in-out infinite;transform-origin:50% 92%}
-#tota{width:200px;display:block;filter:drop-shadow(0 16px 18px rgba(50,80,40,.16));transition:opacity .18s ease;transform-origin:50% 92%;animation:blsq 5s ease-in-out infinite}
+#tota{width:200px;display:block;filter:drop-shadow(0 16px 18px rgba(50,80,40,.16));transition:opacity .18s ease;transform-origin:50% 92%}
 #tota.fade{opacity:0}
 @keyframes blsq{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.93)}}
 #tota[data-pose=sleeping]{animation:snore 2.8s ease-in-out infinite}
@@ -747,7 +747,7 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .bart img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
 .bart,.bart img{transform-origin:50% 88%}
 .bart{animation:ba-breathe 5.2s ease-in-out infinite}
-@keyframes ba-breathe{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(1.004,1.01) rotate(.6deg)}50%{transform:scale(1.008,1.02) rotate(0)}75%{transform:scale(1.004,1.01) rotate(-.6deg)}}
+@keyframes ba-breathe{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(1.006,1.014) rotate(.7deg)}50%{transform:scale(1.012,1.028) rotate(0)}75%{transform:scale(1.006,1.014) rotate(-.7deg)}}
 .bart.ba-look{animation:ba-look 1.5s ease-in-out 1}
 @keyframes ba-look{0%,100%{transform:rotate(0)}40%{transform:rotate(2.6deg) translateY(-.8%)}70%{transform:rotate(1.2deg)}}
 .ba-pup{position:absolute;width:4.4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#5a3a1e 0,#2e1a0c 62%);transform:translate(-50%,-50%) translate(calc(var(--px,0)*4.5px),calc(var(--py,0)*3.6px));transition:transform .08s linear}
@@ -760,6 +760,9 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .bart.listening .ba-pup{width:5.2%}
 .bart.thinking{animation:ba-think 2.8s ease-in-out infinite}
 @keyframes ba-think{0%,100%{transform:rotate(2.6deg)}50%{transform:rotate(4.4deg) translateY(-1.5%)}}
+.bart.pose-reading .ba-lid{width:13.4%;border-radius:50% 50% 62% 62%}
+.bart.pose-reading.tilt-idle{animation:ba-tilt-idle 6.5s ease-in-out infinite}
+@keyframes ba-tilt-idle{0%,100%{transform:rotate(0)}35%{transform:rotate(-2.2deg) translateY(-.6%)}70%{transform:rotate(1.6deg)}}
 .bart.speaking{animation:ba-talk .48s ease-in-out infinite}
 @keyframes ba-talk{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.6%) rotate(-1.4deg)}}
 .bart.happy{animation:ba-hop .5s cubic-bezier(.3,1.6,.5,1) 2}
