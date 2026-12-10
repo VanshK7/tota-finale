@@ -244,7 +244,7 @@ async function confirmLater(rec: { blob: Blob }, first: string) {
   const st = getStore();
   const seq = ++confirmSeq;
   try {
-    const j = await withTimeout(listen2(rec, first), 9000);
+    const j = await withTimeout(listen2(rec, first, st.S.lang === "en" ? "en" : "hi"), 9000);
     if (!j || seq !== confirmSeq) return;
     const alts: string[] = Array.isArray(j.alts) ? j.alts.filter((a: string) => !!a) : [];
     if (j.agree !== false || alts.length < 2) return;

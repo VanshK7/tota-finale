@@ -38,10 +38,14 @@ export async function listen(rec: { blob: Blob }, lang = "unknown") {
    moved on. Given what the first engine heard, it says whether a second engine
    agrees. It never holds a reply, and it is allowed to fail: no card is the
    normal outcome when the second engine is unavailable. */
-export async function listen2(rec: { blob: Blob }, first: string) {
+export async function listen2(rec: { blob: Blob }, first: string, lang = "hi") {
   const fd = new FormData();
   fd.append("audio", rec.blob, "a." + (rec.blob.type.includes("mp4") ? "m4a" : "webm"));
   fd.append("first", first);
+  /* The app's own language pick, sent explicitly. A second engine left to
+     auto-detect turns Hinglish into English and the "disagreement" is then a
+     translation, not a mishearing. */
+  fd.append("lang", lang);
   const r = await api("listen2", { method: "POST", body: fd });
   if (!r.ok) throw new Error("listen2 " + r.status);
   return r.json();
