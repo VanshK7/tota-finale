@@ -160,6 +160,10 @@ const warmDone = new Set<string>();
 const warmFetched = new Set<string>();
 let warmToken = 0;
 let lastUserAction = 0;
+/* The warm run does not start on Begin: it waits until the opening line has
+   played, so the first tap of the session never shares the network with it. */
+let warmGate = false;
+export function openWarmGate() { warmGate = true; }
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /* Called whenever the person taps, speaks or records: prefetch gets out of the way. */
 export function noteUserAction() { lastUserAction = Date.now(); }
@@ -170,13 +174,14 @@ export async function warmPool(lang: string) {
   if (warmDone.has(key)) return;
   const my = ++warmToken;
   await loadClips();
+  while (!warmGate) { await sleep(200); if (my !== warmToken) return; }
   const urls: string[] = [];
   for (const t of demoLines(L)) { const u = clipUrl(t, lang); if (u && urls.indexOf(u) < 0) urls.push(u); }
-  for (let i = 0; i < urls.length; i += 3) {
+  for (let i = 0; i < urls.length; i += 2) {
     if (my !== warmToken) return;
     while (Date.now() - lastUserAction < 700) { await sleep(150); if (my !== warmToken) return; }
     while (document.hidden) { await sleep(250); if (my !== warmToken) return; }
-    const batch = urls.slice(i, i + 3).filter((u) => !warmFetched.has(u));
+    const batch = urls.slice(i, i + 2).filter((u) => !warmFetched.has(u));
     if (!batch.length) continue;
     await Promise.all(batch.map((u) => fetch(u, { cache: "force-cache" }).then((r) => { if (r.ok) warmFetched.add(u); }).catch(() => null)));
   }
@@ -215,6 +220,7 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
       player!.onended = fin; player!.onerror = fin;
       player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
     });
+    openWarmGate();
   } catch { /* ignore */ }
   setPhase("idle");
 }

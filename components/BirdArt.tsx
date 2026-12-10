@@ -95,7 +95,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Pointer follow is a laptop affordance only: touch input and a speaking Toto are
     // both excluded, so the eyes never wander while Toto is talking.
-    const finePointer = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
+    const finePointer = !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const move = (x: number, y: number) => {
       if (!finePointer) return;
       if (/speaking/.test(el.className)) return;
