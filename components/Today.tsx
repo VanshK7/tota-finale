@@ -122,7 +122,7 @@ export default function Today() {
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>
-            <button className={"typebtn kbquiet" + (typing ? " on" : "")} data-act="typetoggle" aria-label={L("लिखकर बताइए", "Type instead")} aria-expanded={typing} onClick={() => setTyping((x) => !x)}><Ic n="kb" s={22} />{typing ? <span className="lbl">{L("लिखकर बताइए", "Type instead")}</span> : null}</button>
+            <button className={"typebtn kbquiet" + (typing ? " on" : "")} data-act="typetoggle" aria-label={L("लिखकर बताइए", "Type instead")} aria-expanded={typing} onClick={() => setTyping((x) => !x)}><Ic n="kb" s={24} />{typing ? <span className="lbl">{L("लिखकर बताइए", "Type instead")}</span> : null}</button>
             <div className={"typebox" + (typing ? "" : " hide")} id="typebox">
               <input
                 id="typein" placeholder={L("यहाँ लिखिए…", "Type here…")} autoComplete="off"

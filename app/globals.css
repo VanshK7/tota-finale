@@ -1100,6 +1100,6 @@ button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px sol
 /* The keyboard is the fallback for a loud room or a dead mic, not a permanent
    caption under the button: one quiet icon, always one tap away, and it opens
    the text field instead of announcing itself. */
-.kbquiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:6px 10px;border:0;background:transparent;color:var(--ink2);opacity:.72;border-radius:12px;transition:opacity .15s,background .15s}
-.kbquiet:hover,.kbquiet:focus-visible{opacity:.9;background:var(--greensoft)}
+.kbquiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink2);opacity:.85;border-radius:999px;box-shadow:var(--shadow-sm);transition:opacity .15s,background .15s}
+.kbquiet:hover,.kbquiet:focus-visible{opacity:1;background:var(--greensoft)}
 .kbquiet .lbl{font-size:14.5px;font-weight:600}
