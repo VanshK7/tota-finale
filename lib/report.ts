@@ -83,6 +83,7 @@ export function buildReportHtml(): string {
   <h2>This week</h2>
   <div class="row"><b>Days active</b><span>${weekActive} of 7</span></div>
   <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
+  <div class="row"><b>Two-model check</b><span>${(() => { const p = S.picks || []; const answered = p.filter((x) => x.chosen).length; if (!p.length) return "not asked yet"; return `${p.length} asked, ${answered} answered${p.length - answered ? `, ${p.length - answered} left open` : ""}`; })()}</span></div>
   <div class="row"><b>Exercises today</b><span>${esc(exDone)}</span></div>
   <div class="row"><b>Longest aaah</b><span>${S.aaahBest}s best</span></div>
   <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>

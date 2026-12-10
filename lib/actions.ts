@@ -171,13 +171,23 @@ Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"
 "memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
 }
 
-export async function turn(userText: string, opts: { start?: boolean } = {}) {
-  const { start = false } = opts;
+export async function turn(userText: string, opts: { start?: boolean; replace?: boolean } = {}) {
+  const { start = false, replace = false } = opts;
   const st = getStore(); const S = st.S;
   setPhase("thinking");
-  const hist = S.chat.slice(-12).map((m) => ({ role: m.role, content: m.text }));
+  /* `replace` is the person's correction of a misheard sentence: the wrong reading
+     is swapped out of the transcript instead of a second user turn being added, so
+     Toto is not left holding two versions of the same thing. */
+  let base = S.chat.slice(-12);
+  if (replace && base.length && base[base.length - 1].role === "user") base = base.slice(0, -1);
+  const hist = base.map((m) => ({ role: m.role, content: m.text }));
   const msgs = start ? [{ role: "user", content: "[START]" }] : [...hist, { role: "user", content: userText }];
-  if (!start) { S.chat.push({ role: "user", text: userText }); S.today.turns++; st.ui.me = userText; }
+  if (!start) {
+    if (replace) { for (let k = S.chat.length - 1; k >= 0; k--) if (S.chat[k].role === "user") { S.chat[k] = { role: "user", text: userText }; break; } }
+    else { S.chat.push({ role: "user", text: userText }); S.today.turns++; }
+    st.ui.me = userText;
+    lastTurnAt = Date.now(); lastTurnText = userText;
+  }
   let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
   catch (e) {
@@ -231,6 +241,10 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
 
 let confirmSeq = 0;
 let comparing = false;
+/* When the current turn started, so a correction can undo what the misheard
+   sentence put into the memory book. */
+let lastTurnAt = 0;
+let lastTurnText = "";
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
@@ -263,7 +277,14 @@ export async function talk() {
   if (st.ui.phase === "listening" && st.ui.stopCtl) { st.ui.stopCtl.stop(); return; }
   if (st.ui.phase === "speaking" && player) { stopSpeaking(); setPhase("idle"); return; }
   else if (st.ui.phase !== "idle") return;
-  unlockAudio(); busy = true; st.ui.confirm = null; buzz();
+  unlockAudio(); busy = true;
+  /* Speaking over the card is an answer of a sort: the disagreement is recorded
+     as left open rather than silently dropped. */
+  if (st.ui.confirm) {
+    st.S.picks = [...(st.S.picks || []), { first: st.ui.confirm.text, chosen: "", alts: st.ui.confirm.alts, ts: Date.now() }];
+    save();
+  }
+  st.ui.confirm = null; buzz();
   try {
     setPhase("listening");
     const rec = await record({
@@ -349,7 +370,18 @@ export function closeSheet(nav?: boolean) {
 }
 export function pickConfirm(i: number) {
   const st = getStore();
-  if (!st.ui.confirm) return;
-  const t = st.ui.confirm.alts[i]; st.ui.confirm = null; emit(); turn(t);
+  const c = st.ui.confirm;
+  if (!c) return;
+  const chosen = c.alts[i];
+  if (!chosen) return;
+  st.ui.confirm = null;
+  /* A fact pulled from a sentence the person says was misheard must not stay in
+     the memory book, so everything this turn remembered is dropped and the turn
+     runs again from the reading the person picked. */
+  st.S.mem = st.S.mem.filter((m) => !(m.src === "talk" && (m.ts || 0) >= lastTurnAt));
+  st.S.picks = [...(st.S.picks || []), { first: c.text, chosen, alts: c.alts, ts: Date.now() }];
+  save(); emit();
+  toast(L("ठीक है, वही मान लिया।", "Got it, that is what you said.", "Theek hai, wahi maan liya."));
+  void turn(chosen, { replace: true });
 }
 export function sayAgain() { const st = getStore(); st.ui.confirm = null; emit(); talk(); }

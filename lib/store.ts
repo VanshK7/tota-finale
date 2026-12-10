@@ -6,6 +6,10 @@ export type Session = { d: string; loud?: number | null; pace?: number | null; p
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined>; diff?: { subs: [string, string][]; dropped: string[]; added: string[] } } | null;
+/* One row per time the two engines disagreed and the person was asked. `chosen`
+   is empty when the card went away unanswered. This is the only place the app
+   records which model was right, so it is what the report and the research use. */
+export type Pick = { first: string; chosen: string; alts: string[]; ts: number };
 export type Sheet = { kind: "streak" | "celebrate" } | null;
 export type FlowBeat = { kind: "opener" | "memory" | "follow"; i: number; mem: number };
 export type Flow = { step: "idle" | "ask" | "offer" | "game"; plan: FlowBeat[]; idx: number; cyc: number };
@@ -16,7 +20,7 @@ export type S = {
   mem: Mem[]; chat: ChatMsg[];
   today: { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; celebrated: boolean };
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
-  famMode?: string; lastTopic?: string;
+  famMode?: string; lastTopic?: string; picks?: Pick[];
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
@@ -38,7 +42,7 @@ export function seed(): S {
     Z = [11, 12, 11, 10, 10, 9, 9, 8, 8, 8, 7, 7, 7], A = [5.8, 6.1, 6.0, 6.6, 7.0, 6.9, 7.4, 7.9, 8.1, 8.0, 8.6, 9.0, 9.3];
   for (let i = 0; i < 13; i++) sessions.push({ d: dayKey(addDays(i - 13)), loud: LA[i], pace: P[i], pause: Z[i], aaah: A[i], sample: true });
   return {
-    name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false,
+    name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false, picks: [],
     mem: [
       // planted demo memories, kept by the person: the talk flow calls one back
       { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true },
