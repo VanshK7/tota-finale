@@ -13,8 +13,9 @@ export const react = (kind: string) => {
 
 const REACTIONS = ["hop", "tilt", "flap", "sparkle", "chirp"];
 
-/* Eye centres (% of the art) per pose. Sleeping/waking keep their closed/squinting
-   eyes as drawn; stretching/journey-size birds are too small for pupils to read. */
+/* Eye centres (% of the art) per pose. Sleeping keeps its closed eyes as drawn;
+   stretching/journey-size birds are too small for pupils to read.
+   The old "waking" art had heavy lids that read as a wink, so it is gone. */
 const EYES: Record<string, [number, number][]> = {
   proud: [[43.1, 20.8], [64.6, 17.3]],
   flying: [[50.0, 25.5], [69.7, 34.0]],
@@ -92,7 +93,12 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   useEffect(() => {
     const el = root.current; if (!el) return;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Pointer follow is a laptop affordance only: touch input and a speaking Toto are
+    // both excluded, so the eyes never wander while Toto is talking.
+    const finePointer = !!(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
     const move = (x: number, y: number) => {
+      if (!finePointer) return;
+      if (/speaking/.test(el.className)) return;
       const r = el.getBoundingClientRect();
       const dx = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (r.width * 1.1)));
       const dy = Math.max(-1, Math.min(1, (y - (r.top + r.height * 0.2)) / (r.height * 1.3)));
@@ -100,18 +106,17 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
       el.style.setProperty("--py", dy.toFixed(3));
       lastPointer.current = Date.now();
     };
-    const pm = (ev: PointerEvent) => move(ev.clientX, ev.clientY);
-    const tm = (ev: TouchEvent) => { const t = ev.touches[0]; if (t) move(t.clientX, t.clientY); };
+    const pm = (ev: PointerEvent) => { if (ev.pointerType === "touch") return; move(ev.clientX, ev.clientY); };
     const mark = () => { interacted.current = true; };
     if (!reduced) {
       window.addEventListener("pointermove", pm, { passive: true });
-      window.addEventListener("touchmove", tm, { passive: true });
     }
     window.addEventListener("pointerdown", mark, { passive: true });
     // idle glances: Toto looks around when nobody is pointing at anything
     let glance: ReturnType<typeof setInterval> | null = null;
     if (!reduced) glance = setInterval(() => {
-      if (document.hidden || Date.now() - lastPointer.current < 4000) return;
+      if (document.hidden || !finePointer || Date.now() - lastPointer.current < 4000) return;
+      if (/speaking/.test(el.className)) return;
       el.style.setProperty("--px", (Math.random() * 1.2 - 0.6).toFixed(3));
       el.style.setProperty("--py", (Math.random() * 0.8 - 0.4).toFixed(3));
     }, 3200);
@@ -133,7 +138,6 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     return () => {
       if (!reduced) {
         window.removeEventListener("pointermove", pm);
-        window.removeEventListener("touchmove", tm);
       }
       window.removeEventListener("pointerdown", mark);
       window.removeEventListener("tota-react", onReact);

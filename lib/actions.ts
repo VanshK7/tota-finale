@@ -17,7 +17,7 @@ export function setPhase(p: Phase) {
   else if (p === "idle") { st.ui.pose = "proud"; armSleep(); }
   else {
     if (sleepTimer) clearTimeout(sleepTimer);
-    if (p === "listening") st.ui.pose = "waking";
+    if (p === "listening") st.ui.pose = "proud";
     else if (p === "thinking") st.ui.pose = "reading";
     else if (p === "speaking") st.ui.pose = "proud";
   }

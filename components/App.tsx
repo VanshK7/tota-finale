@@ -80,7 +80,7 @@ export default function App() {
     <div id="phone" data-theme="today">
       <main id="app">
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "72vh", gap: 14 }}>
-          <img src="/tota_waking.png" alt="Toto" width={120} height={120} style={{ objectFit: "contain" }} />
+          <img src="/tota_proud.png" alt="Toto" width={120} height={120} style={{ objectFit: "contain" }} />
           <div style={{ fontWeight: 800, fontSize: 24, letterSpacing: "-0.01em" }}>Toto</div>
         </div>
       </main>

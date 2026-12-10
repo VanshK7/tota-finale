@@ -11,7 +11,7 @@ export default function Landing() {
   if (ui.wstep !== 2) {
     return (
       <div className="welcome">
-        <div className="wbird"><Stage pose="waking" /></div>
+        <div className="wbird"><Stage pose="proud" /></div>
         <div className="wcopy">
           <div className="brand">Toto</div>
           <h1>{L("तोतो से मिलिए।", S.lang === "hinglish" ? "Toto se miliye." : "Meet Toto.")}</h1>
