@@ -20,10 +20,14 @@ export default function Today() {
   useEffect(() => {
     const app = document.getElementById("app");
     if (!app) return;
-    const id = window.setTimeout(() => {
+    const toBottom = () => {
       if (app.scrollHeight > app.clientHeight + 2) app.scrollTo({ top: app.scrollHeight, behavior: "smooth" });
-    }, 60);
-    return () => window.clearTimeout(id);
+    };
+    // once now, once after the bubbles have finished their pop-in and the column
+    // has reached its final height, so the action row always clears the pill nav.
+    const a = window.setTimeout(toBottom, 60);
+    const b = window.setTimeout(toBottom, 460);
+    return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, [ui.say, ui.me, ui.flow.step, typing]);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
