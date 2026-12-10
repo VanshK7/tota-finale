@@ -3,6 +3,7 @@ import { getStore, emit, save } from "./store";
 import { clamp, stripEmoji } from "./helpers";
 import { demoLines } from "./demoLines";
 import type { Lang } from "./talkflow";
+import { VOICE } from "./voice";
 import { api } from "./api";
 import { dayKey } from "./store";
 
@@ -180,7 +181,7 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
     if (staticUrl) {
       player.src = staticUrl;
     } else {
-      const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN" }) });
+      const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN", model: VOICE.model, speaker: VOICE.speaker, pace: VOICE.pace }) });
       if (!r.ok) throw 0; const j = await r.json();
       player.src = "data:audio/wav;base64," + j.audio;
     }

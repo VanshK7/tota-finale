@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
 import { INTRO, GAME_TEXT } from "../lib/gameVoice.ts";
 import { FIXED } from "../lib/talkflow.ts";
-import { demoLines } from "../lib/demoLines.ts";
+import { VOICE, WPM_BAND, WPM_TARGET } from "../lib/voice.ts";
 
 const BASE = process.env.PREGEN_BASE || "https://tota-finale.vercel.app";
 const OUT = new URL("../public/audio/", import.meta.url);
@@ -33,7 +33,6 @@ for (const l of LANGS) {
   }
 }
 for (const l of LANGS) for (const t of FIXED[l]) lines.add(l + "|" + t);
-for (const l of LANGS) for (const t of demoLines(l)) lines.add(l + "|" + t);
 // The exercises: the intro line, then the prompt the screen shows.
 for (const l of LANGS) {
   lines.add(l + "|" + INTRO[l]);
@@ -44,7 +43,29 @@ const all = [...lines];
 console.log("lines to synthesise:", all.length);
 
 const manifest = (() => { try { return JSON.parse(require("node:fs").readFileSync(new URL("manifest.json", OUT), "utf8")); } catch { return {}; } })();
-let done = 0; const failed = [];
+let done = 0; const failed = []; const retried = []; const outOfBand = [];
+const words = (t) => (t.trim().split(/\s+/).filter(Boolean).length || 1);
+async function fetchOnce(text, lang) {
+  for (let attempt = 0; attempt < 7; attempt++) {
+    try {
+      const r = await fetch(BASE + "/api/speak", {
+        method: "POST", headers: Object.assign({ "content-type": "application/json" }, process.env.PREGEN_KEY ? { "x-tota": process.env.PREGEN_KEY } : {}),
+        body: JSON.stringify({ text, lang: speakLang(lang), model: VOICE.model, speaker: VOICE.speaker, pace: VOICE.pace }),
+      });
+      if (r.status === 429) { await new Promise((x) => setTimeout(x, 2000 * (attempt + 1))); continue; }
+      if (!r.ok) throw new Error("status " + r.status);
+      const j = await r.json();
+      const buf = Buffer.from(String(j.audio || ""), "base64");
+      if (buf.length < 500) throw new Error("too small " + buf.length);
+      return buf;
+    } catch (e) {
+      if (attempt === 6) throw e;
+      await new Promise((x) => setTimeout(x, 800 * (attempt + 1)));
+    }
+  }
+  return null;
+}
+const durationOf = (p) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p]).toString().trim());
 async function one(key) {
   const lang = key.slice(0, key.indexOf("|"));
   const text = key.slice(key.indexOf("|") + 1);
@@ -54,31 +75,32 @@ async function one(key) {
   // Already have it: either recorded in the manifest, or the clip landed during an
   // interrupted run (the filename is a pure hash of the line, so its presence is proof).
   if (existsSync(new URL(file, OUT))) { if (manifest[mkey] !== "/audio/" + file) { manifest[mkey] = "/audio/" + file; done++; } return; }
-  for (let attempt = 0; attempt < 7; attempt++) {
-    try {
-      const r = await fetch(BASE + "/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: speakLang(lang) }) });
-      if (r.status === 429) { if (attempt === 6) failed.push(key + " :: 429 after 7 tries"); else await new Promise((x) => setTimeout(x, 2000 * (attempt + 1))); continue; }
-      if (!r.ok) throw new Error("status " + r.status);
-      const j = await r.json();
-      const buf = Buffer.from(String(j.audio || ""), "base64");
-      if (buf.length < 500) throw new Error("too small " + buf.length);
-      // 22 kHz mono wav from the API is ~90 KB for two seconds; mp3 at 64k mono is
-      // the same speech at a fifth of the size, which matters on a venue network.
-      const wavPath = new URL(wav, OUT).pathname;
-      await writeFile(wavPath, buf);
-      if (FORMAT !== "wav") {
-        const mp3Path = new URL(file, OUT).pathname;
-        execFileSync("ffmpeg", ["-v", "error", "-y", "-i", wavPath, "-c:a", "libmp3lame", "-b:a", "64k", "-ac", "1", mp3Path]);
-        await unlink(wavPath).catch(() => {});
-      }
-      manifest[speakLang(lang) + "|" + text] = "/audio/" + file;
-      done++;
-      return;
-    } catch (e) {
-      if (attempt === 3) failed.push(key + " :: " + e.message);
-      else await new Promise((x) => setTimeout(x, 800 * (attempt + 1)));
-    }
+  const n = words(text);
+  const wavPath = new URL(wav, OUT).pathname;
+  let best = null; let attempts = 0;
+  for (let a = 1; a <= 5; a++) {
+    let buf;
+    try { buf = await fetchOnce(text, lang); } catch (e) { failed.push(key + " :: " + e.message); break; }
+    if (!buf) break;
+    attempts = a;
+    await writeFile(wavPath, buf);
+    const dur = durationOf(wavPath);
+    const wpm = n / (dur / 60);
+    const score = Math.abs(wpm - WPM_TARGET);
+    if (!best || score < best.score) best = { buf, dur, wpm, score };
+    if (wpm >= WPM_BAND[0] && wpm <= WPM_BAND[1]) break;
   }
+  if (!best) return;
+  await writeFile(wavPath, best.buf);
+  if (attempts > 2) retried.push({ key, attempts, wpm: Math.round(best.wpm) });
+  if (best.wpm < WPM_BAND[0] || best.wpm > WPM_BAND[1]) outOfBand.push({ key, wpm: Math.round(best.wpm), attempts });
+  if (FORMAT !== "wav") {
+    const mp3Path = new URL(file, OUT).pathname;
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", wavPath, "-c:a", "libmp3lame", "-b:a", "64k", "-ac", "1", mp3Path]);
+    await unlink(wavPath).catch(() => {});
+  }
+  manifest[mkey] = "/audio/" + file;
+  done++;
 }
 await mkdir(OUT, { recursive: true });
 let i = 0;
@@ -86,5 +108,7 @@ await Promise.all(Array.from({ length: Number(process.env.PREGEN_POOL || 3) }, a
   while (i < all.length) { const k = all[i++]; await one(k); }
 }));
 await writeFile(new URL("manifest.json", OUT), JSON.stringify(manifest, null, 1));
-console.log("wrote", done, "clips,", failed.length, "failed");
+console.log("wrote", done, "clips,", failed.length, "failed,", retried.length, "needed more than two takes,", outOfBand.length, "out of band after five");
+require("node:fs").writeFileSync("/tmp/tota/pool-log.json", JSON.stringify({ done, failed, retried, outOfBand }, null, 1));
+if (outOfBand.length) console.log("OUT OF BAND:", outOfBand.slice(0, 10).map((o) => o.key + " " + o.wpm).join(" | "));
 if (failed.length) console.log(failed.slice(0, 4).join("\n"));
