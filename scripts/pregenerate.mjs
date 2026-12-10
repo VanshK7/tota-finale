@@ -5,8 +5,9 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
 import { INTRO, GAME_TEXT } from "../lib/gameVoice.ts";
 import { FIXED } from "../lib/talkflow.ts";
@@ -44,7 +45,7 @@ async function one(key) {
   const lang = key.slice(0, key.indexOf("|"));
   const text = key.slice(key.indexOf("|") + 1);
   const hash = createHash("sha1").update(key).digest("hex").slice(0, 16);
-  const file = hash + ".wav";
+  const wav = hash + ".wav"; const file = hash + ".mp3";
   const mkey = speakLang(lang) + "|" + text;
   // Already have it: either recorded in the manifest, or the clip landed during an
   // interrupted run (the filename is a pure hash of the line, so its presence is proof).
@@ -57,7 +58,12 @@ async function one(key) {
       const j = await r.json();
       const buf = Buffer.from(String(j.audio || ""), "base64");
       if (buf.length < 500) throw new Error("too small " + buf.length);
-      await writeFile(new URL(file, OUT), buf);
+      // 22 kHz mono wav from the API is ~90 KB for two seconds; mp3 at 64k mono is
+      // the same speech at a fifth of the size, which matters on a venue network.
+      const wavPath = new URL(wav, OUT).pathname; const mp3Path = new URL(file, OUT).pathname;
+      await writeFile(wavPath, buf);
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-i", wavPath, "-c:a", "libmp3lame", "-b:a", "64k", "-ac", "1", mp3Path]);
+      await unlink(wavPath).catch(() => {});
       manifest[speakLang(lang) + "|" + text] = "/audio/" + file;
       done++;
       return;
