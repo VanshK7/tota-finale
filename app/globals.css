@@ -946,6 +946,10 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 
 /* game screens: vertically centre the play card/stage group in leftover space */
 #app:has(>.back){display:flex;flex-direction:column}
+/* The column stretches its children, which made the Back button as wide as the
+   whole screen: a tap on empty space beside it went back. Keep it the size of
+   its own words. */
+#app:has(>.back)>.back{align-self:flex-start}
 #app:has(>.back)>.card,#app:has(>.back)>.wakestage{margin-top:auto}
 #app:has(>.back)>.card:last-child{margin-bottom:auto}
 #app:has(>.back)>.card~.fine:last-child,#app:has(>.back)>.center:last-child{margin-bottom:auto}
