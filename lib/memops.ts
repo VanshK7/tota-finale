@@ -45,23 +45,27 @@ export const mem2On = () => {
 
 /* Pure, so it can be tested without a model: given the ops and what the person
    actually said, return the operations that are licensed and applicable. */
-export function vetOps(ops: MemOp[], said: string, mem: Mem[]): MemOp[] {
+export function vetOps(ops: MemOp[], said: string, mem: Mem[], log?: (msg: string) => void): MemOp[] {
   const hay = normT(said || "");
   const known = new Set(mem.map((m) => normT(m.fact)));
   const out: MemOp[] = [];
   for (const o of ops || []) {
-    if (!o || !o.op || o.op === "NOOP") continue;
+    if (!o || !o.op) { log?.("drop: malformed " + JSON.stringify(o)); continue; }
+    if (o.op === "NOOP") { log?.("noop: " + (o.quote || "").slice(0, 40)); continue; }
     const fact = String(o.fact || "").trim();
     const quote = normT(String(o.quote || ""));
-    if (!fact) continue;
-    if (!quote || quote.length < 3 || !hay.includes(quote)) continue;
+    if (!fact) { log?.("drop: empty fact"); continue; }
+    if (!quote || quote.length < 3 || !hay.includes(quote)) {
+      log?.("drop: quote not in what was said -> " + JSON.stringify({ op: o.op, fact: fact.slice(0, 50), quote: (o.quote || "").slice(0, 50) }));
+      continue;
+    }
     if (o.op === "UPDATE" || o.op === "SUPERSEDE") {
       const target = normT(String(o.replaces || ""));
-      if (!target || !known.has(target)) out.push({ op: "ADD", fact, quote: o.quote });
+      if (!target || !known.has(target)) { log?.("downgrade: update target not in book -> ADD " + fact.slice(0, 50)); out.push({ op: "ADD", fact, quote: o.quote }); }
       else out.push({ ...o, fact, replaces: o.replaces });
       continue;
     }
-    if (known.has(normT(fact))) continue;
+    if (known.has(normT(fact))) { log?.("drop: already in book -> " + fact.slice(0, 50)); continue; }
     out.push({ op: "ADD", fact, quote: o.quote });
   }
   return out;

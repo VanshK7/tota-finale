@@ -261,10 +261,12 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
     const said = userText;
     remember(said, st.S.mem).then((ops) => {
       if (!ops || !ops.length) return;
-      const vetted = vetOps(ops, said, st.S.mem);
+      const vetted = vetOps(ops, said, st.S.mem, (m) => console.log("[mem2] " + m));
+      console.log("[mem2] ops=" + JSON.stringify(ops) + " kept=" + vetted.length);
       if (!vetted.length) return;
       const res = applyOps(st.S.mem, vetted);
       st.S.mem = res.mem; save();
+      console.log("[mem2] applied added=" + JSON.stringify(res.added) + " replaced=" + JSON.stringify(res.replaced));
       if (res.added.length) toast("Toto will remember: " + res.added[0].slice(0, 42));
       else if (res.replaced.length) toast("Toto updated a memory");
     }).catch(() => { /* the book is usable without this */ });
