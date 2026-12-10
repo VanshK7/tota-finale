@@ -71,7 +71,7 @@ export function record(opts: {
       if (onLevel) onLevel(rms, thr, voiced, el);
       if (fixedMs) { if (el >= fixedMs) finish("time"); return; }
       if (vad) {
-        if (spoke && el - lastVoice > 2800 && el > 900) finish("silence");
+        if (spoke && el - lastVoice > 1400 && el > 900) finish("silence");
         else if (!spoke && el > noSpeechMs) finish("nospeech");
       }
       if (el > maxMs) finish("max");
