@@ -59,6 +59,7 @@ export default function Memories() {
                   {/* A row that came with the demo, not one Toto learned, says so.
                       Anything the person actually said in this session has no chip,
                       so the difference is visible instead of remembered. */}
+                  {m.updated ? <span className="chip upd" title="Toto changed this memory">Updated</span> : null}
                   {m.sample ? <span className="chip sample" title="Sample memory that came with the demo">Sample</span> : null}
                 </div>
               </div>

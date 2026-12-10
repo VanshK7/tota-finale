@@ -61,14 +61,36 @@ export function vetOps(ops: MemOp[], said: string, mem: Mem[], log?: (msg: strin
     }
     if (o.op === "UPDATE" || o.op === "SUPERSEDE") {
       const target = normT(String(o.replaces || ""));
-      if (!target || !known.has(target)) { log?.("downgrade: update target not in book -> ADD " + fact.slice(0, 50)); out.push({ op: "ADD", fact, quote: o.quote }); }
-      else out.push({ ...o, fact, replaces: o.replaces });
+      /* The model rarely reproduces a stored fact word for word, and an exact-only
+         match turned a supersede into a second contradictory row. The target may
+         now match fuzzily; the quote check above stays exact. */
+      const hit = target && known.has(target) ? target : nearest(target, mem);
+      if (!hit) { log?.("downgrade: update target not in book -> ADD " + fact.slice(0, 50)); out.push({ op: "ADD", fact, quote: o.quote }); }
+      else out.push({ ...o, fact, replaces: hit });
       continue;
     }
     if (known.has(normT(fact))) { log?.("drop: already in book -> " + fact.slice(0, 50)); continue; }
     out.push({ op: "ADD", fact, quote: o.quote });
   }
   return out;
+}
+
+/* Nearest stored fact to a target, by word overlap, or null when nothing is close
+   enough to be the same fact. Deliberately conservative: a wrong supersede
+   destroys a true memory, so the floor is high. */
+function nearest(target: string, mem: Mem[]): string | null {
+  if (!target) return null;
+  const t = new Set(target.split(" ").filter((w) => w.length > 2));
+  let best = "", score = 0;
+  for (const m of mem) {
+    const f = normT(m.fact);
+    const words = new Set(f.split(" ").filter((w) => w.length > 2));
+    let hit = 0;
+    for (const w of t) if (words.has(w)) hit++;
+    const j = hit / Math.max(1, Math.min(t.size, words.size));
+    if (j > score) { score = j; best = f; }
+  }
+  return score >= 0.5 ? best : null;
 }
 
 /* Apply vetted operations to a memory list. Returns the new list and what changed,
@@ -86,10 +108,10 @@ export function applyOps(mem: Mem[], ops: MemOp[]): { mem: Mem[]; added: string[
       continue;
     }
     const target = normT(String(o.replaces || ""));
-    const i = next.findIndex((m) => normT(m.fact) === target);
+    const i = next.findIndex((m) => normT(m.fact) === target || normT(m.fact) === normT(String(o.replaces || "")));
     if (i < 0) { next.push({ fact, kind: "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() }); added.push(fact); continue; }
     replaced.push(next[i].fact);
-    next[i] = { ...next[i], fact, fresh: true, ts: Date.now() };
+    next[i] = { ...next[i], fact, fresh: true, updated: true, ts: Date.now() };
   }
   return { mem: next, added, replaced };
 }
@@ -104,7 +126,7 @@ export async function remember(said: string, mem: Mem[]): Promise<MemOp[] | null
     const j = await post("chat", {
       system: SYS,
       messages: [{ role: "user", text: "PERSON SAID: " + said + "\n\nMEMORIES STORED:\n" + top }],
-    }, { deadlineMs: 6000 });
+    }, { deadlineMs: 10000 });
     const raw = String((j as { reply?: string }).reply || "");
     const m = raw.match(/\{[\s\S]*\}/);
     if (!m) return null;
