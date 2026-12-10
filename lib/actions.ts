@@ -163,15 +163,19 @@ export function systemPrompt() {
   const S = getStore().S;
   const h = new Date().getHours(), part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
   const mem = S.mem.slice(-24).map((m) => `- [${m.src === "doctor" ? "doctor note" : m.src === "family" ? "family note" : "told Toto"}] ${m.fact}`).join("\n");
+  const now = new Date();
+  const nowName = now.toLocaleDateString("en-IN", { weekday: "long" });
+  const nowDate = now.toLocaleDateString("en-IN", { day: "numeric", month: "long" });
   return `You are Toto (तोतो), a warm, playful parrot who is the daily friend of ${S.name}, an older person in India who may find speaking effortful. Address them by name with the affectionate honorific "ji" (like "Ramesh ji"), unless their name already ends in "ji" or they ask otherwise. You talk by voice, so keep it short and natural.
 STYLE: 1 or 2 short sentences, at most 28 words. Warm, curious, a little humour, never childish. No emoji, ever. Ask ONE easy question that invites them to talk about their own life (family, food, songs, hometown, today). Use at most one remembered fact per reply, naturally, so they feel remembered.
 LANGUAGE (the user picked "${S.lang}"): ${S.lang === "en" ? 'Reply in simple English. Set lang to "en", and set speak = the reply.' : S.lang === "hi" ? 'Reply in Hindi written in Devanagari. Set lang to "hi", and set speak = the reply.' : 'Reply in the natural Hinglish of an educated urban Indian texting a respected elder: mostly simple English words with light Hindi grammar, calm, warm, respectful. Use everyday English words the way people really text ("slow", "sorry", "call", "busy"), never formal or literary Hindi for common things. The reply field MUST be in Roman script (Latin letters), never Devanagari. No fillers like "arre wah", no slang, no baby-talk, no exaggerated exclamations. Example tone: "Aarav se baat hui? Acha laga sunke. Kaunsi team jeeti?" Set lang to "hinglish", and set speak = the same reply written in Devanagari Hindi (for the voice).'}
 SMALL TALK: Ask at most ONE question per reply, and only a question they can actually answer from what they just said or from what you remember. Never ask about a detail you were not told: if you only know they had khir, do not ask whether it was hot or cold. Never ask a question that already appears earlier in this conversation. No stacked questions, no interview rhythm: one warm line, one easy question, then listen.
 SAFETY: Never mention or guess any illness, never diagnose, never give medical advice. Only when they mention pain, a fall, an injury, or feeling clearly unwell (not ordinary tiredness, boredom or a slightly low mood), respond with warmth first, then gently suggest they call their family or their doctor themselves. For everyday tiredness or sadness, simply be warm: acknowledge it kindly, suggest rest or a small comfort like chai or a favourite song, and keep the conversation going. NEVER say you will tell, inform or notify anyone - you cannot; never promise any action beyond talking. If a doctor note exists, you may encourage it kindly as a friendly reminder, never as an order. Always encouraging, never correct their speech.
-It is ${part}. Today they have done ${S.today.turns} chat turns; streak ${streak()} days.
+It is ${part}, ${nowName}, ${nowDate}. That is today's real weekday and date: never say a different weekday is today, never call a past or future day "aaj", and never say a weekday is coming unless they told you about it.
+Today they have done ${S.today.turns} chat turns; streak ${streak()} days.
 WHAT YOU REMEMBER:\n${mem || "(nothing yet)"}
 Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "memory": [{"fact": string, "kind": "family|food|music|place|health|routine|other"}], "mood": "warm|happy|gentle", "topic": string or null}. "topic" = the main thing the user talked about this turn, as a 1-3 word lowercase English noun phrase (like "cricket" or "morning walk"), null if nothing specific.
-"memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
+"memory" = what the person told you this turn that you did not already know, as short English third-person statements about them. A new detail inside something you already remember still counts and must be recorded: if you know the daughter visited, then "she stayed two hours and then went home" is new. Never add a detail they did not say, and never restate a fact you hold with no new detail in it (empty array then). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
 }
 
 export async function turn(userText: string, opts: { start?: boolean; replace?: boolean; silent?: boolean } = {}): Promise<string | null> {
@@ -233,9 +237,11 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
     const ui = st.ui as unknown as { asked?: string[] };
     const asked = ui.asked || (ui.asked = []);
     const fb = memoryFollow(lang, S.mem.length ? S.mem.length - 1 : 0, pickFollow(userText || ""));
-    const f = filterReply(lang, reply, grounded, asked, fb);
+    const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
+    const f = filterReply(lang, reply, grounded, asked, fb, todayName);
     if (f.text && f.text !== reply) { reply = f.text; if (speakT) speakT = f.text; }
   }
+  lastVoice = voiceOf((speakT || reply).trim() || reply);
   S.chat.push({ role: "assistant", text: reply });
   (j.memory || []).forEach((m) => {
     if (!m || !m.fact) return; const f = String(m.fact).trim();
@@ -249,9 +255,17 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   if (silent) { setPhase("idle"); return reply; }
   setSay(reply);
   if (j.mood === "happy") { setPhase("happy"); await sleep(900); }
-  await speak(speakT || reply, j.lang === "en" ? "en" : "hi", setPhase);
+  const v = lastVoice || voiceOf(reply);
+  await speak(v.text, v.lang, setPhase);
   return reply;
 }
+
+/* The voice has to match the script it is given: Roman text read by a Hindi voice
+   is gibberish, so a missing Devanagari line falls back to the reply in English. */
+function voiceOf(text: string): { text: string; lang: "hi" | "en" } {
+  return { text, lang: hasDeva(text) ? "hi" : "en" };
+}
+let lastVoice: { text: string; lang: "hi" | "en" } | null = null;
 
 let confirmSeq = 0;
 let turnSeq = 0;
@@ -326,18 +340,26 @@ export async function talk() {
     // as far as the person is concerned. If it comes back disagreeing, the card
     // appears under the bubbles; if it fails or is slow, nothing shows.
     if (heard) void confirmLater(rec, heard);
-    /* The scripted line is the floor, not the answer. It goes on screen straight
-       away, the model is asked in the same breath, and when its reply arrives and
-       passes the grounding filter it replaces the line and is spoken. If the model
-       is slow, fails, or says something ungrounded, the scripted line is spoken and
-       nothing on screen changes. */
+    /* The flow moves on now so the next beat is ready either way, but its line is
+       neither shown nor spoken while the model is in flight. The person sees the
+       thinking dots and a short "Hmm", so two different replies can never land in
+       one turn. The scripted line is spoken only when the model fails, times out
+       or is rejected by the grounding filter. */
     const mine = ++turnSeq;
-    const filler = flowAnswer(heard, false);
-    const said = heard ? await withTimeout(turn(heard, { silent: true }), 3000) : null;
-    await filler;
+    const advance = flowAnswer(heard, false);
+    setSay(L("हम्म…", "Hmm…", "Hmm…"));
+    setPhase("thinking");
+    const said = heard ? await withTimeout(turn(heard, { silent: true }), 8000) : null;
+    await advance;
     if (mine !== turnSeq) return;
-    if (said) { setSay(said); await speak(said, langOf() === "en" ? "en" : "hi", setPhase); }
-    else { const line = flowLineText(); if (line) await speak(line, langOf() === "en" ? "en" : "hi", setPhase); }
+    if (said) {
+      const v = lastVoice || voiceOf(said);
+      setSay(said);
+      await speak(v.text, v.lang, setPhase);
+    } else {
+      const line = flowLineText();
+      if (line) { setSay(line); await speak(line, langOf() === "en" ? "en" : "hi", setPhase); }
+    }
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);

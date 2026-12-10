@@ -171,20 +171,53 @@ const SAFE: Record<Lang, string[]> = {
 
 const norm = (q: string) => q.toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g, "").replace(/\s+/g, " ").trim();
 
-export type Filtered = { text: string; stripped: number; replacedQuestion: boolean; repeatedQuestion: boolean };
+export type Filtered = { text: string; stripped: number; replacedQuestion: boolean; repeatedQuestion: boolean; wrongDay: number };
+
+/* A weekday the person never mentioned is the classic model slip: "Aaj unka
+   Sunday call aane wala hai" said on a Thursday. Any sentence naming a weekday
+   other than today's is rejected when that weekday is not in memory, and rejected
+   outright when the sentence also calls it today. */
+const WEEKDAYS: Record<string, string> = {
+  sunday: "sunday", sun: "sunday", ravivar: "sunday", itvaar: "sunday", रविवार: "sunday", इतवार: "sunday",
+  monday: "monday", mon: "monday", somvar: "monday", somvaar: "monday", सोमवार: "monday",
+  tuesday: "tuesday", tue: "tuesday", tues: "tuesday", mangalvar: "tuesday", mangalvaar: "tuesday", मंगलवार: "tuesday",
+  wednesday: "wednesday", wed: "wednesday", budhvar: "wednesday", budhvaar: "wednesday", बुधवार: "wednesday",
+  thursday: "thursday", thu: "thursday", thur: "thursday", thurs: "thursday", guruvar: "thursday", guruvaar: "thursday", गुरुवार: "thursday",
+  friday: "friday", fri: "friday", shukravar: "friday", shukravaar: "friday", शुक्रवार: "friday",
+  saturday: "saturday", sat: "saturday", shanivar: "saturday", shanivaar: "saturday", शनिवार: "saturday",
+};
+const DAY_WORDS: Record<string, string> = { sunday: "sunday", monday: "monday", tuesday: "tuesday", wednesday: "wednesday", thursday: "thursday", friday: "friday", saturday: "saturday" };
+function wrongDay(sentence: string, grounded: string, today?: string): boolean {
+  if (!today) return false;
+  const g = grounded.toLowerCase();
+  const found: string[] = [];
+  for (const w of (sentence.toLowerCase().match(/[a-z\u0900-\u097F]+/g) || [])) { const d = WEEKDAYS[w]; if (d && !found.includes(d)) found.push(d); }
+  if (!found.length) return false;
+  const saysToday = /(^|[^a-z])(aaj|today)([^a-z]|$)/i.test(sentence) || sentence.includes("आज");
+  return found.some((d) => {
+    if (d === today) return false;
+    if (saysToday) return true;
+    const english = Object.keys(DAY_WORDS).find((k) => DAY_WORDS[k] === d) || d;
+    return !g.includes(english);
+  });
+}
 
 /* grounded: everything the reply is allowed to treat as known.
    asked: questions already asked this session (mutated here so the caller can store it).
    scripted: the grounded follow up to fall back to for this beat. */
-export function filterReply(lang: Lang, reply: string, grounded: string, asked: string[], scripted: string): Filtered {
+export function filterReply(lang: Lang, reply: string, grounded: string, asked: string[], scripted: string, today?: string): Filtered {
   const sentences = (reply || "").match(/[^.!?]+[.!?]*/g) || [];
   const out: string[] = [];
-  let stripped = 0, replacedQuestion = false, repeatedQuestion = false;
+  let stripped = 0, replacedQuestion = false, repeatedQuestion = false, wrongDayHits = 0;
   const safe = SAFE[lang] || SAFE.en;
   for (const raw of sentences) {
     const s = raw.trim();
     if (!s) continue;
     const isQuestion = /\?\s*$/.test(s);
+    if (wrongDay(s, grounded, today)) {
+      if (isQuestion) { wrongDayHits++; out.push(scripted); asked.push(norm(scripted)); continue; }
+      out.push(safe[wrongDayHits++ % safe.length]); continue;
+    }
     if (isQuestion) {
       const q = norm(s);
       if (asked.some((a) => a === q || (a.length > 12 && q.startsWith(a.slice(0, 12))))) {
@@ -198,5 +231,5 @@ export function filterReply(lang: Lang, reply: string, grounded: string, asked: 
   }
   let text = out.join(" ").replace(/\s+/g, " ").trim();
   if (!text) text = scripted;
-  return { text, stripped, replacedQuestion, repeatedQuestion };
+  return { text, stripped, replacedQuestion, repeatedQuestion, wrongDay: wrongDayHits };
 }
