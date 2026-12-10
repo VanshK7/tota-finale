@@ -104,10 +104,20 @@ const STOP = new Set(["a", "an", "the", "is", "are", "was", "were", "be", "to", 
   "for", "with", "and", "or", "her", "his", "him", "she", "he", "they", "it", "that", "this", "from",
   "has", "have", "had", "does", "do", "did", "now", "also", "very", "so"]);
 
+/* The model paraphrases the verb: the same change came back as "visits every
+   Sunday" then "comes every Saturday", and an exact predicate match missed the
+   case the rule exists for. Only verbs that mean the same visit are folded; a
+   different verb still blocks the supersede. */
+const VERB: Record<string, string> = {
+  comes: "visits", come: "visits", visits: "visits", visit: "visits", arrives: "visits", arrive: "visits",
+  calls: "calls", call: "calls", phones: "calls", rings: "calls",
+  lives: "lives", live: "lives", stays: "lives", stay: "lives",
+};
+
 function split(fact: string) {
   const words = normT(fact).split(" ").filter((w) => w && !STOP.has(w));
   const time: string[] = [], core: string[] = [];
-  for (const w of words) (TIMEVALUE.has(w) || /^\d+$/.test(w) ? time : core).push(w);
+  for (const raw of words) { const w = VERB[raw] || raw; (TIMEVALUE.has(w) || /^\d+$/.test(w) ? time : core).push(w); }
   return { core: new Set(core), time: new Set(time) };
 }
 
