@@ -31,7 +31,7 @@ export default function Today() {
     const a = window.setTimeout(toBottom, 60);
     const b = window.setTimeout(toBottom, 460);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
-  }, [ui.say, ui.me, ui.flow.step, ui.phase, typing]);
+  }, [ui.say, ui.me, ui.flow.step, ui.phase, typing, ui.confirm]);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
@@ -78,9 +78,35 @@ export default function Today() {
             {ui.confirm && (
               <div className="confirm">
                 <h3>{L("दो तरह से सुनाई दिया। आपने क्या कहा?", "I heard that two ways. Which one did you say?", "Do tarah se suna. Aapne kya kaha?")}</h3>
-                {ui.confirm.alts.map((a, i) => (
-                  <button key={i} className="opt" onClick={() => pickConfirm(i)}>{a}</button>
-                ))}
+                {ui.confirm.alts.map((a, i) => {
+                  /* Only the words the engines disagree on are loud; the rest of the
+                     reading is greyed. Two whole sentences side by side is a puzzle,
+                     one changed word is a glance. */
+                  const d = ui.confirm?.diff;
+                  const hot = new Set<string>();
+                  if (d) {
+                    d.subs.forEach((pair) => { const w = pair[i === 0 ? 0 : 1]; if (w) hot.add(w); });
+                    (i === 0 ? d.dropped : d.added).forEach((w) => hot.add(w));
+                  }
+                  const bare = (t: string) => t.replace(/[.,!?;:"'।]/g, "").replace(/\u093c/g, "").toLowerCase();
+                  const hotBare = new Set(Array.from(hot).map(bare));
+                  const toks = a.split(/\s+/).filter(Boolean);
+                  /* Keep the words around the one in question and let the rest go: a
+                     full sentence per option runs past the fold on a phone, and the
+                     person is answering about one word, not proofreading a transcript. */
+                  const idx = toks.findIndex((t) => hotBare.has(bare(t)));
+                  const from = idx < 0 ? 0 : Math.max(0, idx - 2);
+                  const to = idx < 0 ? Math.min(toks.length, 6) : Math.min(toks.length, idx + 3);
+                  return (
+                    <button key={i} className="opt" onClick={() => pickConfirm(i)}>
+                      {from > 0 && <span className="dim">… </span>}
+                      {toks.slice(from, to).map((tok, k) => (
+                        <span key={k} className={hotBare.has(bare(tok)) ? "mark" : "dim"}>{tok}{k < to - from - 1 ? " " : ""}</span>
+                      ))}
+                      {to < toks.length && <span className="dim"> …</span>}
+                    </button>
+                  );
+                })}
                 <div className="row"><button className="btn ghost" onClick={sayAgain}>{L("फिर से बोलिए", "Say it again")}</button></div>
               </div>
             )}

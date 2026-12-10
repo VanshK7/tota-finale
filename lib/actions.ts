@@ -249,7 +249,9 @@ async function confirmLater(rec: { blob: Blob }, first: string) {
     const alts: string[] = Array.isArray(j.alts) ? j.alts.filter((a: string) => !!a) : [];
     if (j.agree !== false || alts.length < 2) return;
     if (st.ui.phase !== "idle" && st.ui.phase !== "speaking") return;
-    st.ui.confirm = { text: first, alts, agree: false, engines: { sarvam: first, gemini: j.gemini } };
+    const w = (j.words || {}) as { subs?: [string, string][]; dropped?: string[]; added?: string[] };
+    st.ui.confirm = { text: first, alts, agree: false, engines: { sarvam: first, gemini: j.gemini },
+      diff: { subs: w.subs || [], dropped: w.dropped || [], added: w.added || [] } };
     emit();
   } catch { /* the second engine is allowed to be absent: no card, no error */ }
   finally { comparing = false; }
