@@ -245,7 +245,10 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   }
   lastVoice = voiceOf((speakT || reply).trim() || reply);
   S.chat.push({ role: "assistant", text: reply });
-  (j.memory || []).forEach((m) => {
+  /* With mem2 on, the extraction call owns the book. The inline array stays as a
+     fallback only, because running both wrote the same fact twice and the inline
+     path can only ever append. */
+  if (!mem2On()) (j.memory || []).forEach((m) => {
     if (!m || !m.fact) return; const f = String(m.fact).trim();
     if (S.mem.some((x) => normT(x.fact) === normT(f))) return;
     S.mem.push({ fact: f, kind: KIND_ICON[m.kind || "other"] ? (m.kind as string) : "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() });

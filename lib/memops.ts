@@ -111,7 +111,9 @@ export function applyOps(mem: Mem[], ops: MemOp[]): { mem: Mem[]; added: string[
     const i = next.findIndex((m) => normT(m.fact) === target || normT(m.fact) === normT(String(o.replaces || "")));
     if (i < 0) { next.push({ fact, kind: "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() }); added.push(fact); continue; }
     replaced.push(next[i].fact);
-    next[i] = { ...next[i], fact, fresh: true, updated: true, ts: Date.now() };
+    /* A real statement replaced the seeded example, so the row stops being a
+       sample: the person is looking at their own memory now. */
+    next[i] = { ...next[i], fact, fresh: true, updated: true, sample: false, ts: Date.now() };
   }
   return { mem: next, added, replaced };
 }
@@ -125,9 +127,16 @@ export async function remember(said: string, mem: Mem[]): Promise<MemOp[] | null
   try {
     const j = await post("chat", {
       system: SYS,
-      messages: [{ role: "user", text: "PERSON SAID: " + said + "\n\nMEMORIES STORED:\n" + top }],
+      /* "content", not "text": the backend forwards these straight to an
+         OpenAI-style messages array, and a message with no content reaches the
+         model as an empty turn, which is why every extraction answered ops:[] . */
+      messages: [{ role: "user", content: "PERSON SAID: " + said + "\n\nMEMORIES STORED:\n" + top }],
     }, { deadlineMs: 10000 });
-    const raw = String((j as { reply?: string }).reply || "");
+    /* The backend passes the model's own JSON through untouched, so a
+       well-behaved answer arrives as {ops:[...]}, not wrapped in "reply". */
+    const jj = j as { ops?: MemOp[]; reply?: string };
+    if (Array.isArray(jj.ops)) return jj.ops;
+    const raw = String(jj.reply || "");
     const m = raw.match(/\{[\s\S]*\}/);
     if (!m) return null;
     const parsed = JSON.parse(m[0]) as { ops?: MemOp[] };
