@@ -70,9 +70,64 @@ export function vetOps(ops: MemOp[], said: string, mem: Mem[], log?: (msg: strin
       continue;
     }
     if (known.has(normT(fact))) { log?.("drop: already in book -> " + fact.slice(0, 50)); continue; }
-    out.push({ op: "ADD", fact, quote: o.quote });
+    const changed = sameFactChanged(fact, mem);
+    if (changed) { log?.("rule: same subject and predicate, only the time differs -> SUPERSEDE " + changed.slice(0, 50)); out.push({ op: "SUPERSEDE", fact, quote: o.quote, replaces: changed }); }
+    else out.push({ op: "ADD", fact, quote: o.quote });
   }
   return out;
+}
+
+/* Deterministic correction for the model's add-versus-supersede choice.
+
+   Measured twice tonight: the same utterance against the same book produced
+   SUPERSEDE once and ADD once. A stage beat cannot depend on that. When an
+   incoming fact has the same subject and the same predicate as a stored fact and
+   differs only in a time or value word, it is a change to that fact, not a new
+   one, so it supersedes. The quote check above still has to pass, and this only
+   ever fires on an ADD that the model already licensed.
+
+   It is built to fail towards adding: the remaining words must match exactly as
+   sets, both sides must carry at least two of them, and the words that differ
+   must all be time or value words. Anything else stays an ADD, because a wrong
+   supersede destroys a true memory. */
+const TIMEVALUE = new Set([
+  "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sundays", "mondays",
+  "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "daily", "weekly", "monthly", "every",
+  "morning", "afternoon", "evening", "night", "today", "tomorrow", "yesterday", "tonight", "week",
+  "month", "year", "day", "once", "twice", "sometimes", "often", "always", "now", "earlier", "later",
+  "instead", "changed", "used", "usedto", "am", "pm", "o'clock", "oclock", "hour", "hours", "minute",
+  "minutes", "january", "february", "march", "april", "may", "june", "july", "august", "september",
+  "october", "november", "december", "one", "two", "three", "four", "five", "six", "seven", "eight",
+  "nine", "ten", "half", "quarter", "first", "second", "last", "next",
+]);
+const STOP = new Set(["a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in", "on", "at",
+  "for", "with", "and", "or", "her", "his", "him", "she", "he", "they", "it", "that", "this", "from",
+  "has", "have", "had", "does", "do", "did", "now", "also", "very", "so"]);
+
+function split(fact: string) {
+  const words = normT(fact).split(" ").filter((w) => w && !STOP.has(w));
+  const time: string[] = [], core: string[] = [];
+  for (const w of words) (TIMEVALUE.has(w) || /^\d+$/.test(w) ? time : core).push(w);
+  return { core: new Set(core), time: new Set(time) };
+}
+
+/* The stored fact this one changes, or null. */
+export function sameFactChanged(fact: string, mem: Mem[]): string | null {
+  const a = split(fact);
+  if (a.core.size < 2) return null;
+  for (const m of mem) {
+    const b = split(m.fact);
+    if (b.core.size !== a.core.size) continue;
+    let same = true;
+    for (const w of a.core) if (!b.core.has(w)) { same = false; break; }
+    if (!same) continue;
+    /* Same subject and predicate. Now the only difference must be time or value. */
+    const newTime = [...a.time].filter((w) => !b.time.has(w));
+    const oldTime = [...b.time].filter((w) => !a.time.has(w));
+    if (!newTime.length || !oldTime.length) continue;
+    return m.fact;
+  }
+  return null;
 }
 
 /* Nearest stored fact to a target, by word overlap, or null when nothing is close
