@@ -49,13 +49,27 @@ export const OFFER: Record<Lang, string> = {
   hi: "बात करते रहें, या एक छोटा गेम खेलें?",
 };
 
-/* Planted demo memories. The phrase is the slot filler the callback template
-   expects, so "Last time you told me about {memory}." reads as a sentence.
+/* Planted demo memories, in the two shapes the two callback templates need:
+   `about` completes "Last time you told me about ..." (a noun phrase) and
+   `said` completes "I remember you said ..." (a clause). One shape cannot do
+   both without a verb going missing.
    Order matches the seeded memories in lib/store.ts (the ones marked kept). */
-export const PLANTED: Record<Lang, string[]> = {
-  en: ["your daughter's visit", "your grandson's exam", "the sweets your neighbour sent"],
-  hinglish: ["aapki beti ka aana", "aapke pote ka exam", "padosi ki laayi mithai"],
-  hi: ["आपकी बेटी का आना", "आपके पोते की परीक्षा", "पड़ोसी की मिठाई"],
+export const PLANTED: Record<Lang, { about: string; said: string }[]> = {
+  en: [
+    { about: "your daughter's visit", said: "your daughter visited last Sunday and stayed for lunch" },
+    { about: "your grandson's exam", said: "your grandson's exam is this month" },
+    { about: "the sweets your neighbour sent", said: "your neighbour sent sweets for the festival" },
+  ],
+  hinglish: [
+    { about: "apni beti ke aane", said: "aapki beti pichle Sunday aayi thi aur khaane par ruki thi" },
+    { about: "apne pote ke exam", said: "aapke pote ka exam is mahine hai" },
+    { about: "padosi ki bheji mithai", said: "padosi ne festival ke liye mithai bheji thi" },
+  ],
+  hi: [
+    { about: "अपनी बेटी के आने", said: "आपकी बेटी पिछले रविवार आई थी और खाने पर रुकी थी" },
+    { about: "अपने पोते की परीक्षा", said: "आपके पोते की परीक्षा इस महीने है" },
+    { about: "पड़ोसी की भेजी मिठाई", said: "पड़ोसी ने त्योहार पर मिठाई भेजी थी" },
+  ],
 };
 
 /* Two callback templates from the spec; the session alternates between them so a
@@ -64,13 +78,13 @@ export function callbackText(lang: Lang, mem: number, variant: number): string {
   const list = PLANTED[lang];
   const m = list[Math.abs(mem) % list.length];
   if (variant % 2 === 1) {
-    if (lang === "en") return "I remember you said " + m + ". Tell me more about it.";
-    if (lang === "hinglish") return "Mujhe yaad hai aap ne kaha tha " + m + ". Aur bataiye.";
-    return "मुझे याद है आपने कहा था " + m + "। और बताइए।";
+    if (lang === "en") return "I remember you said " + m.said + ". Tell me more about it.";
+    if (lang === "hinglish") return "Mujhe yaad hai aap ne kaha tha " + m.said + ". Aur bataiye.";
+    return "मुझे याद है आपने कहा था " + m.said + "। और बताइए।";
   }
-  if (lang === "en") return "Last time you told me about " + m + ". How did it go?";
-  if (lang === "hinglish") return "Pichli baar aap ne " + m + " ke baare mein bataya tha. Kya hua phir?";
-  return "पिछली बार आपने " + m + " के बारे में बताया था। फिर क्या हुआ?";
+  if (lang === "en") return "Last time you told me about " + m.about + ". How did it go?";
+  if (lang === "hinglish") return "Pichli baar aap ne " + m.about + " ke baare mein bataya tha. Kya hua phir?";
+  return "पिछली बार आपने " + m.about + " के बारे में बताया था। फिर क्या हुआ?";
 }
 
 /* The follow up builds on what the person just said, using only the spec's three
