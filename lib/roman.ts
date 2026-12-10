@@ -1,0 +1,71 @@
+/* Devanagari to Roman, for Hinglish mode only.
+   Vansh's rule: Hinglish on screen is always Roman, never Devanagari. The two
+   engines hand back Devanagari whatever language was asked for, so the confirm
+   card transliterates the reading it shows when the app is in Hinglish.
+   One or two words at a time, so a small table and a curated list of the words
+   that matter beats a full transliteration library. */
+
+const CONS: Record<string, string> = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+  "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+  "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+  "ळ": "l", "क़": "q", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f", "य़": "y",
+};
+
+const VOW: Record<string, string> = {
+  "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+  "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ॲ": "a",
+};
+
+const MATRA: Record<string, string> = {
+  "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+  "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ॅ": "e",
+};
+
+const MARKS: Record<string, string> = { "ं": "n", "ँ": "n", "ः": "h" };
+
+/* Words whose plain transliteration reads wrong or ugly to a Hinglish eye. */
+const KNOWN: Record<string, string> = {
+  "मैंने": "maine", "वाक": "vaak", "वाप": "vaap", "आपके": "aapke", "आपकी": "aapki", "आपका": "aapka",
+  "श्रम": "shram", "शरम": "sharam", "दाल": "daal", "गडाल": "gadaal",
+  "प्राइज़": "prize", "प्राइस": "price", "अखबार": "akhbaar", "आखबार": "aakhbaar",
+  "ऑफिस": "office", "आफिस": "aafis", "नाश्ते": "naashte", "नाश्टे": "naashte",
+  "पुणे": "pune", "पूने": "poone", "बैठ": "baith", "बैट": "bait", "खीर": "kheer", "खेर": "kher",
+};
+
+function one(word: string): string {
+  if (!/[\u0900-\u097F]/.test(word)) return word;
+  const bare = word.replace(/[\u200d\u200c]/g, "").replace(/[.,!?;:"'।]/g, "");
+  if (KNOWN[bare]) return word.replace(bare, KNOWN[bare]);
+  let out = "";
+  for (let i = 0; i < word.length; i++) {
+    const c = word[i];
+    const next = word[i + 1] || "";
+    if (c === "\u094D") continue; // virama: the consonant carries no vowel
+    if (MATRA[c]) { out += MATRA[c]; continue; }
+    if (MARKS[c]) {
+      /* A nasal mark in front of a nasal consonant is carried by that consonant:
+         "main" + "ne", not "mainn" + "e". */
+      if ((c === "\u0902" || c === "\u0901") && "नमणञङ".includes(next)) continue;
+      out += MARKS[c];
+      continue;
+    }
+    if (c === "\u093C") continue; // nukta, already folded into the consonant above
+    if (CONS[c]) {
+      out += CONS[c];
+      /* An inherent "a" unless a matra or virama follows, or the word ends here. */
+      if (!MATRA[next] && next !== "\u094D" && next !== "" && !MARKS[next]) out += "a";
+      continue;
+    }
+    if (VOW[c]) { out += VOW[c]; continue; }
+    out += c;
+  }
+  return out;
+}
+
+export function toRoman(text: string): string {
+  return text.split(/(\s+)/).map((t) => (t.trim() ? one(t) : t)).join("");
+}

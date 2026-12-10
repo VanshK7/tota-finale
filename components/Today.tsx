@@ -2,6 +2,7 @@
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
+import { toRoman } from "@/lib/roman";
 import { Ic, MicSvg } from "@/lib/icons";
 import { unlockAudio, warmPool } from "@/lib/audio";
 import { useEffect, useState } from "react";
@@ -90,7 +91,9 @@ export default function Today() {
                     <button key={i} className="opt" onClick={() => pickConfirm(i)}>
                       {from > 0 && <span className="dim">… </span>}
                       {toks.slice(from, to).map((tok, k) => (
-                        <span key={k} className={hotBare.has(bare(tok)) ? "mark" : "dim"}>{tok}{k < to - from - 1 ? " " : ""}</span>
+                        <span key={k} className={hotBare.has(bare(tok)) ? "mark" : "dim"}>
+                          {S.lang === "hinglish" ? toRoman(tok) : tok}{k < to - from - 1 ? " " : ""}
+                        </span>
                       ))}
                       {to < toks.length && <span className="dim"> …</span>}
                     </button>
