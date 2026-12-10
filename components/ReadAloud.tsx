@@ -95,7 +95,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
               <div className="stars">
                 {[1, 2, 3].map((i) => (<b key={i} className={i <= res.stars ? "" : "off"}><Ic n="star" s={40} /></b>))}
               </div>
-              <div className="big">{L(["अच्छा प्रयास!", "बहुत अच्छा पढ़ा!", "शानदार!"], ["Good effort!", "Great reading!", "Wonderful!"], ["Achha prayas!", "Bahut achha padha!", "Shandar!"])[res.stars - 1]}</div>
+              <div className="big">{L(["अच्छा प्रयास!", "बहुत अच्छा पढ़ा!", "शानदार!"][res.stars - 1], ["Good effort!", "Great reading!", "Wonderful!"][res.stars - 1], ["Achha prayas!", "Bahut achha padha!", "Shandar!"][res.stars - 1])}</div>
             </>
           )}
         </div>
