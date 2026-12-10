@@ -4,6 +4,13 @@
 
 export type Lang = "hi" | "hinglish" | "en";
 
+/* The short lines Toto can say outside the scripted flow. */
+export const FIXED: Record<Lang, string[]> = {
+  hi: ["हूँ, बताइए, मैं सुन रही हूँ।", "आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?"],
+  hinglish: ["Hmm, boliye, main sun rahi hoon.", "Voice aur chat abhi band hai. Games chalte rahenge.", "Network thoda slow hai. Ek baar phir se boliye?"],
+  en: ["Yes, go on, I am listening.", "Voice and chat are resting. The games still work.", "The network is slow. Could you say that once more?"],
+};
+
 export type Part = "morning" | "afternoon" | "evening" | "night";
 
 /* Which part of the day it is, in the person's own clock. The opener and the

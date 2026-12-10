@@ -1,6 +1,8 @@
 "use client";
 import { getStore, emit, save } from "./store";
 import { clamp, stripEmoji } from "./helpers";
+import { demoLines } from "./demoLines";
+import type { Lang } from "./talkflow";
 import { api } from "./api";
 import { dayKey } from "./store";
 
@@ -143,12 +145,15 @@ export function clipUrl(text: string, lang: string): string | null {
   if (!clipManifest) return null;
   return clipManifest[speakKey(stripEmoji(text), lang)] || null;
 }
-/* Fetch the whole pool for a language in the background, so the first play of a
-   line never waits on the network. */
+/* Warm the lines a run through the demo can actually say, in the background, so
+   their first play never waits on the network. Deliberately not the whole pool:
+   that is 11 MB in Hindi and 5.7 MB in English, which competes with the demo
+   itself on a venue network. */
 export async function warmPool(lang: string) {
   await loadClips();
-  const prefix = (lang === "en" ? "en-IN" : "hi-IN") + "|";
-  const urls = Object.entries(clipManifest || {}).filter(([k]) => k.startsWith(prefix)).map(([, v]) => v);
+  const L: Lang = lang === "en" ? "en" : lang === "hi" ? "hi" : "hinglish";
+  const urls: string[] = [];
+  for (const t of demoLines(L)) { const u = clipUrl(t, lang); if (u && urls.indexOf(u) < 0) urls.push(u); }
   for (let i = 0; i < urls.length; i += 3) {
     await Promise.all(urls.slice(i, i + 3).map((u) => fetch(u, { cache: "force-cache" }).catch(() => null)));
   }

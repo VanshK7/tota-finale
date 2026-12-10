@@ -9,6 +9,8 @@ import { writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
 import { INTRO, GAME_TEXT } from "../lib/gameVoice.ts";
+import { FIXED } from "../lib/talkflow.ts";
+import { demoLines } from "../lib/demoLines.ts";
 
 const BASE = process.env.PREGEN_BASE || "https://tota-finale.vercel.app";
 const OUT = new URL("../public/audio/", import.meta.url);
@@ -25,12 +27,8 @@ for (const l of LANGS) {
     for (let k = 0; k < 3; k++) lines.add(l + "|" + memoryFollow(l, m, k));
   }
 }
-const FIXED = {
-  hi: ["हूँ, बताइए, मैं सुन रही हूँ।", "आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?"],
-  hinglish: ["Hmm, boliye, main sun rahi hoon.", "Voice aur chat abhi band hai. Games chalte rahenge.", "Network thoda slow hai. Ek baar phir se boliye?"],
-  en: ["Yes, go on, I am listening.", "Voice and chat are resting. The games still work.", "The network is slow. Could you say that once more?"],
-};
 for (const l of LANGS) for (const t of FIXED[l]) lines.add(l + "|" + t);
+for (const l of LANGS) for (const t of demoLines(l)) lines.add(l + "|" + t);
 // The exercises: the intro line, then the prompt the screen shows.
 for (const l of LANGS) {
   lines.add(l + "|" + INTRO[l]);
