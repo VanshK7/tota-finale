@@ -1,7 +1,7 @@
 "use client";
 import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
 import { daily, sparkGeom } from "@/lib/helpers";
-import { openDoctorReport } from "@/lib/report";
+import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { useState } from "react";
 
@@ -9,6 +9,7 @@ export default function Family() {
   const { S, ui } = useToto();
   const [famNote, setFamNote] = useState("");
   const [docNote, setDocNote] = useState("");
+  const [report, setReport] = useState("");
   const first = S.name.split(" ")[0];
   const d = daily();
   const last = (k: "loud" | "pace" | "pause" | "aaah") => { const x = [...d].reverse().find((r) => r[k] != null); return x ? x[k] : null; };
@@ -100,7 +101,7 @@ export default function Family() {
       <div className="card">
         <h3>Weekly report</h3>
         <p>A one-page summary of the week for the care team, ready to print or save as PDF.</p>
-        <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => openDoctorReport()}>Open report</button>
+        <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => setReport(buildReportHtml())}>Open report</button>
       </div>
       <div className="card">
         <h3>Daily exercises</h3>
@@ -132,6 +133,19 @@ export default function Family() {
           }}>Add</button>
         </div>
       </div>
+      {report ? (
+        <div id="reportview">
+          <div className="rvbar">
+            <button className="btn" onClick={() => setReport("")}>Close</button>
+            <b>Weekly report</b>
+            <button className="btn green" onClick={() => {
+              const f = document.getElementById("reportframe") as HTMLIFrameElement | null;
+              f?.contentWindow?.print();
+            }}>Print</button>
+          </div>
+          <iframe id="reportframe" title="Weekly voice report" srcDoc={report} />
+        </div>
+      ) : null}
     </>
   );
 }

@@ -34,7 +34,7 @@ function trendWord(first: number[], second: number[], lowerBetter = false): stri
   return up ? "improving" : "easing (worth watching)";
 }
 
-export function openDoctorReport() {
+export function buildReportHtml(): string {
   const S = getStore().S;
   const days = [...new Set(S.sessions.map((s) => s.d))].sort().slice(-14);
   const byDay = days.map((d) => {
@@ -84,7 +84,14 @@ export function openDoctorReport() {
   <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  return html;
+}
+
+// Desktop-friendly path kept for anywhere a new tab is still wanted. The in-app
+// viewer is what the button uses, because mobile browsers block popups and a blob
+// navigation there throws away the app.
+export function openDoctorReport() {
+  const url = URL.createObjectURL(new Blob([buildReportHtml()], { type: "text/html" }));
   const w = window.open(url, "_blank");
   if (!w) window.location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 60000);
