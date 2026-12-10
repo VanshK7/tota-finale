@@ -46,6 +46,9 @@ export default function Journey() {
         <BirdArt pose="flying" width={56} />
       </div>
       <div className="jpath">
+        {nodes.some((n) => n.rx && !n.done) && (
+          <div className="jrxnote"><Ic n="clip" s={13} /> {L("निशान वाले गेम्स डॉक्टर के प्लान से हैं", "Marked games come from your doctor's plan", "Marked games doctor ke plan se hain")}</div>
+        )}
         {nodes.map((n) => {
           const cur = !n.done && !curSet; if (cur) curSet = true;
           return (
@@ -53,7 +56,6 @@ export default function Journey() {
               <div className="jmeta">
                 <b>{n.b}</b>{n.s ? <span>{n.s}</span> : null}
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
-                {!n.done && n.rx && <span className="rx"><Ic n="clip" s={13} /> Doctor&#39;s plan</span>}
               </div>
               <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.b}>
                 {cur && <img className="jbird" src="/tota_flying.png" alt="Toto is waiting here" />}

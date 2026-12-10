@@ -1,12 +1,14 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
+export type FlowBeat = { kind: "opener" | "memory" | "follow"; i: number; mem: number };
+export type Flow = { step: "idle" | "ask" | "offer" | "game"; plan: FlowBeat[]; idx: number; cyc: number };
 
 export type S = {
   name: string; onboarded: boolean; lang: "hi" | "hinglish" | "en";
@@ -19,7 +21,7 @@ export type S = {
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
   typing: boolean; confirm: Confirm; famMode: string; wstep: number;
-  pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number;
+  pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null; lastMeasure: unknown;
 };
 
@@ -38,6 +40,10 @@ export function seed(): S {
   return {
     name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false,
     mem: [
+      // planted demo memories, kept by the person: the talk flow calls one back
+      { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true },
+      { fact: "Grandson's exam is this month", kind: "family", src: "talk", who: "Told Toto", kept: true },
+      { fact: "Neighbour sent sweets for the festival", kind: "food", src: "talk", who: "Told Toto", kept: true },
       { fact: "Grandson Aarav lives in Bengaluru and studies engineering", kind: "family", src: "family", who: "Aarav" },
       { fact: "Daughter Meena calls every Sunday evening", kind: "family", src: "family", who: "Aarav" },
       { fact: "Was born in Indore and loves poha and jalebi for breakfast", kind: "food", src: "family", who: "Aarav" },
@@ -74,7 +80,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", typing: false, confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, lastMeasure: null,
+    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, lastMeasure: null, navOpen: false, flow: { step: "idle", plan: [], idx: 0, cyc: 0 },
   },
   toasts: [],
 };

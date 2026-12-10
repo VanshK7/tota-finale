@@ -1,13 +1,14 @@
 "use client";
-import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase } from "./store";
+import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase, FlowBeat } from "./store";
 import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop } from "./audio";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
-let busy = false, greeted = false;
+let busy = false;
 
 export function setPhase(p: Phase) {
   const st = getStore(); st.ui.phase = p;
@@ -41,6 +42,103 @@ export const MIC_LABELS: Record<string, string> = {
 
 export function setSay(text: string) { const st = getStore(); st.ui.say = text; emit(); }
 
+/* ---- talk flow: Megha's spec (Dec 10, 2026) -------------------------------
+   One session = opener, then a saved memory called back, then one follow up
+   built on what the person said, then the choice to keep talking or play.
+   Every line comes from lib/talkflow.ts, so the demo never waits on the model
+   and the memory callback always lands. */
+let openerTurn = 0;
+const langOf = (): "hi" | "hinglish" | "en" => (getStore().S.lang || "hinglish") as "hi" | "hinglish" | "en";
+
+function planFor(cyc: number): FlowBeat[] {
+  const lang = langOf();
+  return [
+    { kind: "opener", i: (cyc + openerTurn) % OPENERS[lang].length, mem: 0 },
+    { kind: "memory", i: 0, mem: cyc % PLANTED[lang].length },
+    { kind: "follow", i: 0, mem: 0 },
+  ];
+}
+
+export function flowLineText(): string {
+  const st = getStore(); const f = st.ui.flow; const lang = langOf();
+  if (f.step === "offer") return OFFER[lang];
+  if (f.step !== "ask") return "";
+  const b = f.plan[f.idx];
+  if (!b) return "";
+  if (b.kind === "opener") return OPENERS[lang][b.i % OPENERS[lang].length];
+  if (b.kind === "memory") return callbackText(lang, b.mem, f.cyc);
+  return FOLLOWS[lang][b.i % FOLLOWS[lang].length];
+}
+
+async function sayFlow() {
+  const text = flowLineText();
+  if (!text) return;
+  setSay(text);
+  await speak(text, langOf() === "en" ? "en" : "hi", setPhase);
+}
+
+export function startTalk() {
+  const st = getStore();
+  st.ui.flow = { step: "ask", plan: planFor(0), idx: 0, cyc: 0 };
+  openerTurn = (openerTurn + 1) % OPENERS.en.length;
+  st.ui.me = null; st.ui.confirm = null;
+  emit();
+  void sayFlow();
+}
+
+function nextCycle() {
+  const st = getStore();
+  const cyc = st.ui.flow.cyc + 1;
+  st.ui.flow = { step: "ask", plan: planFor(cyc), idx: 0, cyc };
+  st.ui.me = null; emit();
+  void sayFlow();
+}
+
+export function flowChoose(k: "keep" | "game") {
+  const st = getStore(); buzz();
+  if (k === "game") { st.ui.flow = { ...st.ui.flow, step: "game" }; emit(); return; }
+  nextCycle();
+}
+
+export function flowGame(kind: "loud" | "breath") {
+  const st = getStore(); buzz();
+  st.ui.flow = { step: "idle", plan: [], idx: 0, cyc: 0 };
+  go(kind);
+}
+
+/* Re-render Toto's current line in the new language after a language switch. */
+export function flowRefresh() {
+  const st = getStore(); const s = st.ui.flow.step;
+  if (s !== "ask" && s !== "offer") return;
+  stopSpeaking(); setPhase("idle"); setSay(flowLineText());
+}
+
+export async function flowAnswer(text: string) {
+  const st = getStore(); const S = st.S; const f = st.ui.flow;
+  const t = (text || "").trim();
+  stopSpeaking();
+  if (f.step === "offer") {
+    if (t) { st.ui.me = t; S.today.turns++; save(); }
+    const g = t ? routeGame(t) : null;
+    if (g) return flowGame(g);
+    return nextCycle();
+  }
+  if (f.step !== "ask") return;
+  if (t) { st.ui.me = t; S.today.turns++; save(); checkDone(); }
+  const next = f.idx + 1;
+  if (next < f.plan.length) {
+    const plan = f.plan.slice();
+    if (plan[next].kind === "follow") plan[next] = { ...plan[next], i: pickFollow(t) };
+    st.ui.flow = { ...f, plan, idx: next };
+    emit();
+    await sayFlow();
+  } else {
+    st.ui.flow = { ...f, step: "offer" };
+    emit();
+    await sayFlow();
+  }
+}
+
 export function systemPrompt() {
   const S = getStore().S;
   const h = new Date().getHours(), part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
@@ -65,6 +163,14 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
   catch (e) {
+    if (start) {
+      const hh = new Date().getHours(), prt = hh < 12 ? "morning" : hh < 17 ? "afternoon" : "evening";
+      setSay(L(
+        (prt === "morning" ? "सुप्रभात" : "नमस्ते") + " " + S.name + "! आपको देखकर अच्छा लगा।",
+        "Good " + prt + ", " + S.name + "! It's good to see you.",
+        "Good " + prt + ", " + S.name + "! Aapko dekh ke acha laga."));
+      setPhase("idle"); return;
+    }
     setSay(e instanceof CapError ? e.message
       : e instanceof NoKeyError
       ? L("आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "Voice and chat are resting. The games still work.", "Voice aur chat abhi band hai. Games chalte rahenge.")
@@ -108,14 +214,18 @@ export async function talk() {
     });
     st.ui.stopCtl = null; setPhase("thinking");
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
-    const res = await listen(rec);
-    if (!res.text) { setSay(L("हूँ? ज़रा फिर से बोलिए, मैं यहीं हूँ।", "Sorry, one more time? I am right here.", "Hmm? Ek baar phir se boliye, main yahin hoon.")); setPhase("idle"); busy = false; return; }
-    const words = normT(res.text).split(" ").length, m = measures(rec, words); saveSession(m, { src: "talk" });
-    st.ui.lastMeasure = m;
-    if (!res.agree && res.alts.length > 1) {
-      st.ui.confirm = res; emit(); setPhase("idle"); busy = false; buzz([10, 40, 10] as unknown as number); return;
-    }
-    busy = false; await turn(res.text);
+    // The talk flow never depends on the transcript: if speech to text is slow
+    // or unavailable, Toto still moves to the next line of the session.
+    let heard = "";
+    try {
+      const res = await listen(rec);
+      heard = (res && res.text) || "";
+      const words = normT(heard).split(" ").filter(Boolean).length;
+      const m = measures(rec, words); saveSession(m, { src: "talk" });
+      st.ui.lastMeasure = m;
+    } catch { /* ignore */ }
+    busy = false; setPhase("idle");
+    await flowAnswer(heard);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);
@@ -140,7 +250,7 @@ export function checkDone() {
 export function go(t: string) {
   react("hop");
   const st = getStore();
-  if (["aaah", "read", "fluency", "loud", "breath"].includes(t)) { st.ui.sub = t; st.ui.tab = "play"; }
+  if (["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t)) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }
   buzz(6); emit();
   if (typeof document !== "undefined") { const app = document.getElementById("app"); if (app) app.scrollTop = 0; }
@@ -150,19 +260,16 @@ export async function begin(name: string) {
   const st = getStore();
   unlockAudio(); try { await getMic(); } catch { /* ignore */ }
   if (name && name.trim()) st.S.name = name.trim();
-  st.S.onboarded = true; st.ui.wstep = 1; persist(); greet();
-}
-export async function greet() {
-  if (greeted) return; greeted = true; await turn("", { start: true });
+  st.S.onboarded = true; st.ui.wstep = 1; persist();
 }
 
 export function pickLang(l: "hi" | "hinglish" | "en") {
-  const st = getStore(); st.S.lang = l; if (!st.S.onboarded) st.ui.wstep = 2; persist();
+  const st = getStore(); st.S.lang = l; if (!st.S.onboarded) st.ui.wstep = 2; persist(); flowRefresh();
 }
 export function langCycle() {
   const st = getStore();
   st.S.lang = ({ hi: "hinglish", hinglish: "en", en: "hi" } as const)[st.S.lang] || "hinglish";
-  persist();
+  persist(); flowRefresh();
   toast(({ hi: "हिन्दी", hinglish: "Hinglish", en: "English" } as const)[st.S.lang]);
 }
 

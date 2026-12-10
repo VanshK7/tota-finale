@@ -1,6 +1,6 @@
 "use client";
-import { useToto } from "@/lib/store";
-import { go, greet } from "@/lib/actions";
+import { useToto, getStore, emit } from "@/lib/store";
+import { go } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { react } from "./BirdArt";
@@ -26,12 +26,20 @@ const TABS = [
 
 export default function App() {
   const { S, ui, toasts } = useToto();
+  const navOpen = ui.navOpen;
+  const setNavOpen = (v: boolean | ((o: boolean) => boolean)) => { const st = getStore(); st.ui.navOpen = typeof v === "function" ? v(st.ui.navOpen) : v; emit(); };
+  useEffect(() => {
+    if (!navOpen) return;
+    const t = setTimeout(() => setNavOpen(false), 4500);
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
+    window.addEventListener("keydown", k);
+    return () => { clearTimeout(t); window.removeEventListener("keydown", k); };
+  }, [navOpen, ui.tab]);
   // Hydration gate: server renders seed state, a revisiting client has saved
   // state. Render the same static splash on both first passes, swap after mount.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   const confettiRef = useRef<HTMLCanvasElement>(null);
-  const greetedRef = useRef(false);
 
   const confetti = useCallback(() => {
     react("celebrate");
@@ -63,15 +71,8 @@ export default function App() {
     if (ui.confettiAt > lastConfetti.current) { lastConfetti.current = ui.confettiAt; confetti(); }
   }, [ui.confettiAt, confetti]);
 
-  // greeting once onboarded
-  useEffect(() => {
-    if (S.onboarded && ui.tab === "today" && !greetedRef.current) {
-      greetedRef.current = true;
-      const t = setTimeout(() => greet(), 400);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [S.onboarded]);
+  // Toto's opening line is the talk session's opener (Today starts it on mount)
+
 
   if (!mounted) return (
     <div id="phone" data-theme="today">
@@ -87,6 +88,7 @@ export default function App() {
   );
 
   const theme = ["aaah","read","fluency","loud","breath","melody"].includes(ui.sub || "") ? "play" : ui.sub || ui.tab;
+  const cur = TABS.find((t) => t.id === (ui.sub ? "play" : ui.tab)) || TABS[0];
   const listeningCls = ui.phase === "listening" || ui.phase === "thinking" || ui.phase === "speaking-wait" || ui.phase === "speaking";
   const v = ui.sub || ui.tab;
 
@@ -105,13 +107,18 @@ export default function App() {
           : v === "melody" ? <Melody confetti={confetti} />
           : <Fluency confetti={confetti} />}
       </main>
-      <nav id="tabs" hidden={!S.onboarded}>
+      <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label="Sections">
         <span className="wordmark">Toto</span>
-        {TABS.map((t) => (
-          <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => go(t.id)}>
-            <Ic n={t.icn} s={22} /><b>{t.b}</b>
-          </button>
-        ))}
+        <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? "Close menu" : "Open menu, currently " + cur.b} onClick={() => setNavOpen((o) => !o)}>
+          <Ic n={cur.icn} s={20} /><b>{cur.b}</b><span className="chev">▾</span>
+        </button>
+        <div className="navitems" id="navitems">
+          {TABS.map((t) => (
+            <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => { setNavOpen(false); go(t.id); }}>
+              <Ic n={t.icn} s={22} /><b>{t.b}</b>
+            </button>
+          ))}
+        </div>
       </nav>
       <Sheets />
       <canvas id="confetti" ref={confettiRef}></canvas>

@@ -38,8 +38,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           const sec = ticks * 0.05;
           setTime(sec);
           if (birdRef.current) {
-            const h = clamp(sec / TARGET, 0, 1) * 68;
-            birdRef.current.style.bottom = (10 + h) + "%";
+            const h = clamp(sec / TARGET, 0, 1) * 60;
+            birdRef.current.style.bottom = (15 + h) + "%";
             birdRef.current.style.transform = `rotate(${v ? -5 : 0}deg)`;
           }
         },
@@ -47,7 +47,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       stopRef.current = null; setRec(false);
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "10%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
       else {
         const best = sec > S.aaahBest; if (best) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
@@ -70,13 +70,13 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Wake Toto</div>
       <div className="sub">One long, loud "aaah" wakes Toto.</div>
-      <div className="wakestage" style={{ position: "relative", height: 320, margin: "0 auto", maxWidth: 420, background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
+      <div className="wakestage" style={{ position: "relative", height: 360, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
         <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}s · the daily goal</div>
-        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -70, bottom: "10%", transition: "bottom .15s linear, transform .3s", width: 140 }}>
-          <BirdArt pose={pose as "sleeping" | "waking" | "flying"} width={140} />
+        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: "15%", transition: "bottom .15s linear, transform .3s", width: 176 }}>
+          <BirdArt pose={pose as "sleeping" | "waking" | "flying"} width={176} />
         </div>
-        <div style={{ position: "absolute", bottom: 12, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
+        <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
       </div>
       <div className="center">
         <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start wake Toto">

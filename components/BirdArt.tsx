@@ -13,6 +13,17 @@ export const react = (kind: string) => {
 
 const REACTIONS = ["hop", "tilt", "flap", "sparkle", "chirp"];
 
+/* Eye centres (% of the art) per pose. Sleeping/waking keep their closed/squinting
+   eyes as drawn; stretching/journey-size birds are too small for pupils to read. */
+const EYES: Record<string, [number, number][]> = {
+  proud: [[43.1, 20.8], [64.6, 17.3]],
+  flying: [[50.0, 25.5], [69.7, 34.0]],
+  reading: [[42.5, 25.7], [65.1, 31.6]],
+};
+/* Blink lids only where the painted pupil sits at the eye centre (proud, flying);
+   the reading pupil sits low-right of the eyeball, so a lid anchored there would mis-cover. */
+const LIDS = new Set(["proud", "flying"]);
+
 export default function BirdArt({ state, id, width, pose }: { state?: string; id?: string; width?: number; pose?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const lastReact = useRef("");
@@ -89,8 +100,10 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     const pm = (ev: PointerEvent) => move(ev.clientX, ev.clientY);
     const tm = (ev: TouchEvent) => { const t = ev.touches[0]; if (t) move(t.clientX, t.clientY); };
     const mark = () => { interacted.current = true; };
-    window.addEventListener("pointermove", pm, { passive: true });
-    window.addEventListener("touchmove", tm, { passive: true });
+    if (!reduced) {
+      window.addEventListener("pointermove", pm, { passive: true });
+      window.addEventListener("touchmove", tm, { passive: true });
+    }
     window.addEventListener("pointerdown", mark, { passive: true });
     // idle glances: Toto looks around when nobody is pointing at anything
     let glance: ReturnType<typeof setInterval> | null = null;
@@ -99,6 +112,14 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
       el.style.setProperty("--px", (Math.random() * 1.2 - 0.6).toFixed(3));
       el.style.setProperty("--py", (Math.random() * 0.8 - 0.4).toFixed(3));
     }, 3200);
+    // occasional slow head tilt / weight shift when idle, visible and untouched
+    let look: ReturnType<typeof setInterval> | null = null;
+    if (!reduced) look = setInterval(() => {
+      if (document.hidden || Date.now() - lastPointer.current < 8000) return;
+      if (/listening|thinking|speaking|happy|sleeping|ba-look/.test(el.className)) return;
+      el.classList.add("ba-look");
+      setTimeout(() => el.classList.remove("ba-look"), 1500);
+    }, 11000);
     // occasional soft chirp when idle and the tab is visible
     const chirpTimer = setInterval(() => {
       if (document.hidden || !interacted.current) return;
@@ -107,27 +128,27 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     const onReact = (e: Event) => doReact((e as CustomEvent).detail || "hop");
     window.addEventListener("tota-react", onReact);
     return () => {
-      window.removeEventListener("pointermove", pm);
-      window.removeEventListener("touchmove", tm);
+      if (!reduced) {
+        window.removeEventListener("pointermove", pm);
+        window.removeEventListener("touchmove", tm);
+      }
       window.removeEventListener("pointerdown", mark);
       window.removeEventListener("tota-react", onReact);
       if (glance) clearInterval(glance);
+      if (look) clearInterval(look);
       clearInterval(chirpTimer);
     };
   }, []);
 
   const lastPointer = useRef(0);
   const p = pose || "proud";
+  const eyes = EYES[p];
   return (
     <div ref={root} className={"bart " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot" onPointerDown={tap}>
       <img src={`/tota_${p}.png`} alt="" draggable={false} />
-      {p === "proud" && <>
-        <i className="ba-pup" style={{ left: "43.1%", top: "20.8%" }} />
-        <i className="ba-pup" style={{ left: "64.6%", top: "17.3%" }} />
-        <i className="ba-lid" style={{ left: "43.1%", top: "20.8%" }} />
-        <i className="ba-lid" style={{ left: "64.6%", top: "17.3%" }} />
-        <i className="ba-mouth" />
-      </>}
+      {eyes && eyes.map(([x, y], i) => <i key={"p" + i} className="ba-pup" style={{ left: x + "%", top: y + "%" }} />)}
+      {eyes && LIDS.has(p) && eyes.map(([x, y], i) => <i key={"l" + i} className="ba-lid" style={{ left: x + "%", top: y + "%" }} />)}
+      {p === "proud" && <i className="ba-mouth" />}
     </div>
   );
 }

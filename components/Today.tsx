@@ -1,22 +1,27 @@
 "use client";
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
-import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, turn, MIC_LABELS } from "@/lib/actions";
+import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { unlockAudio } from "@/lib/audio";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
   const { S, ui } = useToto();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
+  // Toto opens the talk session himself: one warm question, from the spec's lines.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
   const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;
-  const label = (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
+  const label = S.lang === "hi"
+    ? [({ listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" } as Record<string, string>)[ui.phase] || "टैप कीजिए और बोलिए"]
+    : (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
   const thinking = ui.phase === "thinking" || ui.phase === "speaking-wait";
   const micCls = "mic" + (ui.phase === "listening" ? " rec" : ui.phase === "thinking" || ui.phase === "speaking-wait" ? " busy" : "");
 
@@ -29,7 +34,7 @@ export default function Today() {
 
   const sendTyped = () => {
     const v = typed.trim();
-    if (v) { setTyped(""); unlockAudio(); turn(v); }
+    if (v) { setTyped(""); unlockAudio(); flowAnswer(v); }
   };
 
   return (
@@ -56,7 +61,21 @@ export default function Today() {
                 {ui.confirm.alts.map((a, i) => (
                   <button key={i} className="opt" onClick={() => pickConfirm(i)}>{a}</button>
                 ))}
-                <div className="row"><button className="btn ghost" onClick={sayAgain}>Say it again</button></div>
+                <div className="row"><button className="btn ghost" onClick={sayAgain}>{L("फिर से बोलिए", "Say it again")}</button></div>
+              </div>
+            )}
+          </div>
+          <div id="flowchoice">
+            {ui.flow.step === "offer" && (
+              <div className="choice">
+                <button className="opt" onClick={() => flowChoose("keep")}>{L("बात करते रहें", "Keep talking", "Baat karte rahen")}</button>
+                <button className="opt" onClick={() => flowChoose("game")}>{L("छोटा गेम खेलें", "Play a quick game", "Ek chhota game khelen")}</button>
+              </div>
+            )}
+            {ui.flow.step === "game" && (
+              <div className="choice">
+                <button className="opt" onClick={() => flowGame("loud")}>Strong Voice</button>
+                <button className="opt" onClick={() => flowGame("breath")}>Calm Breathing</button>
               </div>
             )}
           </div>
@@ -65,27 +84,27 @@ export default function Today() {
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>
-            <button className="typebtn quietlink" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> Type instead</button>
+            <button className="typebtn quietlink" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> {L("लिखकर बताइए", "Type instead")}</button>
             <div className={"typebox" + (typing ? "" : " hide")} id="typebox">
               <input
-                id="typein" placeholder="Type here…" autoComplete="off"
+                id="typein" placeholder={L("यहाँ लिखिए…", "Type here…")} autoComplete="off"
                 value={typed} onChange={(e) => setTyped(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") sendTyped(); }}
               />
-              <button className="btn" onClick={sendTyped}>Send</button>
+              <button className="btn" onClick={sendTyped}>{L("भेजें", "Send")}</button>
             </div>
           </div>
         </div>
         <div className="tright">
-          <h3 className="tside-h">Today&#39;s plan</h3>
+          <h3 className="tside-h">{L("आज की योजना", "Today's plan")}</h3>
           <div className="goals" id="goals">
-            {goal(t.turns >= 3 ? "done" : "", "chat", "Talk", "Talk", pct, "today")}
-            {goal(t.aaah ? "done" : "", "wind", "Wake Toto", "Aaah", null, "aaah")}
-            {goal(t.read ? "done" : "", "book", "Read", "Read", null, "read")}
+            {goal(t.turns >= 3 ? "done" : "", "chat", L("बातचीत", "Talk"), "Talk", pct, "today")}
+            {goal(t.aaah ? "done" : "", "wind", L("तोतो को जगाएँ", "Wake Toto"), "Aaah", null, "aaah")}
+            {goal(t.read ? "done" : "", "book", L("पढ़ें", "Read"), "Read", null, "read")}
           </div>
           {rxLine && (
             <div style={{ textAlign: "center", marginTop: 10 }}>
-              <span className="rx"><Ic n="clip" s={15} /> Today&#39;s plan from Dr. Mehta: {[S.rx.aaah && "Aaah for 10 seconds", S.rx.loud && "Strong Voice once", S.rx.read && "read one sentence", S.rx.breath && "5 calm breaths", S.rx.melody && "melody glides"].filter(Boolean).join(" · ")}</span>
+              <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides")].filter(Boolean).join(" · ")}</span>
             </div>
           )}
           <div className="card weekcard" style={{ display: "none" }}>

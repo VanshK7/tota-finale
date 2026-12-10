@@ -7,7 +7,7 @@ import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
 
-/* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!.
+/* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!
    Say "ooo" and slide your voice from low to high, like a little siren.
    Toto rides the ladder with your voice. 3 glides, semitone range is the score. */
 
@@ -117,7 +117,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
           </div>
         </div>
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Voice practice inspired by SPEAK OUT!.</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Voice practice inspired by SPEAK OUT!</div>
     </>
   );
 }

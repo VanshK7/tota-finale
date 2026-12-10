@@ -69,7 +69,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .say.pop{animation:pop .3s var(--ease-out)}
 @keyframes pop{from{transform:scale(.93);opacity:0}}
 .me{align-self:flex-end;animation:pop .25s var(--ease-out);margin:10px 0 0;background:var(--green);color:#fff;border-radius:20px 20px 6px 20px;padding:11px 16px;font-size:17px;max-width:92%;font-weight:500;box-shadow:0 6px 16px rgba(31,107,74,.22);animation:pop .25s var(--ease-out)}
-.mesec{display:flex;justify-content:flex-end}
+.mesec{display:flex;justify-content:flex-end;width:100%}
 
 /* ---------- mic ---------- */
 .micwrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin:24px 0 8px}
@@ -106,7 +106,8 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .goal.done:after{content:"✓";position:absolute;top:7px;right:10px;color:var(--green);font-weight:800;font-size:15px}
 .goal .bar{width:70%;height:5px;border-radius:9px;background:var(--line);overflow:hidden}
 .goal .bar u{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .5s}
-.rx{display:inline-flex;align-items:center;gap:7px;background:var(--ambersoft);color:#8a5c10;border:1px solid rgba(232,163,61,.25);border-radius:999px;font-size:14px;font-weight:700;padding:6px 14px}
+.rx{display:flex;align-items:flex-start;gap:7px;background:var(--ambersoft);color:#8a5c10;border:1px solid rgba(232,163,61,.25);border-radius:16px;font-size:14px;font-weight:700;padding:8px 14px;text-align:left;line-height:1.4}
+.rx .icn{margin-top:1px}
 .rx .icn{width:15px;height:15px;vertical-align:0}
 
 /* ---------- confirm ---------- */
@@ -115,6 +116,11 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .confirm .opt{display:block;width:100%;text-align:left;background:var(--bg);border-radius:14px;padding:13px 15px;font-size:19px;font-weight:600;margin-top:8px;transition:transform .1s,background .2s}
 .confirm .opt:active{transform:scale(.97);background:var(--greensoft)}
 .confirm .row{display:flex;gap:8px;margin-top:10px}
+#flowchoice{width:100%}
+.choice{background:var(--card);border-radius:20px;padding:12px;margin-top:12px;width:100%;box-shadow:var(--shadow-sm);animation:pop .3s var(--ease-out)}
+.choice .opt{display:block;width:100%;text-align:left;background:var(--bg);border-radius:14px;padding:13px 15px;font-size:19px;font-weight:600;transition:transform .1s,background .2s}
+.choice .opt+.opt{margin-top:8px}
+.choice .opt:active{transform:scale(.97);background:var(--greensoft)}
 
 /* ---------- cards, lists ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow-sm);margin-top:14px}
@@ -197,13 +203,13 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .langs button:hover{border-color:var(--ink3)}
 
 /* ---------- sheet ---------- */
-#sheet{position:absolute;inset:0;background:rgba(30,24,17,.45);display:flex;align-items:flex-end;z-index:30;animation:fade .25s}
+#sheet{position:fixed;inset:0;background:rgba(30,24,17,.45);display:flex;align-items:flex-end;z-index:30;animation:fade .25s}
 #sheet[hidden]{display:none}
 @keyframes fade{from{opacity:0}}
 #sheet .in{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:26px 22px max(24px,env(safe-area-inset-bottom));animation:up .34s var(--ease-out);max-height:90%;overflow:auto}
 @keyframes up{from{transform:translateY(100%)}}
 #sheet h2{font-size:29px;text-align:center;font-weight:600}
-#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 .toast{position:absolute;left:50%;top:64px;width:max-content;max-width:86%;white-space:normal;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14.5px;z-index:50;animation:pop .25s var(--ease-out);text-align:center}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px;box-shadow:var(--shadow-sm)}
 .pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber)}
@@ -259,7 +265,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
   .langs{justify-content:flex-start}
   #tota{width:300px}
   .welcome #tota{width:260px}
-  .welcome   /* sheet centered dialog on desktop */
+  /* sheet centered dialog on desktop */
   #sheet{align-items:center;justify-content:center}
   #sheet .in{width:520px;border-radius:28px;padding:30px}
   /* games / lists breathe */
@@ -378,6 +384,8 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
   .tleft .miclabel small{font-size:13.5px}
   .tleft .fine{margin-top:4px;font-size:13.5px}
   .tleft .typebtn{margin-top:4px;min-height:44px}
+  .tleft .choice{display:flex;gap:8px;padding:8px;margin-top:10px}
+  .tleft .choice .opt{flex:1;margin:0;padding:12px 14px;font-size:17px;text-align:center}
 }
 @media(max-width:959px){
   #tota{width:168px}
@@ -387,6 +395,8 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
   .fine{font-size:14px;margin-top:6px}
   .seg{margin-top:8px}
   .stage{margin-top:2px}
+  .choice{padding:9px;margin-top:10px}
+  .choice .opt{padding:12px 14px;font-size:18px}
 }
 
 /* ---- round 8: landing, journey path, lang dot ---- */
@@ -400,6 +410,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .jpath{position:relative;display:flex;flex-direction:column;gap:30px;padding:10px 0 6px;max-width:600px;margin:0 auto;width:100%}
 .jpath:before{content:"";position:absolute;left:50%;top:34px;bottom:34px;width:4px;margin-left:-2px;border-radius:4px;background:repeating-linear-gradient(to bottom,var(--line) 0 10px,transparent 10px 21px)}
 .jrow{position:relative;display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;gap:0 14px}
+.jrow.cur{margin-top:52px}
 .jmeta{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:3px}
 .jrow:nth-child(even) .jmeta{grid-column:3;grid-row:1;align-items:flex-start;text-align:left}
 .jrow:nth-child(even) .jside{grid-column:1;grid-row:1;justify-content:flex-end}
@@ -414,7 +425,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .jnode.todo{opacity:.75}
 .jbird{position:absolute;top:-58px;left:50%;transform:translateX(-50%);width:60px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(50,80,40,.18));animation:bob 3.6s ease-in-out infinite}
 .jside{display:flex;align-items:center}
-.jnow{font-size:14px;font-weight:800;color:var(--green);background:var(--greensoft,#e4f2e9);padding:5px 12px;border-radius:999px}
+.jnow{font-size:13px;font-weight:800;color:var(--green)}
 .jfoot{text-align:center;margin-top:18px}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(31,107,74,.10)}50%{box-shadow:0 0 0 14px rgba(31,107,74,.16)}}
 .tleft .miclabel small{margin-left:8px}
@@ -544,7 +555,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(31,107,74,.
 .jnode.done{box-shadow:0 10px 24px rgba(0,113,227,.3)}
 .jnode.cur{outline-color:var(--green)}
 .jdone{color:var(--green2)}
-.jnow{background:var(--greensoft)}
+.jrxnote{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);margin:2px 0 10px 2px}
+.jrxnote .icn{width:14px;height:14px;color:#8a5c10}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(0,113,227,.10)}50%{box-shadow:0 0 0 14px rgba(0,113,227,.16)}}
 .jpath:before{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 10px,transparent 10px 21px)}
 
@@ -608,7 +620,7 @@ input:focus{border-color:var(--green)!important}
 .hello{font-size:17px;font-weight:500;letter-spacing:.02em}
 .sec{font-size:34px;font-weight:800;letter-spacing:-.026em}
 .sub{font-size:16px}
-.say small,.jnow,.chip,.wa small{letter-spacing:.09em}
+.say small,.chip,.wa small{letter-spacing:.09em}
 @media(min-width:960px){.hello b{font-size:44px}.sec{font-size:36px}}
 
 /* superellipse-feel cards, layered depth */
@@ -734,8 +746,10 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .bart{position:relative;line-height:0;filter:drop-shadow(0 14px 16px rgba(30,90,40,.16))}
 .bart img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
 .bart,.bart img{transform-origin:50% 88%}
-.bart{animation:ba-breathe 3.4s ease-in-out infinite}
-@keyframes ba-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.02)}}
+.bart{animation:ba-breathe 5.2s ease-in-out infinite}
+@keyframes ba-breathe{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(1.004,1.01) rotate(.6deg)}50%{transform:scale(1.008,1.02) rotate(0)}75%{transform:scale(1.004,1.01) rotate(-.6deg)}}
+.bart.ba-look{animation:ba-look 1.5s ease-in-out 1}
+@keyframes ba-look{0%,100%{transform:rotate(0)}40%{transform:rotate(2.6deg) translateY(-.8%)}70%{transform:rotate(1.2deg)}}
 .ba-pup{position:absolute;width:4.4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#5a3a1e 0,#2e1a0c 62%);transform:translate(-50%,-50%) translate(calc(var(--px,0)*4.5px),calc(var(--py,0)*3.6px));transition:transform .08s linear}
 .ba-pup:after{content:"";position:absolute;left:22%;top:18%;width:26%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.92)}
 .ba-lid{position:absolute;width:12.5%;aspect-ratio:1.05;border-radius:52% 52% 58% 58%;background:radial-gradient(circle at 50% 38%,#cfe887 0%,#b5d65f 55%,#a4cb4e 100%);box-shadow:inset 0 -2px 3px rgba(110,140,50,.28),0 1px 1px rgba(255,255,255,.15);transform:translate(-50%,-52%) scaleY(0);transform-origin:50% 0;animation:ba-blink 4.6s ease-in-out infinite}
@@ -765,7 +779,7 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 @keyframes ba-spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx),var(--sy)) scale(.2);opacity:0}}
 .mascot-xs,.mascot{animation:ba-breathe 3.4s ease-in-out infinite;transform-origin:50% 88%}
 @media (prefers-reduced-motion: reduce){
-  .bart,.bart:hover,.bart.react-hop,.bart.react-tilt,.bart.react-flap,.bart.happy,.bart.thinking,.bart.speaking,.mascot-xs,.mascot{animation:none !important;transform:none !important;transition:none !important}
+  .bart,.bart:hover,.bart.react-hop,.bart.react-tilt,.bart.react-flap,.bart.happy,.bart.thinking,.bart.speaking,.bart.ba-look,.mascot-xs,.mascot{animation:none !important;transform:none !important;transition:none !important}
   .ba-lid{animation:none !important}
   .ba-spark{display:none !important}
 }
@@ -880,3 +894,91 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 .big{font-size:22px}
 .bigalt{border:1px solid var(--line);box-shadow:none}
 .quietlink{border:0;background:none;box-shadow:none;padding:6px 4px;min-height:0;font-size:15px;font-weight:600;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+
+/* collapsible nav: quiet pill by default, expands on tap */
+#tabs{grid-template-columns:none;display:flex;align-items:center;justify-content:center;gap:6px}
+#tabs .navpill{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:999px;color:var(--ink2)}
+#tabs .navpill b{font-size:14px;font-weight:700}
+#tabs .navpill .chev{font-size:11px;opacity:.55;transition:transform .2s}
+#tabs.open .navpill .chev{transform:rotate(180deg)}
+#tabs .navitems{display:none}
+#tabs.open{flex-wrap:wrap}
+#tabs.open .navpill{margin:0 auto}
+#tabs.open .navitems{display:grid;grid-template-columns:repeat(4,1fr);flex-basis:100%;order:3;gap:2px;padding-top:4px}
+@media(min-width:960px){
+  #tabs{justify-content:flex-start}
+  #tabs .navpill{order:2;margin-left:auto}
+  #tabs.open .navpill{margin:0 0 0 auto}
+  #tabs.open .navitems{display:flex;flex-basis:auto;order:3}
+}
+
+/* smaller, calmer primary buttons */
+.btn{padding:11px 18px;font-size:15.5px}
+.btn.big{padding:13px 26px;font-size:17px}
+
+/* collapsed nav: the pill floats, no full-width bar */
+#tabs:not(.open){background:transparent;border-top:0;box-shadow:none;backdrop-filter:none}
+#tabs:not(.open) .navpill{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);color:var(--ink)}
+@media(max-width:959px){
+  #tabs:not(.open){margin:0 14px calc(10px + env(safe-area-inset-bottom));border-radius:26px}
+  #tabs.open{border-radius:26px}
+}
+
+/* short laptop screens: fit without scroll */
+@media(min-width:960px) and (max-height:780px){
+  .tleft #tota{width:138px}
+  .tleft{padding:12px 24px}
+  .tleft .say{margin-top:14px;min-height:52px;padding:12px 16px;font-size:17px}
+  .tleft .mic{width:76px;height:76px}
+  .tleft .micwrap{margin:10px 0 0;gap:8px}
+  .tright{padding:14px 18px}
+  .tright .goal{padding:11px 4px}
+}
+#tabs .navpill{flex-direction:row}
+
+/* game screens: vertically centre the play card/stage group in leftover space */
+#app:has(>.back){display:flex;flex-direction:column}
+#app:has(>.back)>.card,#app:has(>.back)>.wakestage{margin-top:auto}
+#app:has(>.back)>.card:last-child{margin-bottom:auto}
+#app:has(>.back)>.card~.fine:last-child,#app:has(>.back)>.center:last-child{margin-bottom:auto}
+@media(min-width:960px){
+  #app:has(>.back)>.card{max-width:640px;margin-inline:auto;width:100%}
+  #tabs.open .navpill b{display:none}
+  /* today on laptop: centre the two columns vertically */
+  #app:has(>.tgrid){display:flex;flex-direction:column}
+  #app>.tgrid{flex:1;align-content:center}
+}
+/* tighter expanded nav: no dead gap between pill and items */
+#tabs.open{align-content:flex-start;row-gap:6px}
+
+/* full-bleed dawn gradient on desktop: move it to body so no hard edge at #phone max-width */
+@media(min-width:960px){
+  body{background:
+    radial-gradient(130% 60% at 50% -8%, #DCEEFF 0%, rgba(220,238,255,0) 62%),
+    radial-gradient(90% 42% at 88% 6%, #EAF7EF 0%, rgba(234,247,239,0) 60%),
+    radial-gradient(80% 38% at 8% 12%, #FFF1E2 0%, rgba(255,241,226,0) 55%),
+    var(--bg)}
+  #phone{background:transparent}
+}
+
+/* short laptop heights (720p): compact game cards so the action stays on screen */
+@media(min-width:960px) and (max-height:820px){
+  #app:has(>.back)>.card{padding:16px 24px}
+  #app:has(>.back) .mic{width:84px;height:84px}
+  #app:has(>.back) .big{font-size:30px}
+  #app:has(>.back) .sec{font-size:30px;margin-bottom:2px}
+}
+
+/* talk flow: the choice card must fit beside Toto on short desktop windows */
+@media(min-width:960px) and (max-height:820px){
+  .tgrid{margin-top:0}
+  .tleft #tota{width:112px}
+  .tleft .say{font-size:18.5px;min-height:0;padding:12px 16px;margin-top:14px}
+  .tleft .me{padding:9px 13px;font-size:16px}
+  .tleft .mic{width:76px;height:76px}
+  .tleft .micwrap{margin:8px 0 2px;gap:4px}
+  .tleft .miclabel{font-size:14px}
+  .tleft .typebtn{min-height:38px;font-size:14px}
+  .tleft .choice{display:flex;gap:8px;padding:7px;margin-top:8px}
+  .tleft .choice .opt{flex:1;margin:0;padding:10px 12px;font-size:16.5px;text-align:center}
+}
