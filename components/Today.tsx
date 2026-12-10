@@ -100,7 +100,7 @@ export default function Today() {
             )}
           </div>
           <div className="micwrap">
-            <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label="Talk to Toto"><span className="lvl"></span><MicSvg /></button>
+            <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label={thinking ? L("तोतो सोच रही है", "Toto is thinking", "Toto soch rahi hai") : "Talk to Toto"} aria-disabled={thinking || undefined}><span className="lvl"></span><MicSvg /></button>
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>

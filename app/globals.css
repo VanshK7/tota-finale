@@ -555,7 +555,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(31,107,74,.
 .jnode.done{box-shadow:0 10px 24px rgba(0,113,227,.3)}
 .jnode.cur{outline-color:var(--green)}
 .jdone{color:var(--green2)}
-.jrxnote{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);margin:2px 0 10px 2px}
+/* The spine is a dashed line down the middle of the path, so anything that sits
+   on it needs its own ground: without this the note was struck through by the
+   dashes at phone width. */
+.jrxnote{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);margin:2px auto 10px;padding:5px 12px;border-radius:999px;background:var(--bg);max-width:calc(100% - 16px);text-align:left}
 .jrxnote .icn{width:14px;height:14px;color:#8a5c10}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(0,113,227,.10)}50%{box-shadow:0 0 0 14px rgba(0,113,227,.16)}}
 .jpath:before{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 10px,transparent 10px 21px)}
@@ -1011,3 +1014,13 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 
 /* instant acknowledgement beside the thinking dots */
 #say .ack{margin-right:6px}
+
+/* Touch targets and disabled states.
+   A 44 px minimum, because the hand using this shakes: the streak pill and the
+   Type instead link were 36 and 31 px tall. And a control that cannot act yet
+   says so, in shape and in the accessibility tree, instead of silently ignoring
+   a tap. */
+button.streak{min-height:44px;padding-top:10px;padding-bottom:10px}
+.typebtn.quietlink{min-height:44px;padding:6px 12px;border-radius:12px}
+button:disabled,button[aria-disabled="true"]{opacity:.5;cursor:not-allowed;pointer-events:none}
+button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
