@@ -1,4 +1,4 @@
-import { OFFER, FOLLOWS, PLANTED, FIXED, callbackText, memoryFollow, openersFor, partOfDay, type Lang } from "./talkflow";
+import { OFFER, PLANTED, FIXED, callbackText, memoryFollow, openersFor, partOfDay, type Lang } from "./talkflow";
 import { INTRO, GAME_TEXT, type GameId } from "./gameVoice";
 
 /* Every line a straight run through the demo can say: the talk flow from the
@@ -8,7 +8,6 @@ export function demoLines(lang: Lang): string[] {
   const out: string[] = [];
   for (const t of openersFor(lang, partOfDay())) out.push(t);
   out.push(OFFER[lang]);
-  for (const t of FOLLOWS[lang]) out.push(t);
   for (let m = 0; m < PLANTED[lang].length; m++) {
     for (let v = 0; v < 2; v++) out.push(callbackText(lang, m, v));
     for (let k = 0; k < 3; k++) out.push(memoryFollow(lang, m, k));
