@@ -183,8 +183,15 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   const hist = base.map((m) => ({ role: m.role, content: m.text }));
   const msgs = start ? [{ role: "user", content: "[START]" }] : [...hist, { role: "user", content: userText }];
   if (!start) {
-    if (replace) { for (let k = S.chat.length - 1; k >= 0; k--) if (S.chat[k].role === "user") { S.chat[k] = { role: "user", text: userText }; break; } }
-    else { S.chat.push({ role: "user", text: userText }); S.today.turns++; }
+    if (replace) {
+      /* Swap the misheard sentence for the chosen one. The scripted talk flow never
+         sends the person's words to the model, so there may be no user turn to swap:
+         then the chosen sentence has to be added, or the transcript keeps only the
+         reply and loses what the person actually said. */
+      let swapped = false;
+      for (let k = S.chat.length - 1; k >= 0; k--) if (S.chat[k].role === "user") { S.chat[k] = { role: "user", text: userText }; swapped = true; break; }
+      if (!swapped) S.chat.push({ role: "user", text: userText });
+    } else { S.chat.push({ role: "user", text: userText }); S.today.turns++; }
     st.ui.me = userText;
     lastTurnAt = Date.now(); lastTurnText = userText;
   }
