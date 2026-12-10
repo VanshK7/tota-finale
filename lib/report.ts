@@ -20,7 +20,7 @@ function trendPace(first: number[], second: number[]): string {
   const b = second.reduce((x, y) => x + y, 0) / second.length;
   const diff = b - a;
   if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return "steady";
-  return diff > 0 ? "faster than before (worth mentioning)" : "slower than before (worth mentioning)";
+  return diff > 0 ? "faster (worth mentioning)" : "slower (worth mentioning)";
 }
 
 function trendWord(first: number[], second: number[], lowerBetter = false): string {
@@ -66,6 +66,17 @@ export function buildReportHtml(): string {
   .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#F0F0F2;color:#6E6E73}
   .good{background:#E6F7EC;color:#1E7A3C}.watch{background:#FFF3E0;color:#9A5B00}
   .fine{margin-top:28px;font-size:12.5px;color:#A1A1A6;line-height:1.5}
+  @media (max-width:520px){
+    body{margin:18px auto;padding:0 16px}
+    h1{font-size:22px} h2{font-size:16px;margin:22px 0 6px}
+    .sub{font-size:13px}
+    .trend{flex-wrap:wrap;gap:2px 8px;padding:10px 0}
+    .trend>div{flex:1 1 100%}
+    .trend b{display:inline;font-size:14.5px} .trend small{display:inline;margin-left:6px;font-size:12.5px}
+    .trend svg{width:150px;height:30px}
+    .tag{font-size:11.5px;padding:2px 7px;white-space:nowrap}
+    .row{font-size:14px;gap:10px} .row b{flex:0 0 auto} .row span{text-align:right}
+  }
   @media print{body{margin:0}}</style></head><body>
   <h1>Weekly voice report</h1>
   <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Toto</div>
