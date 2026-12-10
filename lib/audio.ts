@@ -120,16 +120,63 @@ function liveLoop() {
 }
 export function startLiveLoop() { liveLoop(); }
 
+/* ---- pre-synthesised lines ---- */
+/* The talk flow's lines are a fixed scripted pool, so their audio is generated
+   ahead of time by scripts/pregenerate.mjs and served as static files. A line
+   that is not in the manifest still goes through /api/speak, unchanged. */
+const speakKey = (text: string, lang: string) => (lang === "en" ? "en-IN" : "hi-IN") + "|" + text;
+let clipManifest: Record<string, string> | null = null;
+let clipManifestP: Promise<void> | null = null;
+const warmKeep: HTMLAudioElement[] = [];
+export function loadClips(): Promise<void> {
+  if (!clipManifestP) {
+    clipManifestP = fetch("/audio/manifest.json")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((j) => { clipManifest = (j || {}) as Record<string, string>; })
+      .catch(() => { clipManifest = {}; });
+  }
+  return clipManifestP;
+}
+export function clipUrl(text: string, lang: string): string | null {
+  if (!clipManifest) return null;
+  return clipManifest[speakKey(stripEmoji(text), lang)] || null;
+}
+/* Fetch the whole pool for a language in the background, so the first play of a
+   line never waits on the network. */
+export async function warmPool(lang: string) {
+  await loadClips();
+  const prefix = (lang === "en" ? "en-IN" : "hi-IN") + "|";
+  const urls = Object.entries(clipManifest || {}).filter(([k]) => k.startsWith(prefix)).map(([, v]) => v);
+  for (let i = 0; i < urls.length; i += 3) {
+    await Promise.all(urls.slice(i, i + 3).map((u) => fetch(u, { cache: "force-cache" }).catch(() => null)));
+  }
+}
+/* Warm one line the moment it is chosen. */
+export function warmLine(text: string, lang: string) {
+  loadClips().then(() => {
+    const u = clipUrl(text, lang);
+    if (!u) return;
+    const a = new Audio(); a.preload = "auto"; a.src = u; warmKeep.push(a);
+    if (warmKeep.length > 8) warmKeep.shift();
+  });
+}
+
 export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void) {
   const t = stripEmoji(text); const st = getStore();
   if (!t || st.S.quiet) return;
   setPhase("speaking-wait");
   try {
-    const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN" }) });
-    if (!r.ok) throw 0; const j = await r.json();
     if (!player) player = new Audio();
     liveAttach(); if (actx && actx.state === "suspended") actx.resume();
-    player.src = "data:audio/wav;base64," + j.audio;
+    await loadClips();
+    const staticUrl = clipUrl(t, lang);
+    if (staticUrl) {
+      player.src = staticUrl;
+    } else {
+      const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN" }) });
+      if (!r.ok) throw 0; const j = await r.json();
+      player.src = "data:audio/wav;base64," + j.audio;
+    }
     setPhase("speaking");
     await new Promise<void>((res) => {
       let d = false; const fin = () => { if (!d) { d = true; res(); } };

@@ -3,7 +3,7 @@ import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
-import { unlockAudio } from "@/lib/audio";
+import { unlockAudio, warmPool } from "@/lib/audio";
 import { useEffect, useState } from "react";
 import Stage from "./Stage";
 
@@ -14,6 +14,9 @@ export default function Today() {
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
+  // Pre-fetch the scripted lines for this language in the background: the demo
+  // must never wait on a network round trip for a line we already have.
+  useEffect(() => { if (S.onboarded) warmPool(S.lang); }, [S.onboarded, S.lang]);
   // Keep Toto's newest line and the action row in view. On a phone the talk column
   // grows past the screen once the choice card appears, and the mic must never sit
   // half hidden behind the pill nav. No-op wherever the column already fits.

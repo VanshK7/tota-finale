@@ -4,7 +4,7 @@ import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop } from "./audio";
+import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -72,6 +72,7 @@ export function flowLineText(): string {
 
 async function sayFlow() {
   const text = flowLineText();
+  warmLine(text, langOf() === "en" ? "en" : "hi");
   if (!text) return;
   setSay(text);
   await speak(text, langOf() === "en" ? "en" : "hi", setPhase);
