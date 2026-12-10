@@ -408,24 +408,25 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .langdot{width:46px;height:46px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:16px;color:var(--green);box-shadow:var(--shadow-sm);display:grid;place-items:center}
 .jhead{margin:4px 0 16px}
 .jpath{position:relative;display:flex;flex-direction:column;gap:30px;padding:10px 0 6px;max-width:600px;margin:0 auto;width:100%}
-.jpath:before{content:"";position:absolute;left:50%;top:34px;bottom:34px;width:4px;margin-left:-2px;border-radius:4px;background:repeating-linear-gradient(to bottom,var(--line) 0 10px,transparent 10px 21px)}
-.jrow{position:relative;display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;gap:0 14px}
+.jpath:before{content:"";position:absolute;left:44px;top:34px;bottom:34px;width:4px;margin-left:-2px;border-radius:4px;background:repeating-linear-gradient(to bottom,var(--line) 0 10px,transparent 10px 21px)}
+.jrow{position:relative;display:grid;grid-template-columns:88px 1fr;align-items:center;gap:0 16px}
 .jrow.cur{margin-top:52px}
-.jmeta{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:3px}
-.jrow:nth-child(even) .jmeta{grid-column:3;grid-row:1;align-items:flex-start;text-align:left}
-.jrow:nth-child(even) .jside{grid-column:1;grid-row:1;justify-content:flex-end}
+.jmeta{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px}
 .jmeta b{font-size:20px;font-weight:700}
 .jmeta span{font-size:15.5px;color:var(--ink2);line-height:1.35}
 .jdone{color:#17622f;font-weight:700;font-size:14.5px}
-.jnode{position:relative;z-index:1;grid-column:2;grid-row:1;width:88px;height:88px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--green);margin:0 auto;transition:transform .15s}
+.jnode{position:relative;z-index:1;grid-column:1;grid-row:1;width:88px;height:88px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--green);margin:0 auto;transition:transform .15s}
 .jnode:active{transform:scale(.94)}
 .jnode.done{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 8px 18px rgba(31,107,74,.26)}
 .jcheck{font-size:36px;font-weight:800;line-height:1}
 .jnode.cur{border:3px solid var(--green);animation:jpulse 2.2s ease-in-out infinite}
 .jnode.todo{opacity:.75}
 .jbird{position:absolute;top:-58px;left:50%;transform:translateX(-50%);width:60px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(50,80,40,.18));animation:bob 3.6s ease-in-out infinite}
-.jside{display:flex;align-items:center}
-.jnow{font-size:13px;font-weight:800;color:var(--green)}
+.jside{display:none}
+/* One column: the rail on the left, every label to the right of its node, and the
+   current node marked by a badge above its label. The old alternating layout put
+   the badge and the name on opposite sides and read as a defect at 375. */
+.jnow{align-self:flex-start;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:var(--green2);background:var(--greensoft);border-radius:999px;padding:2px 9px;margin-bottom:3px}
 .jfoot{text-align:center;margin-top:18px}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(31,107,74,.10)}50%{box-shadow:0 0 0 14px rgba(31,107,74,.16)}}
 .tleft .miclabel small{margin-left:8px}
@@ -1024,3 +1025,14 @@ button.streak{min-height:44px;padding-top:10px;padding-bottom:10px}
 .typebtn.quietlink{min-height:44px;padding:6px 12px;border-radius:12px}
 button:disabled,button[aria-disabled="true"]{opacity:.5;cursor:not-allowed;pointer-events:none}
 button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
+
+/* Journey on the wide layout follows the same single column as the phone: the
+   rail on the left, labels to the right. The old three-column grid was still
+   winning at 960 px and squeezing the current-node badge into two lines. */
+.jnow{white-space:nowrap}
+@media(min-width:960px){
+  .jpath{max-width:600px}
+  .jrow{grid-template-columns:88px 1fr;gap:0 18px}
+  .jmeta{grid-column:2;grid-row:1;align-items:flex-start;text-align:left}
+  .jnode{grid-column:1;grid-row:1;margin:0}
+}

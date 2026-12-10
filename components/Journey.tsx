@@ -54,6 +54,7 @@ export default function Journey() {
           return (
             <div key={n.id} className={"jrow" + (cur ? " cur" : "")}>
               <div className="jmeta">
+                {cur && <span className="jnow">{L("अभी यहाँ", "You are here")}</span>}
                 <b>{n.b}</b>{n.s ? <span>{n.s}</span> : null}
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
               </div>
@@ -61,7 +62,6 @@ export default function Journey() {
                 {cur && <img className="jbird" src="/tota_flying.webp" alt="Toto is waiting here" />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
               </button>
-              <div className="jside">{cur && <span className="jnow">{L("अभी यहाँ", "You are here")}</span>}</div>
             </div>
           );
         })}
