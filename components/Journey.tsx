@@ -58,7 +58,7 @@ export default function Journey() {
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
               </div>
               <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.b}>
-                {cur && <img className="jbird" src="/tota_flying.png" alt="Toto is waiting here" />}
+                {cur && <img className="jbird" src="/tota_flying.webp" alt="Toto is waiting here" />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
               </button>
               <div className="jside">{cur && <span className="jnow">{L("अभी यहाँ", "You are here")}</span>}</div>

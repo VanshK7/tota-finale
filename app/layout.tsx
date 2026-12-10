@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Toto",
   description: "A warm voice companion, in Hindi, Hinglish or English.",
-  icons: { icon: "/tota_proud.png" },
+  icons: { icon: "/tota_icon.png" },
 };
 export const viewport: Viewport = {
   width: "device-width",
@@ -18,12 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Hind:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>{children}</body>
     </html>

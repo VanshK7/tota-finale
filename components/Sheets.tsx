@@ -12,7 +12,7 @@ export default function Sheets() {
     return (
       <div id="sheet">
         <div className="in center">
-          <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" style={{ width: 150 }} />
+          <img className="mascot-sm" src="/tota_flying.webp" alt="Toto flying with joy" style={{ width: 150 }} />
           <div className="bignum">{n}</div>
           <div className="bigsub">{S.lang === "hi" ? "दिन लगातार" : "days together"}</div>
           <div className="dots7" style={{ maxWidth: 340, margin: "18px auto 0" }}>
@@ -29,7 +29,7 @@ export default function Sheets() {
   return (
     <div id="sheet">
       <div className="in">
-        <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" />
+        <img className="mascot-sm" src="/tota_flying.webp" alt="Toto flying with joy" />
         <h2>Well done, {first}!</h2>
         <p className="center" style={{ fontSize: 18, color: "var(--ink2)", margin: "6px 0 14px" }}>
           All of today&#39;s goals are done. <b>{n} days</b> in a row.

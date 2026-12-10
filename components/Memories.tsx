@@ -36,7 +36,7 @@ export default function Memories() {
     <>
       <div className="sec">{L("तोतो की यादों की किताब", "Toto's memory book", "Toto ki yaadon ki kitaab")}</div>
       <div className="memhero">
-        <img className="mascot-xs" src="/tota_reading.png" alt={L("तोतो और उनकी यादों की किताब", "Toto with his memory book", "Toto aur unki yaadon ki kitaab")} />
+        <img className="mascot-xs" src="/tota_reading.webp" alt={L("तोतो और उनकी यादों की किताब", "Toto with his memory book", "Toto aur unki yaadon ki kitaab")} />
         <p>{S.mem.length
           ? (S.lang === "en"
             ? <>I keep <b>{S.mem.length} little {S.mem.length === 1 ? "thing" : "things"}</b> about you safe.</>

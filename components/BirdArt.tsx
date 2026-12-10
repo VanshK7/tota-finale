@@ -155,7 +155,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   const eyes = EYES[p];
   return (
     <div ref={root} className={"bart pose-" + (pose || "proud") + " " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot" onPointerDown={tap}>
-      <img src={`/tota_${p}.png`} alt="" draggable={false} />
+      <img src={`/tota_${p}.webp`} alt="" draggable={false} />
       {eyes && eyes.map(([x, y], i) => <i key={"p" + i} className="ba-pup" style={{ left: x + "%", top: y + "%" }} />)}
       {eyes && LIDS.has(p) && eyes.map(([x, y], i) => {
         const [dx, dy] = LID_SHIFT[p] || [0, 0];

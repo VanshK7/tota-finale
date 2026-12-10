@@ -58,7 +58,7 @@ export default function Family() {
         {tabs}
         <div className="card">
           <h3 style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <img className="mascot-xs" src="/tota_reading.png" alt="" style={{ width: 44, height: 44, objectFit: "contain" }} />
+            <img className="mascot-xs" src="/tota_reading.webp" alt="" style={{ width: 44, height: 44, objectFit: "contain" }} />
             <Ic n="flame" s={20} /> {streak()}-day streak
           </h3>
           <div className="dots7">
