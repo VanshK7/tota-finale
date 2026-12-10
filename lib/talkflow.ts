@@ -153,9 +153,11 @@ const RISKY = /\b(makes?|made|making|cooks?|cooked|cooking|bakes?|baked|loves?|l
 
 const stem = (w: string) => w.toLowerCase().replace(/(ing|ed|es|s)$/, "");
 
+const RISKY_ALL = new RegExp(RISKY.source, "gi");
+
 function unsupported(sentence: string, grounded: string): boolean {
   const g = grounded.toLowerCase();
-  const words = sentence.match(RISKY);
+  const words = sentence.match(RISKY_ALL);
   if (!words) return false;
   const stems = g.split(/[^a-z]+/).filter(Boolean).map(stem);
   return words.some((w) => !stems.includes(stem(w)));
