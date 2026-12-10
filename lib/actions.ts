@@ -4,7 +4,7 @@ import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
+import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
 
@@ -265,6 +265,7 @@ export function checkDone() {
 }
 
 export function go(t: string) {
+  noteUserAction();
   react("hop");
   const st = getStore();
   stopSpeaking(); setPhase("idle");

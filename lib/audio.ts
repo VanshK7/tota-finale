@@ -30,6 +30,7 @@ export function record(opts: {
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
 } = {}): Promise<Rec> {
   // The person's voice always wins: starting a recording stops Toto mid-sentence.
+  noteUserAction();
   stopSpeaking();
   const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
   return new Promise(async (resolve, reject) => {
@@ -146,18 +147,40 @@ export function clipUrl(text: string, lang: string): string | null {
   if (!clipManifest) return null;
   return clipManifest[speakKey(stripEmoji(text), lang)] || null;
 }
-/* Warm the lines a run through the demo can actually say, in the background, so
+/* Warm the lines a run through the demo can actually say, once per language, so
    their first play never waits on the network. Deliberately not the whole pool:
    that is 11 MB in Hindi and 5.7 MB in English, which competes with the demo
-   itself on a venue network. */
+   itself on a venue network.
+
+   Rules, because a background queue in front of a tap is what makes the app feel
+   slow: one warm run per language, never two at once; each clip fetched once and
+   remembered; and the run stands down while the person is doing something, or
+   while the tab is hidden. */
+const warmDone = new Set<string>();
+const warmFetched = new Set<string>();
+let warmToken = 0;
+let lastUserAction = 0;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/* Called whenever the person taps, speaks or records: prefetch gets out of the way. */
+export function noteUserAction() { lastUserAction = Date.now(); }
+
 export async function warmPool(lang: string) {
-  await loadClips();
   const L: Lang = lang === "en" ? "en" : lang === "hi" ? "hi" : "hinglish";
+  const key = lang + "|" + L;
+  if (warmDone.has(key)) return;
+  const my = ++warmToken;
+  await loadClips();
   const urls: string[] = [];
   for (const t of demoLines(L)) { const u = clipUrl(t, lang); if (u && urls.indexOf(u) < 0) urls.push(u); }
   for (let i = 0; i < urls.length; i += 3) {
-    await Promise.all(urls.slice(i, i + 3).map((u) => fetch(u, { cache: "force-cache" }).catch(() => null)));
+    if (my !== warmToken) return;
+    while (Date.now() - lastUserAction < 700) { await sleep(150); if (my !== warmToken) return; }
+    while (document.hidden) { await sleep(250); if (my !== warmToken) return; }
+    const batch = urls.slice(i, i + 3).filter((u) => !warmFetched.has(u));
+    if (!batch.length) continue;
+    await Promise.all(batch.map((u) => fetch(u, { cache: "force-cache" }).then((r) => { if (r.ok) warmFetched.add(u); }).catch(() => null)));
   }
+  if (my === warmToken) warmDone.add(key);
 }
 /* Warm one line the moment it is chosen. */
 export function warmLine(text: string, lang: string) {
@@ -170,6 +193,7 @@ export function warmLine(text: string, lang: string) {
 }
 
 export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void) {
+  noteUserAction();
   const t = stripEmoji(text); const st = getStore();
   if (!t || st.S.quiet) return;
   setPhase("speaking-wait");
