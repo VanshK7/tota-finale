@@ -29,7 +29,14 @@ const MARKS: Record<string, string> = { "ं": "n", "ँ": "n", "ः": "h" };
 
 /* Words whose plain transliteration reads wrong or ugly to a Hinglish eye. */
 const KNOWN: Record<string, string> = {
-  "मैंने": "maine", "वाक": "vaak", "वाप": "vaap", "आपके": "aapke", "आपकी": "aapki", "आपका": "aapka",
+  "मैंने": "maine", "वाक": "vaak",
+  /* The demo line and the sentences around it: a plain table writes ठंडा as
+     "thndaa" and जूस as "joos", which a Hinglish reader would notice. */
+  "ठंडा": "thanda", "जूस": "juice", "पिया": "piya", "पीया": "piya", "सुबह": "subah",
+  "बाद": "baad", "के": "ke", "बेटी": "beti", "आई": "aayi", "थी": "thi", "और": "aur",
+  "खाया": "khaya", "चावल": "chaawal", "दही": "dahi", "रोज़": "roz", "थोड़ा": "thoda",
+  "नींद": "neend", "अच्छी": "achhi", "आती": "aati", "है": "hai", "क्या": "kya",
+  "फिर": "phir", "हुआ": "hua", "वाप": "vaap", "आपके": "aapke", "आपकी": "aapki", "आपका": "aapka",
   "श्रम": "shram", "शरम": "sharam", "दाल": "daal", "गडाल": "gadaal",
   "प्राइज़": "prize", "प्राइस": "price", "अखबार": "akhbaar", "आखबार": "aakhbaar",
   "ऑफिस": "office", "आफिस": "aafis", "नाश्ते": "naashte", "नाश्टे": "naashte",
