@@ -14,6 +14,17 @@ export default function Today() {
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
+  // Keep Toto's newest line and the action row in view. On a phone the talk column
+  // grows past the screen once the choice card appears, and the mic must never sit
+  // half hidden behind the pill nav. No-op wherever the column already fits.
+  useEffect(() => {
+    const app = document.getElementById("app");
+    if (!app) return;
+    const id = window.setTimeout(() => {
+      if (app.scrollHeight > app.clientHeight + 2) app.scrollTo({ top: app.scrollHeight, behavior: "smooth" });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [ui.say, ui.me, ui.flow.step, typing]);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
