@@ -86,7 +86,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         <div className="sent" id="sent">
           {words.map((w, i) => (<span key={i} className={marks[i] || ""}>{w} </span>))}
         </div>
-        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="rmic" ref={micRef} style={{ margin: "10px auto 0" }} onClick={play}>
+        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="rmic" ref={micRef} style={{ margin: "10px auto 0" }} onClick={play} aria-label={L("पढ़ना शुरू कीजिए", "Tap and read", "Tap karke padhiye")}>
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="rmsg" style={{ marginTop: 8 }}>{shown}</div>

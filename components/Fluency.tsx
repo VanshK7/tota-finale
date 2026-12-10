@@ -60,7 +60,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
         <div className="orbwrap" style={{ height: 150 }}>
           <div className="t" id="ftime" style={{ position: "static", fontSize: 64 }}>{time}</div>
         </div>
-        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="fmic" ref={micRef} style={{ margin: "0 auto" }} onClick={play}>
+        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="fmic" ref={micRef} style={{ margin: "0 auto" }} onClick={play} aria-label={L("शुरू कीजिए", "Tap to start", "Shuru kijiye")}>
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="fmsg" style={{ marginTop: 8 }}>{msg ?? L("शुरू करने के लिए टैप कीजिए", "Tap to start", "Shuru karne ke liye tap kijiye")}</div>
