@@ -113,7 +113,9 @@ export function applyOps(mem: Mem[], ops: MemOp[]): { mem: Mem[]; added: string[
     replaced.push(next[i].fact);
     /* A real statement replaced the seeded example, so the row stops being a
        sample: the person is looking at their own memory now. */
-    next[i] = { ...next[i], fact, fresh: true, updated: true, sample: false, ts: Date.now() };
+    /* The chip says where this fact came from, so a fact the person just spoke
+       stops being credited to whoever put the old version there. */
+    next[i] = { ...next[i], fact, fresh: true, updated: true, sample: false, src: "talk", who: "Told Toto", ts: Date.now() };
   }
   return { mem: next, added, replaced };
 }
