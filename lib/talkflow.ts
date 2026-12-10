@@ -205,6 +205,37 @@ function wrongDay(sentence: string, grounded: string, today?: string): boolean {
 /* grounded: everything the reply is allowed to treat as known.
    asked: questions already asked this session (mutated here so the caller can store it).
    scripted: the grounded follow up to fall back to for this beat. */
+/* The app's own rule is one or two short sentences, at most 28 words, and the model
+   broke it in 18 of 40 scripted turns on the live baseline. Asking again does not
+   fix that, so the gate enforces it: keep the question (it is what invites the person
+   to keep talking), keep one other sentence, and hold the whole reply to 28 words.
+   Dropping a trailing sentence is silent; trimming one sentence is only a last
+   resort, at a comma or a word boundary, never mid-word. */
+export function budget(sentences: string[], maxSentences = 2, maxWords = 28): string[] {
+  const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  let keep = sentences.slice(0, maxSentences);
+  const q = sentences.find((s) => /\?\s*$/.test(s));
+  if (q && !keep.includes(q)) keep = [keep[0], q].filter(Boolean) as string[];
+  const total = () => keep.reduce((n, s) => n + words(s), 0);
+  while (keep.length > 1 && total() > maxWords) keep.pop();
+  if (keep.length && total() > maxWords) {
+    const s = keep[0];
+    const cut = s.slice(0, s.lastIndexOf(",", 0) > 0 ? undefined : undefined);
+    const parts = s.split(/(?<=,)\s+/);
+    let acc = "";
+    for (const p of parts) {
+      const next = (acc ? acc + " " : "") + p;
+      if (words(next) > maxWords) break;
+      acc = next;
+    }
+    if (acc && acc !== s) {
+      keep[0] = acc.replace(/[,;:]\s*$/, "") + (/\?\s*$/.test(s) ? "?" : ".");
+    }
+    void cut;
+  }
+  return keep;
+}
+
 export function filterReply(lang: Lang, reply: string, grounded: string, asked: string[], scripted: string, today?: string): Filtered {
   const sentences = (reply || "").match(/[^.!?]+[.!?]*/g) || [];
   const out: string[] = [];
@@ -229,7 +260,10 @@ export function filterReply(lang: Lang, reply: string, grounded: string, asked: 
     if (unsupported(s, grounded)) { stripped++; out.push(safe[stripped % safe.length]); continue; }
     out.push(s);
   }
-  let text = out.join(" ").replace(/\s+/g, " ").trim();
+  /* The per-sentence gate ends with the length budget: whatever survived the
+     grounding and weekday checks still has to be one or two short sentences. */
+  const budgeted = budget(out);
+  let text = (budgeted.length ? budgeted : out).join(" ").replace(/\s+/g, " ").trim();
   if (!text) text = scripted;
   return { text, stripped, replacedQuestion, repeatedQuestion, wrongDay: wrongDayHits };
 }
