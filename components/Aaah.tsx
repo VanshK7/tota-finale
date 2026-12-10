@@ -1,5 +1,6 @@
 "use client";
 import { useToto, dayKey, persist, buzz } from "@/lib/store";
+import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
@@ -69,7 +70,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye")}</div>
-      <div className="sub">{L("एक लंबी, ज़ोरदार \"आआआ\" से तोतो जाग जाते हैं।", "One long, loud \"aaah\" wakes Toto.", "Ek lambi, zordaar \"aaah\" se Toto jaag jaate hain.")}</div>
+      <div className="sub">{L(GAME_TEXT.aaah.hi, GAME_TEXT.aaah.en, GAME_TEXT.aaah.hing)}</div>
       <div className="wakestage" style={{ position: "relative", height: 360, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
         <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>

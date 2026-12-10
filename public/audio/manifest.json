@@ -109,5 +109,21 @@
  "en-IN|About your grandson's exam, who was with you?": "/audio/877d1ed5242b4727.wav",
  "en-IN|About the sweets your neighbour sent, what happened next?": "/audio/681119cbf090fe85.wav",
  "en-IN|About the sweets your neighbour sent, how did that feel?": "/audio/0e9c78ba747d78e3.wav",
- "en-IN|About the sweets your neighbour sent, who was with you?": "/audio/3210975981152f98.wav"
+ "en-IN|About the sweets your neighbour sent, who was with you?": "/audio/3210975981152f98.wav",
+ "hi-IN|अच्छा, गेम खेलते हैं?": "/audio/ee40c232b82f5694.wav",
+ "hi-IN|एक लंबी, ज़ोरदार \"आआआ\" से तोतो जाग जाते हैं।": "/audio/ed8934018a31dec6.wav",
+ "hi-IN|यह वाक्य ज़ोर से, धीरे-धीरे पढ़िए।": "/audio/426b02197966431c.wav",
+ "hi-IN|बीस सेकंड में जितने नाम याद आएँ, बोलिए।": "/audio/08bb3db306608b2e.wav",
+ "hi-IN|ज़ोर से, साफ़ बोलिए।": "/audio/cdb2b49d57502fbe.wav",
+ "hi-IN|‘ऊ’ कहिए और आवाज़ को नीचे से ऊपर ले जाइए।": "/audio/ee7d6e16444c34fe.wav",
+ "hi-IN|गोले के साथ साँस छोड़िए।": "/audio/c384d05e2cec5c0d.wav",
+ "hi-IN|Achha, game khelte hain?": "/audio/8501e68eed00170f.wav",
+ "hi-IN|undefined": "/audio/c367a21686fca412.wav",
+ "en-IN|Good, let's play a game.": "/audio/fde6729b2923cc85.wav",
+ "en-IN|One long, loud \"aaah\" wakes Toto.": "/audio/912b2c0c8e1cb9bb.wav",
+ "en-IN|Read this sentence out loud, nice and slow.": "/audio/8b8073f4bf5ff069.wav",
+ "en-IN|Say as many as come to mind in 20 seconds.": "/audio/6ff3f6e218d05bda.wav",
+ "en-IN|Speak up, loud and clear.": "/audio/dd8e116ef5452b57.wav",
+ "en-IN|Say \"ooo\" and glide low to high.": "/audio/638bd5180414c3df.wav",
+ "en-IN|Follow the circle and breathe out.": "/audio/52bffd767b6dd1bc.wav"
 }

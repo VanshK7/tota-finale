@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 import { writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
+import { INTRO, GAME_TEXT } from "../lib/gameVoice.ts";
 
 const BASE = process.env.PREGEN_BASE || "https://tota-finale.vercel.app";
 const OUT = new URL("../public/audio/", import.meta.url);
@@ -30,6 +31,11 @@ const FIXED = {
   en: ["Yes, go on, I am listening.", "Voice and chat are resting. The games still work.", "The network is slow. Could you say that once more?"],
 };
 for (const l of LANGS) for (const t of FIXED[l]) lines.add(l + "|" + t);
+// The exercises: the intro line, then the prompt the screen shows.
+for (const l of LANGS) {
+  lines.add(l + "|" + INTRO[l]);
+  for (const id of Object.keys(GAME_TEXT)) lines.add(l + "|" + GAME_TEXT[id][l]);
+}
 
 const all = [...lines];
 console.log("lines to synthesise:", all.length);

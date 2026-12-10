@@ -5,6 +5,7 @@ import { react } from "../components/BirdArt"
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
+import { INTRO, gamePrompt } from "./gameVoice";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -113,6 +114,20 @@ export function flowRefresh() {
   const st = getStore(); const s = st.ui.flow.step;
   if (s !== "ask" && s !== "offer") return;
   stopSpeaking(); setPhase("idle"); setSay(flowLineText());
+}
+
+/* Toto opens the exercise out loud, then reads the prompt the screen is showing.
+   One piece: the intro finishes before the prompt starts, and leaving the screen
+   or tapping the mic cuts both off. */
+async function speakGame(id: string) {
+  const st = getStore();
+  const lang = st.S.lang;
+  const vlang = langOf() === "en" ? "en" : "hi";
+  const prompt = gamePrompt(id, lang);
+  if (!prompt) return;
+  await speak(INTRO[lang], vlang, setPhase);
+  if (getStore().ui.sub !== id) return;
+  await speak(prompt, vlang, setPhase);
 }
 
 export async function flowAnswer(text: string) {
@@ -252,9 +267,12 @@ export function checkDone() {
 export function go(t: string) {
   react("hop");
   const st = getStore();
-  if (["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t)) { st.ui.sub = t; st.ui.tab = "play"; }
+  stopSpeaking(); setPhase("idle");
+  const isExercise = ["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t);
+  if (isExercise) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }
   buzz(6); emit();
+  if (isExercise) void speakGame(t);
   if (typeof document !== "undefined") { const app = document.getElementById("app"); if (app) app.scrollTop = 0; }
 }
 

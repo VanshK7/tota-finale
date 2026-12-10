@@ -26,6 +26,8 @@ export function record(opts: {
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
 } = {}): Promise<Rec> {
+  // The person's voice always wins: starting a recording stops Toto mid-sentence.
+  stopSpeaking();
   const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
   return new Promise(async (resolve, reject) => {
     let stream: MediaStream;

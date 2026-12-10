@@ -1,5 +1,6 @@
 "use client";
 import { useToto, persist, buzz } from "@/lib/store";
+import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
@@ -53,7 +54,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("चीज़ों के नाम", "Name Things", "Cheezon ke naam")}</div>
-      <div className="sub">{L("बीस सेकंड में जितने नाम याद आएँ, बोलिए।", "Say as many as come to mind in 20 seconds.", "Bees second mein jitne naam yaad aayein, boliye.")}</div>
+      <div className="sub">{L(GAME_TEXT.fluency.hi, GAME_TEXT.fluency.en, GAME_TEXT.fluency.hing)}</div>
       <div className="card center">
         <div className="big" style={{ fontSize: 34, margin: "8px 0" }}>{S.lang === "hi" ? c.hi : S.lang === "hinglish" ? c.hing : c.en}</div>
         <div className="orbwrap" style={{ height: 150 }}>

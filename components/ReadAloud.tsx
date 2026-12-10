@@ -1,6 +1,7 @@
 "use client";
 import BirdArt from "./BirdArt";
 import { useToto, persist, buzz } from "@/lib/store";
+import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
@@ -79,7 +80,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("पढ़कर सुनाइए", "Read Aloud", "Padhkar sunaiye")}</div>
-      <div className="sub">{L("यह वाक्य ज़ोर से, धीरे-धीरे पढ़िए।", "Read this sentence out loud, nice and slow.", "Yeh vakya zor se, dheere-dheere padhiye.")}</div>
+      <div className="sub">{L(GAME_TEXT.read.hi, GAME_TEXT.read.en, GAME_TEXT.read.hing)}</div>
       <div className="card center">
         <div className="mascot-sm"><BirdArt width={96} /></div>
         <div className="sent" id="sent">
