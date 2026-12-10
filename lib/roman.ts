@@ -36,7 +36,17 @@ const KNOWN: Record<string, string> = {
   "बाद": "baad", "के": "ke", "बेटी": "beti", "आई": "aayi", "थी": "thi", "और": "aur",
   "खाया": "khaya", "चावल": "chaawal", "दही": "dahi", "रोज़": "roz", "थोड़ा": "thoda",
   "नींद": "neend", "अच्छी": "achhi", "आती": "aati", "है": "hai", "क्या": "kya",
-  "फिर": "phir", "हुआ": "hua", "वाप": "vaap", "आपके": "aapke", "आपकी": "aapki", "आपका": "aapka",
+  "फिर": "phir", "हुआ": "hua",
+  /* Everyday words that a plain table makes ugly: करना as "karana", चाहिए as
+     "chaahie", में as "men". Curated so a sentence the person actually says reads
+     the way a Hinglish speaker would write it. */
+  "करना": "karna", "करनी": "karni", "चाहिए": "chahiye", "इससे": "isse", "में": "mein",
+  "बनाए": "banaye", "भी": "bhi", "पढ़ा": "padha", "स्कूल": "school", "थोड़ी": "thodi",
+  "जीता": "jeeta", "हूँ": "hoon", "रहा": "raha", "रही": "rahi", "जा": "ja", "ने": "ne",
+  "का": "ka", "की": "ki", "को": "ko", "से": "se", "पर": "par", "मैं": "main", "हम": "hum",
+  "आप": "aap", "बहुत": "bahut", "अच्छा": "achha", "ठीक": "theek", "घर": "ghar",
+  "पानी": "paani", "चाय": "chai", "खाना": "khana", "दवाई": "dawai", "साथ": "saath",
+  "आज": "aaj", "कल": "kal", "रात": "raat", "दिन": "din", "समय": "samay", "लोग": "log", "वाप": "vaap", "आपके": "aapke", "आपकी": "aapki", "आपका": "aapka",
   "श्रम": "shram", "शरम": "sharam", "दाल": "daal", "गडाल": "gadaal",
   "प्राइज़": "prize", "प्राइस": "price", "अखबार": "akhbaar", "आखबार": "aakhbaar",
   "ऑफिस": "office", "आफिस": "aafis", "नाश्ते": "naashte", "नाश्टे": "naashte",
@@ -56,11 +66,19 @@ function one(word: string): string {
     if (MARKS[c]) {
       /* A nasal mark in front of a nasal consonant is carried by that consonant:
          "main" + "ne", not "mainn" + "e". */
-      if ((c === "\u0902" || c === "\u0901") && "नमणञङ".includes(next)) continue;
+      if ((c === "\u0902" || c === "\u0901") && next && "नमणञङ".includes(next)) continue;
       out += MARKS[c];
       continue;
     }
     if (c === "\u093C") continue; // nukta, already folded into the consonant above
+    if (next === "\u093C" && "कखगजडढफय".includes(c)) {
+      /* ड + ़ is the same letter as the precomposed ड़: थोड़ी is thori. */
+      const withNukta = { "क": "q", "ख": "kh", "ग": "g", "ज": "z", "ड": "r", "ढ": "rh", "फ": "f", "य": "y" }[c];
+      out += withNukta;
+      i++; // skip the nukta itself
+      if (!MATRA[word[i + 1] || ""] && (word[i + 1] || "") !== "\u094D" && (word[i + 1] || "") !== "") out += "a";
+      continue;
+    }
     if (CONS[c]) {
       out += CONS[c];
       /* An inherent "a" unless a matra or virama follows, or the word ends here. */
@@ -70,9 +88,13 @@ function one(word: string): string {
     if (VOW[c]) { out += VOW[c]; continue; }
     out += c;
   }
-  return out;
+  /* Hinglish does not mark vowel length at the end of a word: खाना is khana, not
+     khaanaa, and पोती is poti, not potee. Words in the curated table skip this. */
+  return out.replace(/aa$/, "a").replace(/ee$/, "i").replace(/oo$/, "u");
 }
 
 export function toRoman(text: string): string {
-  return text.split(/(\s+)/).map((t) => (t.trim() ? one(t) : t)).join("");
+  /* The danda is a full stop. Left in place it renders as a bar that reads like a
+     stray letter at the end of a word, so it becomes a period. */
+  return text.split(/(\s+)/).map((t) => (t.trim() ? one(t) : t)).join("").replace(/\u0964/g, ".");
 }
