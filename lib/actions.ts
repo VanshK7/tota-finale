@@ -72,11 +72,14 @@ export function flowLineText(): string {
   return memoryFollow(lang, memBeat ? memBeat.mem : 0, b.i);
 }
 
-async function sayFlow() {
+async function sayFlow(speakIt = true) {
   const text = flowLineText();
   warmLine(text, langOf() === "en" ? "en" : "hi");
   if (!text) return;
   setSay(text);
+  /* The scripted line is the filler while the model answers. It goes on screen at
+     once and is only spoken if the model has nothing better to say. */
+  if (!speakIt) return;
   await speak(text, langOf() === "en" ? "en" : "hi", setPhase);
 }
 
@@ -130,7 +133,7 @@ async function speakGame(id: string) {
   await speak(prompt, vlang, setPhase);
 }
 
-export async function flowAnswer(text: string) {
+export async function flowAnswer(text: string, speakIt = true) {
   const st = getStore(); const S = st.S; const f = st.ui.flow;
   const t = (text || "").trim();
   stopSpeaking();
@@ -148,11 +151,11 @@ export async function flowAnswer(text: string) {
     if (plan[next].kind === "follow") plan[next] = { ...plan[next], i: pickFollow(t) };
     st.ui.flow = { ...f, plan, idx: next };
     emit();
-    await sayFlow();
+    await sayFlow(speakIt);
   } else {
     st.ui.flow = { ...f, step: "offer" };
     emit();
-    await sayFlow();
+    await sayFlow(speakIt);
   }
 }
 
@@ -171,8 +174,8 @@ Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"
 "memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
 }
 
-export async function turn(userText: string, opts: { start?: boolean; replace?: boolean } = {}) {
-  const { start = false, replace = false } = opts;
+export async function turn(userText: string, opts: { start?: boolean; replace?: boolean; silent?: boolean } = {}): Promise<string | null> {
+  const { start = false, replace = false, silent = false } = opts;
   const st = getStore(); const S = st.S;
   setPhase("thinking");
   /* `replace` is the person's correction of a misheard sentence: the wrong reading
@@ -204,13 +207,14 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
         (prt === "morning" ? "सुप्रभात" : "नमस्ते") + " " + S.name + "! आपको देखकर अच्छा लगा।",
         "Good " + prt + ", " + S.name + "! It's good to see you.",
         "Good " + prt + ", " + S.name + "! Aapko dekh ke acha laga."));
-      setPhase("idle"); return;
+      setPhase("idle"); return null;
     }
+    if (silent) { setPhase("idle"); return null; }
     setSay(e instanceof CapError ? e.message
       : e instanceof NoKeyError
       ? L("आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "Voice and chat are resting. The games still work.", "Voice aur chat abhi band hai. Games chalte rahenge.")
       : L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?", "Network thoda slow hai. Ek baar phir se boliye?"));
-    setPhase("idle"); return;
+    setPhase("idle"); return null;
   }
   let reply = (j.reply || "").trim();
   let speakT = (j.speak || "").trim();
@@ -240,13 +244,17 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
     const short = f.length > 42 ? f.slice(0, 42).replace(/\s+\S*$/, "") + "…" : f;
     toast("Toto will remember: " + short);
   });
-  save(); setSay(reply); checkDone();
+  save(); checkDone();
   if (j.topic) S.lastTopic = String(j.topic).toLowerCase().slice(0, 30);
+  if (silent) { setPhase("idle"); return reply; }
+  setSay(reply);
   if (j.mood === "happy") { setPhase("happy"); await sleep(900); }
   await speak(speakT || reply, j.lang === "en" ? "en" : "hi", setPhase);
+  return reply;
 }
 
 let confirmSeq = 0;
+let turnSeq = 0;
 let comparing = false;
 /* When the current turn started, so a correction can undo what the misheard
    sentence put into the memory book. */
@@ -318,7 +326,18 @@ export async function talk() {
     // as far as the person is concerned. If it comes back disagreeing, the card
     // appears under the bubbles; if it fails or is slow, nothing shows.
     if (heard) void confirmLater(rec, heard);
-    await flowAnswer(heard);
+    /* The scripted line is the floor, not the answer. It goes on screen straight
+       away, the model is asked in the same breath, and when its reply arrives and
+       passes the grounding filter it replaces the line and is spoken. If the model
+       is slow, fails, or says something ungrounded, the scripted line is spoken and
+       nothing on screen changes. */
+    const mine = ++turnSeq;
+    const filler = flowAnswer(heard, false);
+    const said = heard ? await withTimeout(turn(heard, { silent: true }), 3000) : null;
+    await filler;
+    if (mine !== turnSeq) return;
+    if (said) { setSay(said); await speak(said, langOf() === "en" ? "en" : "hi", setPhase); }
+    else { const line = flowLineText(); if (line) await speak(line, langOf() === "en" ? "en" : "hi", setPhase); }
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);
