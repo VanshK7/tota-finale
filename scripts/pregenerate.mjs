@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 import { writeFile, mkdir } from "node:fs/promises";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText } from "../lib/talkflow.ts";
+import { existsSync } from "node:fs";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
 
 const BASE = process.env.PREGEN_BASE || "https://tota-finale.vercel.app";
 const OUT = new URL("../public/audio/", import.meta.url);
@@ -15,10 +16,13 @@ const speakLang = (l) => (l === "en" ? "en-IN" : "hi-IN");
 
 const lines = new Set();
 for (const l of LANGS) {
-  for (const t of OPENERS[l]) lines.add(l + "|" + t);
+  for (const part of Object.keys(OPENERS[l])) for (const t of OPENERS[l][part]) lines.add(l + "|" + t);
   for (const t of FOLLOWS[l]) lines.add(l + "|" + t);
   lines.add(l + "|" + OFFER[l]);
-  for (let m = 0; m < PLANTED[l].length; m++) for (let v = 0; v < 2; v++) lines.add(l + "|" + callbackText(l, m, v));
+  for (let m = 0; m < PLANTED[l].length; m++) {
+    for (let v = 0; v < 2; v++) lines.add(l + "|" + callbackText(l, m, v));
+    for (let k = 0; k < 3; k++) lines.add(l + "|" + memoryFollow(l, m, k));
+  }
 }
 const FIXED = {
   hi: ["हूँ, बताइए, मैं सुन रही हूँ।", "आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?"],
@@ -37,6 +41,10 @@ async function one(key) {
   const text = key.slice(key.indexOf("|") + 1);
   const hash = createHash("sha1").update(key).digest("hex").slice(0, 16);
   const file = hash + ".wav";
+  const mkey = speakLang(lang) + "|" + text;
+  // Already have it: either recorded in the manifest, or the clip landed during an
+  // interrupted run (the filename is a pure hash of the line, so its presence is proof).
+  if (existsSync(new URL(file, OUT))) { if (manifest[mkey] !== "/audio/" + file) { manifest[mkey] = "/audio/" + file; done++; } return; }
   for (let attempt = 0; attempt < 7; attempt++) {
     try {
       const r = await fetch(BASE + "/api/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang: speakLang(lang) }) });
