@@ -73,7 +73,7 @@ export default function Today() {
           {/* The person's line sits above Toto's newest line, so the two bubbles
               always read in the order they were spoken. */}
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said")}</small>{ui.me}</div>}</div>
-          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <>{ui.say ? <span className="ack">{ui.say}</span> : null}<span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span></> : (ui.say || "…")}</div>
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">

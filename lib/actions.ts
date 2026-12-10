@@ -243,6 +243,9 @@ export async function talk() {
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
     st.ui.stopCtl = null; setPhase("thinking");
+    /* Say something the instant the mic closes, so the wait for the transcript
+       never reads as dead air. The reply replaces this line when it arrives. */
+    setSay(L("सुन लिया, एक पल…", "Heard you, one moment…", "Sun liya, ek pal…"));
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
