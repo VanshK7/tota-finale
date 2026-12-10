@@ -96,9 +96,12 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     // Pointer follow is a laptop affordance only: touch input and a speaking Toto are
     // both excluded, so the eyes never wander while Toto is talking.
     const finePointer = !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    // The speaking class lives on the phone stage, not always on this element, so ask the
+    // whole document before letting the eyes wander mid-sentence.
+    const isSpeaking = () => !!document.querySelector(".speaking");
     const move = (x: number, y: number) => {
       if (!finePointer) return;
-      if (/speaking/.test(el.className)) return;
+      if (isSpeaking()) return;
       const r = el.getBoundingClientRect();
       const dx = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (r.width * 1.1)));
       const dy = Math.max(-1, Math.min(1, (y - (r.top + r.height * 0.2)) / (r.height * 1.3)));
@@ -116,7 +119,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     let glance: ReturnType<typeof setInterval> | null = null;
     if (!reduced) glance = setInterval(() => {
       if (document.hidden || !finePointer || Date.now() - lastPointer.current < 4000) return;
-      if (/speaking/.test(el.className)) return;
+      if (isSpeaking()) return;
       el.style.setProperty("--px", (Math.random() * 1.2 - 0.6).toFixed(3));
       el.style.setProperty("--py", (Math.random() * 0.8 - 0.4).toFixed(3));
     }, 3200);
