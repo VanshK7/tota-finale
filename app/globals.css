@@ -1085,3 +1085,21 @@ button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px sol
   .topbar .hello{display:flex;align-items:baseline;gap:10px}
   .topbar .hello b{font-size:26px}
 }
+
+/* ---------- talk column: the mic cluster owns the height under the bubble ----
+   At 375 x 844 the bubble, the mic and the status line were bunched into the
+   top third (content ended at 614 px with 230 px of nothing below), and the
+   three gaps between them were three different numbers set in three different
+   media queries. Phone only: the wide layout already fills its column. */
+@media(max-width:959px){
+  #app:has(>.tgrid){display:flex;flex-direction:column}
+  #app:has(>.tgrid)>.tgrid{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+  .micwrap{--talk-gap:clamp(14px,2.2vh,24px);flex:1 1 auto;justify-content:center;gap:var(--talk-gap);margin:0;padding:10px 0 6px}
+  .micwrap .miclabel{margin:0}
+}
+/* The keyboard is the fallback for a loud room or a dead mic, not a permanent
+   caption under the button: one quiet icon, always one tap away, and it opens
+   the text field instead of announcing itself. */
+.kbquiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:6px 10px;border:0;background:transparent;color:var(--ink2);opacity:.72;border-radius:12px;transition:opacity .15s,background .15s}
+.kbquiet:hover,.kbquiet:focus-visible{opacity:.9;background:var(--greensoft)}
+.kbquiet .lbl{font-size:14.5px;font-weight:600}
