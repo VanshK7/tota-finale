@@ -14,6 +14,8 @@
    Not wired into the mic path yet: this module is staged so the integration is a
    small change once it is tested in the app. */
 
+import { getMic } from "./audio";
+
 export const WSS_HOST = "vanshkharidia7--tota-finale-web-in.ap-south.modal.run";
 
 /* One frame every 100 ms: small enough that the server's VAD reacts promptly,
@@ -78,7 +80,11 @@ export async function startSTT(
     if (!ticket) await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  /* One mic for the whole app. lib/audio caches the stream getMic() returns and
+     the recorder uses the same one, so a turn never holds two getUserMedia
+     handles on the same device. Never stop its tracks here: the recorder is
+     still using them. */
+  const stream = await getMic();
   const ac = new AudioContext({ sampleRate: SAMPLE_RATE });
   const src = ac.createMediaStreamSource(stream);
   const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
@@ -96,7 +102,6 @@ export async function startSTT(
     closed = true;
     try { tap.disconnect(); } catch { /* ignore */ }
     try { src.disconnect(); } catch { /* ignore */ }
-    stream.getTracks().forEach((t) => t.stop());
     try { ac.close(); } catch { /* ignore */ }
     URL.revokeObjectURL(url);
     try { ws?.close(); } catch { /* ignore */ }
