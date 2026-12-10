@@ -6,6 +6,7 @@ import { KIND_ICON } from "./icons";
 import { post, listen, listen2, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, speakStream, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
+import { startSTT } from "./stt";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -317,6 +318,16 @@ export async function talk() {
   st.ui.confirm = null; buzz();
   try {
     setPhase("listening");
+    /* P0 item 2, behind a runtime switch so the old upload path stays one line
+       away on the day, with no deploy needed: set toto.stt to "1" to stream, any
+       other value to record and upload as before. */
+    const useStt = (() => { try { return localStorage.getItem("toto.stt") === "1"; } catch { return false; } })();
+    let stt: Awaited<ReturnType<typeof startSTT>> | null = null;
+    if (useStt) {
+      try {
+        stt = await startSTT(langOf() === "en" ? "en-IN" : "hi-IN", (partial) => { st.ui.me = partial; emit(); });
+      } catch { stt = null; }
+    }
     const rec = await record({
       onStop: (c) => { st.ui.stopCtl = c; },
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
@@ -330,8 +341,11 @@ export async function talk() {
     // or unavailable, Toto still moves to the next line of the session.
     let heard = "";
     try {
-      const res = await listen(rec);
-      heard = (res && res.text) || "";
+      /* The mic has closed, so the turn ends here: send the end event instead of
+         waiting out the server's silence window, and take the final transcript.
+         Anything short of a clean transcript falls back to the upload path. */
+      if (stt) { stt.stop(); heard = await stt.done; }
+      if (!heard) { const res = await listen(rec); heard = (res && res.text) || ""; }
       const words = normT(heard).split(" ").filter(Boolean).length;
       const m = measures(rec, words); saveSession(m, { src: "talk" });
       st.ui.lastMeasure = m;
