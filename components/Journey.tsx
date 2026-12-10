@@ -1,5 +1,5 @@
 "use client";
-import { useToto } from "@/lib/store";
+import { useToto, streak } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
@@ -41,10 +41,11 @@ export default function Journey() {
   let curSet = false;
   return (
     <>
-      <div className="jhead" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div className="jhead">
         <div className="sec" style={{ margin: 0 }}>{L("आज का सफ़र", "Today's journey")}</div>
         <BirdArt pose="flying" width={56} />
       </div>
+      <div className="jwrap">
       <div className="jpath">
         {nodes.some((n) => n.rx && !n.done) && (
           <div className="jrxnote"><Ic n="clip" s={13} /> {L("निशान वाले गेम्स डॉक्टर के प्लान से हैं", "Marked games come from your doctor's plan", "Marked games doctor ke plan se hain")}</div>
@@ -65,6 +66,26 @@ export default function Journey() {
             </div>
           );
         })}
+      </div>
+      {/* Wide screens only: the rail alone leaves half the frame empty, so the
+          space earns itself with what today actually holds. Hidden on phones. */}
+      <aside className="jstats" aria-label={L("आज का हिसाब", "Today so far", "Aaj ka hisaab")}>
+        <div className="jstat">
+          <b>{t.turns || 0}</b>
+          <span>{L("बातचीत", "Talks today", "Baat-cheet")}</span>
+        </div>
+        <div className="jstat">
+          <b>{nodes.filter((n) => n.done).length}<i>/{nodes.length}</i></b>
+          <span>{L("काम पूरे", "Steps done", "Kaam poore")}</span>
+        </div>
+        <div className="jstat">
+          <b>{streak()}</b>
+          <span>{S.lang === "hi" ? "दिन" : "Day streak"}</span>
+        </div>
+        {nodes.some((n) => n.rx && !n.done) && (
+          <p className="jstatnote"><Ic n="clip" s={14} /> {L("कुछ काम डॉक्टर के प्लान से हैं", "Some steps come from your doctor's plan", "Kuch kaam doctor ke plan se hain")}</p>
+        )}
+      </aside>
       </div>
     </>
   );
