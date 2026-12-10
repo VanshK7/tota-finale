@@ -7,6 +7,7 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import { react } from "./BirdArt";
 import Landing from "./Landing";
 import Today from "./Today";
+import TopBar from "./TopBar";
 import Journey from "./Journey";
 import Memories from "./Memories";
 import Family from "./Family";
@@ -96,6 +97,7 @@ export default function App() {
 
   return (
     <div id="phone" data-theme={theme} className={(listeningCls ? "listening " : "") + (ui.ruffleAt ? "ruffle" : "")} key={ui.ruffleAt ? "r" + ui.ruffleAt : "nr"}>
+      {S.onboarded && <TopBar />}
       <main id="app">
         {!S.onboarded ? <Landing />
           : v === "today" ? <Today />

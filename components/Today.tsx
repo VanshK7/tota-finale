@@ -33,7 +33,6 @@ export default function Today() {
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, [ui.say, ui.me, ui.flow.step, ui.phase, typing, ui.confirm]);
   const h = new Date().getHours();
-  const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
   const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;
@@ -57,16 +56,6 @@ export default function Today() {
 
   return (
     <>
-      <div className="top">
-        <div className="hello">{g}<b>{S.name}</b></div>
-        <div className="topright">
-          <button className="langdot" onClick={langCycle} aria-label="Change language">{S.lang === "hi" ? "अ" : S.lang === "hinglish" ? "Aa" : "EN"}</button>
-          <button className="streak" id="streak" data-act="streaksheet" onClick={openStreakSheet} aria-label="See your streak">
-            <span className="fl"><Ic n="flame" s={19} /></span>{streak()}
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink2)" }}>{S.lang === "hi" ? "दिन" : "days"}</span>
-          </button>
-        </div>
-      </div>
       <div className="tgrid">
         <div className="tleft">
           <Stage />
