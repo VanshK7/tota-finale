@@ -355,9 +355,22 @@ export async function talk() {
         stt = await startSTT(langOf() === "en" ? "en-IN" : "hi-IN", (partial) => { st.ui.me = partial; emit(); });
       } catch { stt = null; }
     }
+    let listeningSaid = false;
     const rec = await record({
       onStop: (c) => { st.ui.stopCtl = c; },
-      onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
+      onLevel: (r, _thr, _voiced, el) => {
+        const m = document.getElementById("mic");
+        if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2));
+        document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3));
+        /* A room with a television in it can keep the mic busy without ever
+           giving a turn, and the screen then sits on the previous line for half a
+           minute, which reads as frozen. After eight seconds of listening with
+           nothing yet, say so once. It is a state, not a claim. */
+        if (el > 8000 && !listeningSaid) {
+          listeningSaid = true;
+          setSay(L("सुन रही हूँ…", "I am listening…", "Sun rahi hoon…"));
+        }
+      },
     });
     st.ui.stopCtl = null; setPhase("thinking");
     /* Say something the instant the mic closes, so the wait for the transcript
