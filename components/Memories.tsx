@@ -19,6 +19,18 @@ const GROUP_LABEL: Record<string, [string, string, string]> = {
 const GROUPS: string[] = ["family", "food", "music", "place", "health", "routine", "other"];
 const glabel = (k: string) => { const l = GROUP_LABEL[k] || GROUP_LABEL.other; return L(l[0], l[1], l[2]); };
 
+/* Localize only the planted examples. Live memories always use their transcript. */
+const SAMPLE_TEXT: Record<string, [string, string]> = {
+  "Daughter visited last Sunday and stayed for lunch": ["बेटी पिछले रविवार आई थी और साथ में दोपहर का खाना खाया।", "Beti pichhle Sunday aayi thi aur saath mein lunch kiya."],
+  "Grandson's exam is this month": ["पोते की परीक्षा इस महीने है।", "Pote ka exam iss mahine hai."],
+  "Neighbour sent sweets for the festival": ["पड़ोस से त्योहार की मिठाई आई थी।", "Pados se festival ki mithai aayi thi."],
+  "Grandson Aarav lives in Bengaluru and studies engineering": ["पोता आरव बेंगलुरु में रहता है और इंजीनियरिंग पढ़ता है।", "Pota Aarav Bengaluru mein rehta hai aur engineering padhta hai."],
+  "Daughter Meena calls every Sunday evening": ["बेटी मीना हर रविवार शाम को फ़ोन करती है।", "Beti Meena har Sunday shaam ko call karti hai."],
+  "Was born in Indore and loves poha and jalebi for breakfast": ["इंदौर में जन्म हुआ। नाश्ते में पोहा और जलेबी पसंद हैं।", "Indore mein janm hua. Breakfast mein poha aur jalebi pasand hain."],
+  "Loves old Kishore Kumar songs": ["किशोर कुमार के पुराने गाने बहुत पसंद हैं।", "Kishore Kumar ke purane gaane bahut pasand hain."],
+  "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises": ["डॉ. मेहता: नाश्ते के बाद 20 मिनट टहलें। बोलने की कसरत में ऊँची आवाज़ में धीरे बोलें।", "Dr. Mehta: Breakfast ke baad 20 minute walk karein. Exercise mein zor se aur dheere bolein."],
+};
+
 export default function Memories() {
   const { S } = useToto();
   useEffect(() => {
@@ -52,7 +64,7 @@ export default function Memories() {
             {[...byKind[k]].reverse().map((m, i) => (
               <div key={i} className={"mem" + (m.fresh ? " new" : "")}>
                 <div>
-                  <b>{m.fact}</b>
+                  <b>{m.sample && SAMPLE_TEXT[m.fact] ? L(SAMPLE_TEXT[m.fact][0], m.fact, SAMPLE_TEXT[m.fact][1]) : m.fact}</b>
                   <span className={"chip " + (src[m.src]?.[1] || "talk")}>
                     {src[m.src]?.[0] || "Heard in chat"}{m.src !== "talk" && m.who ? " · " + m.who : ""}
                   </span>
