@@ -70,7 +70,7 @@ function loadS(): S {
   return s;
 }
 
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.S)); return true; } catch { return false; } };
 
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
@@ -91,7 +91,7 @@ const store: Store = {
 export const getStore = () => store;
 let version = 0;
 export const emit = () => { version++; listeners.forEach((l) => l()); };
-export const persist = () => { save(); emit(); };
+export const persist = () => { const saved = save(); emit(); return saved; };
 export const toast = (msg: string) => {
   const id = Date.now() + Math.random();
   store.toasts = [...store.toasts, { id, msg }]; emit();

@@ -7,6 +7,7 @@ import { record, measures, saveSession, speak, speakStream, unlockAudio, getMic,
 import { INTRO, gamePrompt } from "./gameVoice";
 import { startSTT } from "./stt";
 import { remember, type MemoryChange } from "./memops";
+import { withoutMemoryPromise } from "./memoryPromise";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -186,6 +187,7 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   /* `replace` is the person's correction of a misheard sentence: the wrong reading
      is swapped out of the transcript instead of a second user turn being added, so
      Toto is not left holding two versions of the same thing. */
+  let memory: MemoryTurn | undefined;
   let base = S.chat.slice(-12);
   if (replace && base.length && base[base.length - 1].role === "user") base = base.slice(0, -1);
   const hist = base.map((m) => ({ role: m.role, content: m.text }));
@@ -201,7 +203,7 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
       if (!swapped) S.chat.push({ role: "user", text: userText });
     } else { S.chat.push({ role: "user", text: userText }); S.today.turns++; }
     st.ui.me = userText;
-    enqueueMemory(userText);
+    memory = enqueueMemory(userText);
   }
   let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
@@ -228,6 +230,19 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
     else reply = "";
   }
   if (S.lang === "en" && hasDeva(reply)) reply = "";
+  // Do not delay the reply while an extraction is pending. If the write lands
+  // later, its existing save toast confirms it, without promising ahead of time.
+  if (!memory?.committed || memory.canceled) {
+    const safeReply = withoutMemoryPromise(reply), safeVoice = withoutMemoryPromise(speakT);
+    if (safeReply !== reply || safeVoice !== speakT) {
+      // Reuse the filtered display if the independent voice and display diverge.
+      // Otherwise the two channels could make different claims.
+      if (safeReply !== reply && safeVoice === speakT) speakT = "";
+      else speakT = safeVoice;
+      reply = safeReply;
+      console.log("[toto] uncommitted memory promise filtered");
+    }
+  }
   if (!reply) reply = L("हूँ, बताइए, मैं सुन रही हूँ।", "Yes, go on, I am listening.", "Hmm, boliye, main sun rahi hoon.");
   /* Backstop: the model states plausible things it was never told, and asks questions
      the memory cannot answer. Anything it asserts with an ungrounded verb is replaced,
@@ -268,9 +283,10 @@ let comparing = false;
 /* Serialize memory writes so a correction sees the preceding fact even if
    the speaker starts the next turn before the extraction comes back. */
 let memoryQueue = Promise.resolve();
-let latestMemory: { canceled: boolean; change?: MemoryChange } | undefined;
+type MemoryTurn = { canceled: boolean; committed: boolean; change?: MemoryChange };
+let latestMemory: MemoryTurn | undefined;
 function enqueueMemory(said: string) {
-  const state: NonNullable<typeof latestMemory> = { canceled: false };
+  const state: MemoryTurn = { canceled: false, committed: false };
   latestMemory = state;
   memoryQueue = memoryQueue.then(async () => {
     if (state.canceled) return;
@@ -282,12 +298,13 @@ function enqueueMemory(said: string) {
     if (!change.before && st.S.mem.some((m) => m.fact === change.after.fact)) return;
     st.S.mem = i < 0 ? [...st.S.mem, change.after] : st.S.mem.map((m, j) => j === i ? change.after : m);
     state.change = change;
-    persist();
+    state.committed = persist();
     console.log("[mem2] " + (change.before ? "applied replace" : "applied add"));
     toast(change.before
       ? L("तोतो ने याद ठीक की", "Toto updated a memory", "Toto ne yaad update ki")
       : L("तोतो इसे याद रखेगा", "Toto saved a memory", "Toto ne yaad save ki"));
   }).catch(() => { /* A failed extraction must not interrupt the chat. */ });
+  return state;
 }
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
