@@ -373,6 +373,7 @@ export async function talk() {
       },
     });
     st.ui.stopCtl = null; setPhase("thinking");
+    console.log("[turn] rec why=" + rec.why + " dur=" + rec.durMs + " spoke=" + rec.spoke);
     /* Say something the instant the mic closes, so the wait for the transcript
        never reads as dead air. The reply replaces this line when it arrives. */
     setSay(L("सुन लिया, एक पल…", "Heard you, one moment…", "Sun liya, ek pal…"));
@@ -386,7 +387,13 @@ export async function talk() {
       /* The mic has closed, so the turn ends here: send the end event instead of
          waiting out the server's silence window, and take the final transcript.
          Anything short of a clean transcript falls back to the upload path. */
-      if (stt) { stt.stop(); heard = await stt.done; }
+      console.log("[turn] stt " + (stt ? "open" : "none") + " at " + Math.round(performance.now()));
+      if (stt) {
+        const tStt = performance.now();
+        stt.stop(); heard = await stt.done;
+        console.log("[turn] stt done in " + Math.round(performance.now() - tStt) + "ms text=" + heard.length);
+      }
+      console.log("[turn] ladder at " + Math.round(performance.now()));
       /* Transcription ladder, in order. listen2 is the healthy path: it returns
          its own reading and is the only endpoint that reports a second engine.
          listen is the old single-engine handler, which is failing on the live
