@@ -1,33 +1,40 @@
 # Known defects
 
-## Batch `/api/listen` throws away a good transcript when the second engine fails
+## Batch `/api/listen` fails and reports Sarvam's error instead of Gemini's
 
 Observed on 2026-12-11, on the live deployment, measured from the public URL.
 
-The batch listen handler calls Sarvam and Gemini for the same clip. When the
-Sarvam call raises, the response comes back with `sarvam_error` set, **both**
-engine slots empty, `no_speech: true` and `agree: false`, even though Gemini
-had a usable transcript. The client therefore treats a real sentence as silence
-and plays the could-not-hear line.
+`POST /api/listen` returns `text: ""`, both engine slots empty, `no_speech: true`,
+`agree: false` and `sarvam_error` set, for audio that other endpoints transcribe
+correctly. The client therefore treats a real sentence as silence and plays the
+could-not-hear line.
 
-Evidence:
-- Failing calls return in ~1.0 to 1.2 s; good calls take ~2.5 s and come back
-  with `single_engine: "gemini"` filled. A discarded Gemini result is exactly
-  what that shape looks like.
+Measured facts:
+- Failing calls return in ~1.0 to 1.2 s; the calls that do succeed take ~2.5 s
+  and come back with `single_engine: "gemini"` filled.
 - `dur` is decoded correctly in the failures (3.00, 6.70), so the audio and the
   container are fine.
-- The failure rate climbs with use: 3 of 6, then 8 of 10, then 18 of 18, then
-  3 of 3 after a 70 s pause. It does not recover with idle time.
-- `/api/chat` on the same backend answers normally in the same minute, so the
-  backend and the gate key are up; only the listen handler fails.
-- The realtime path (`/api/wstoken` + `/ws/stt`) is healthy in the same minute,
-  with a clean Hindi final.
+- The failure rate climbs with use and does not recover with idle time: 3 of 6,
+  then 8 of 10, then 18 of 18, then 3 of 3 after a 70 s pause.
+- It is not a Gemini quota problem. Seconds after a failed `/api/listen`,
+  `POST /api/listen2` with the same clip returned the exact sentence with
+  `engine: "whisper"`, `agree: true`, `dist: 0.0`, word counts 7 and 7, in 306 ms.
+  Gemini transcribed it exactly and the second engine (Whisper, not Sarvam)
+  agreed.
+- `/api/chat` answers normally in the same minute, so the backend and the gate
+  key are up.
 
-Status: the Modal source for the listen handler is not in any repository we can
-read, so the early-return is a hypothesis, not a confirmed line of code. Until
-it is fixed, streaming STT is the default path and this batch route is a
-fallback only. Any client that depends on the batch path for a live demo should
-assume a dead turn whenever `sarvam_error` appears.
+Reading: the failure is specific to the `/api/listen` handler, and `gemini` being
+empty there means Gemini was never called on that path or its result was
+discarded before it reached the response. The response carries only Sarvam's
+error, so the Gemini-side code cannot be read from outside the handler; that
+needs the Modal logs.
+
+Consequence for the demo: the working two-engine path today is `/api/listen2`
+(Gemini plus Whisper, with `agree` and `dist` already reported), not the Sarvam
+path. Streaming STT is the default for a turn; `/api/listen` is a fallback only,
+and any client that depends on it should assume a dead turn whenever
+`sarvam_error` appears.
 
 ## Local dev runs cannot reach the backend without `TOTA_GATE_TOKEN`
 
