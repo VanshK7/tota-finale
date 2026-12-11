@@ -8,7 +8,7 @@ import { INTRO, gamePrompt } from "./gameVoice";
 import { startSTT } from "./stt";
 import { remember, type MemoryChange } from "./memops";
 import { withoutMemoryPromise } from "./memoryPromise";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply, replySentences } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -225,6 +225,12 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   }
   let reply = (j.reply || "").trim();
   let speakT = (j.speak || "").trim();
+  // Empty or degraded upstream output is an outage, not a rejected good reply.
+  if (!reply || (j as { degraded?: boolean }).degraded) {
+    lastVoice = null;
+    setPhase("idle");
+    return null;
+  }
   if (S.lang === "hinglish" && hasDeva(reply)) {
     if (speakT && !hasDeva(speakT)) { const t = reply; reply = speakT; speakT = t; }
     else reply = "";
@@ -243,20 +249,24 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
       console.log("[toto] uncommitted memory promise filtered");
     }
   }
-  if (!reply) reply = L("हूँ, बताइए, मैं सुन रही हूँ।", "Yes, go on, I am listening.", "Hmm, boliye, main sun rahi hoon.");
-  /* Backstop: the model states plausible things it was never told, and asks questions
-     the memory cannot answer. Anything it asserts with an ungrounded verb is replaced,
-     and a failing question falls back to the scripted, grounded follow up. */
-  {
-    const lang = S.lang === "hi" ? "hi" : S.lang === "hinglish" ? "hinglish" : "en";
-    const grounded = S.mem.slice(-24).map((m) => m.fact).join(" . ") + " . " + (userText || "");
-    const ui = st.ui as unknown as { asked?: string[] };
-    const asked = ui.asked || (ui.asked = []);
-    const fb = memoryFollow(lang, S.mem.length ? S.mem.length - 1 : 0, pickFollow(userText || ""));
-    const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
-    const f = filterReply(lang, reply, grounded, asked, fb, todayName);
-    if (f.text && f.text !== reply) { reply = f.text; if (speakT) speakT = f.text; }
+  const grounded = S.mem.slice(-24).map((m) => m.fact).join(" . ") + " . " + (userText || "");
+  const ui = st.ui as unknown as { asked?: string[] };
+  const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
+  const f = filterReply(reply, grounded, ui.asked || (ui.asked = []), todayName);
+  if (!f.text) {
+    lastVoice = null;
+    if (!silent) setSay("");
+    setPhase("idle");
+    return ""; // A valid but rejected answer must not enter the outage ladder.
   }
+  const voiceParts = replySentences(speakT);
+  const keptWhole = f.indices.length === f.count;
+  if (!keptWhole) {
+    // Never speak text dropped in the display. Without reliable alignment,
+    // speaking the selected display text is safer than reviving a dropped topic.
+    speakT = "";
+  } else if (!voiceParts.length) speakT = "";
+  reply = f.text;
   lastVoice = voiceOf((speakT || reply).trim() || reply);
   S.chat.push({ role: "assistant", text: reply });
   save(); checkDone();
@@ -397,7 +407,8 @@ export async function talk() {
     const said = heard ? await withTimeout(turn(heard, { silent: true }), 8000) : null;
     await advance;
     if (mine !== turnSeq) return;
-    if (said) {
+    if (said === "") { setSay(""); setPhase("idle"); }
+    else if (said) {
       const v = lastVoice || voiceOf(said);
       setSay(said);
       await speakStream(v.text, v.lang, setPhase);

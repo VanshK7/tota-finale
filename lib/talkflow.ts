@@ -163,12 +163,6 @@ function unsupported(sentence: string, grounded: string): boolean {
   return words.some((w) => !stems.includes(stem(w)));
 }
 
-const SAFE: Record<Lang, string[]> = {
-  en: ["That sounds nice.", "I'm glad you told me.", "Thank you for telling me."],
-  hinglish: ["Acha laga sunke.", "Batane ke liye shukriya.", "Bahut achha."],
-  hi: ["अच्छा लगा सुनकर।", "बताने के लिए धन्यवाद।", "बहुत अच्छा।"],
-};
-
 const norm = (q: string) => q.toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g, "").replace(/\s+/g, " ").trim();
 
 export type Filtered = { text: string; stripped: number; replacedQuestion: boolean; repeatedQuestion: boolean; wrongDay: number };
@@ -194,76 +188,46 @@ function wrongDay(sentence: string, grounded: string, today?: string): boolean {
   for (const w of (sentence.toLowerCase().match(/[a-z\u0900-\u097F]+/g) || [])) { const d = WEEKDAYS[w]; if (d && !found.includes(d)) found.push(d); }
   if (!found.length) return false;
   const saysToday = /(^|[^a-z])(aaj|today)([^a-z]|$)/i.test(sentence) || sentence.includes("आज");
+  /* Correcting the person's own day is not a slip: when the sentence calls a day
+     yesterday and that is really yesterday's weekday, the day is right. */
+  const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const saysYesterday = /(^|[^a-z])(kal|yesterday)([^a-z]|$)/i.test(sentence) || sentence.includes("कल");
+  const yesterday = DAYS[(DAYS.indexOf(today) + 6) % 7];
   return found.some((d) => {
+    if (saysYesterday && d === yesterday) return false;
     if (d === today) return false;
     if (saysToday) return true;
-    const english = Object.keys(DAY_WORDS).find((k) => DAY_WORDS[k] === d) || d;
-    return !g.includes(english);
+    // The person may have said the weekday in Hindi or Hinglish, so the
+    // grounding counts if any spelling of that day appears in it.
+    return !Object.keys(WEEKDAYS).some((k) => WEEKDAYS[k] === d && g.includes(k));
   });
 }
 
-/* grounded: everything the reply is allowed to treat as known.
-   asked: questions already asked this session (mutated here so the caller can store it).
-   scripted: the grounded follow up to fall back to for this beat. */
-/* The app's own rule is one or two short sentences, at most 28 words, and the model
-   broke it in 18 of 40 scripted turns on the live baseline. Asking again does not
-   fix that, so the gate enforces it: keep the question (it is what invites the person
-   to keep talking), keep one other sentence, and hold the whole reply to 28 words.
-   Dropping a trailing sentence is silent; trimming one sentence is only a last
-   resort, at a comma or a word boundary, never mid-word. */
-export function budget(sentences: string[], maxSentences = 2, maxWords = 28): string[] {
-  const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-  let keep = sentences.slice(0, maxSentences);
-  const q = sentences.find((s) => /\?\s*$/.test(s));
-  if (q && !keep.includes(q)) keep = [keep[0], q].filter(Boolean) as string[];
-  const total = () => keep.reduce((n, s) => n + words(s), 0);
-  while (keep.length > 1 && total() > maxWords) keep.pop();
-  if (keep.length && total() > maxWords) {
-    const s = keep[0];
-    const cut = s.slice(0, s.lastIndexOf(",", 0) > 0 ? undefined : undefined);
-    const parts = s.split(/(?<=,)\s+/);
-    let acc = "";
-    for (const p of parts) {
-      const next = (acc ? acc + " " : "") + p;
-      if (words(next) > maxWords) break;
-      acc = next;
-    }
-    if (acc && acc !== s) {
-      keep[0] = acc.replace(/[,;:]\s*$/, "") + (/\?\s*$/.test(s) ? "?" : ".");
-    }
-    void cut;
-  }
-  return keep;
-}
+export const replySentences = (text: string) => (text.match(/[^.!?।…]+[.!?।…]*/gu) || []).map((s) => s.trim()).filter(Boolean);
+const size = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
-export function filterReply(lang: Lang, reply: string, grounded: string, asked: string[], scripted: string, today?: string): Filtered {
-  const sentences = (reply || "").match(/[^.!?]+[.!?]*/g) || [];
-  const out: string[] = [];
-  let stripped = 0, replacedQuestion = false, repeatedQuestion = false, wrongDayHits = 0;
-  const safe = SAFE[lang] || SAFE.en;
-  for (const raw of sentences) {
-    const s = raw.trim();
-    if (!s) continue;
-    const isQuestion = /\?\s*$/.test(s);
-    if (wrongDay(s, grounded, today)) {
-      if (isQuestion) { wrongDayHits++; out.push(scripted); asked.push(norm(scripted)); continue; }
-      out.push(safe[wrongDayHits++ % safe.length]); continue;
+/* Selection only. The model's own sentences are kept in the order it wrote them:
+   nothing is added, reordered or imported from another source. The only edits are
+   the length budget (two short sentences, 28 words), a question it already asked
+   this session, and a factual claim the week or the memory cannot support. */
+export function filterReply(reply: string, grounded: string, asked: string[], today?: string) {
+  const sentences = replySentences(reply);
+  const kept: { i: number; s: string }[] = [];
+  let counted = 0, words = 0;
+  for (const [i, s] of sentences.entries()) {
+    if (wrongDay(s, grounded, today) || unsupported(s, grounded)) continue;
+    const question = /\?+\s*$/.test(s);
+    if (question && asked.includes(norm(s))) continue;
+    /* A one- or two-word opener ("Ishan!") rides with the sentence after it and
+       does not use up the budget. */
+    const opener = i === 0 && !question && size(s) <= 2;
+    if (!opener) {
+      if (counted >= 2) continue;
+      if (counted === 1 && words + size(s) > 28) continue;
+      counted++; words += size(s);
     }
-    if (isQuestion) {
-      const q = norm(s);
-      if (asked.some((a) => a === q || (a.length > 12 && q.startsWith(a.slice(0, 12))))) {
-        repeatedQuestion = true; out.push(scripted); asked.push(norm(scripted)); continue;
-      }
-      if (unsupported(s, grounded)) { replacedQuestion = true; out.push(scripted); asked.push(norm(scripted)); continue; }
-      asked.push(q); out.push(s); continue;
-    }
-    if (unsupported(s, grounded)) { stripped++; out.push(safe[stripped % safe.length]); continue; }
-    out.push(s);
+    kept.push({ i, s });
+    if (question) asked.push(norm(s));
   }
-  /* The per-sentence gate ends with the length budget: whatever survived the
-     grounding and weekday checks still has to be one or two short sentences. */
-  const budgeted = budget(out);
-  let text = (budgeted.length ? budgeted : out).join(" ").replace(/\s+/g, " ").trim();
-  if (!text) text = scripted;
-  return { text, stripped, replacedQuestion, repeatedQuestion, wrongDay: wrongDayHits };
+  return { text: kept.map((x) => x.s).join(" "), indices: kept.map((x) => x.i), count: sentences.length };
 }
