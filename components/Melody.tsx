@@ -118,7 +118,6 @@ export default function Melody({ confetti }: { confetti: () => void }) {
           </div>
         </div>
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, SPEAK OUT! से प्रेरित।", "Voice practice inspired by SPEAK OUT!", "Awaaz ka abhyas, SPEAK OUT! se prerit.")}</div>
     </>
   );
 }

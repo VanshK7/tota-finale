@@ -8,7 +8,7 @@ import { INTRO, gamePrompt } from "./gameVoice";
 import { startSTT } from "./stt";
 import { remember, type MemoryChange } from "./memops";
 import { withoutMemoryPromise } from "./memoryPromise";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply, replySentences } from "./talkflow";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, exampleCallback, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply, replySentences } from "./talkflow";
 import { hasContentWord, contentDiff } from "./speech";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -70,7 +70,13 @@ export function flowLineText(): string {
   const b = f.plan[f.idx];
   if (!b) return "";
   if (b.kind === "opener") { const pool = openersFor(lang, partOfDay()); return pool[b.i % pool.length]; }
-  if (b.kind === "memory") return callbackText(lang, b.mem, f.cyc);
+  if (b.kind === "memory") {
+    /* Nothing real has been told to Toto yet, so the planted memory is an example
+       and is said as one. Once the person has told Toto something of their own,
+       calling it back is honest. */
+    const real = (getStore().S.mem || []).some((m) => !m.sample);
+    return real ? callbackText(lang, b.mem, f.cyc) : exampleCallback(lang, b.mem);
+  }
   const memBeat = f.plan.find((x) => x.kind === "memory");
   return memoryFollow(lang, memBeat ? memBeat.mem : 0, b.i);
 }

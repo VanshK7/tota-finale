@@ -139,7 +139,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; stopRecording(); }}>{L("रोकिए", "Stop", "Rokiye")}</button>}
         {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>{L("हो गया", "Done", "Ho gaya")}</button>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("धीमी साँस शरीर को शांत करती है, बोलने से पहले।", "Slow breathing settles the body before speaking.", "Dheemi saans shareer ko shaant karti hai, bolne se pehle.")}</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("बोलने से पहले धीमी साँस लेने से शरीर शांत रहता है।", "Slow breathing settles the body before speaking.", "Bolne se pehle dheemi saans lene se shareer shaant rehta hai.")}</div>
     </>
   );
 }

@@ -98,7 +98,6 @@ export default function Loud({ confetti }: { confetti: () => void }) {
         </button>
         {blocked && <div className="fine" style={{ marginTop: 6 }}>{L("आवाज़ नहीं आई। ब्राउज़र में इस साइट के लिए माइक की अनुमति देखिए।", "No sound came through. Check the browser's mic permission for this site.", "Awaaz nahi aayi. Browser mein is site ke liye mic ki permission dekhiye.")}</div>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, LSVT LOUD से प्रेरित।", "Voice practice inspired by LSVT LOUD.", "Awaaz ka abhyas, LSVT LOUD se prerit.")}</div>
     </>
   );
 }

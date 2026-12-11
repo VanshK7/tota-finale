@@ -4,11 +4,13 @@ import { daily, sparkGeom } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 export default function Family() {
   const { S, ui } = useToto();
   const [famNote, setFamNote] = useState("");
   const [docNote, setDocNote] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
   const [report, setReport] = useState("");
   const first = S.name.split(" ")[0];
   const d = daily();
@@ -81,7 +83,20 @@ export default function Family() {
             }}>Add</button>
           </div>
         </div>
-        <p className="fine center"><button className="typebtn" onClick={resetDemo}>⟳ Restart demo</button></p>
+        {/* Two taps, because this wipes every memory and every session and it used to
+            sit one tap away on the screen a family member opens. */}
+        <p className="fine center">
+          <button className="typebtn" onClick={() => setConfirmReset(true)}>⟳ Restart demo</button>
+        </p>
+        {confirmReset ? (
+          <div className="note" style={{ display: "block" }}>
+            <b>Erase all memories and practice history?</b>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn" onClick={() => setConfirmReset(false)}>Keep everything</button>
+              <button className="btn" style={{ background: "var(--clay)", color: "#fff" }} onClick={() => { setConfirmReset(false); resetDemo(); }}>Erase</button>
+            </div>
+          </div>
+        ) : null}
       </>
     );
   }
@@ -133,10 +148,12 @@ export default function Family() {
           }}>Add</button>
         </div>
       </div>
-      {report ? (
+      {/* The report is portalled to the body. Inside #app it was trapped in that
+          stacking context and the app header painted over Close and Print, which
+          made the report impossible to close on a phone. */}
+      {report ? createPortal(
         <div id="reportview">
           <div className="rvbar">
-            <button className="btn" onClick={() => setReport("")}>Close</button>
             <b>Weekly report</b>
             <button className="btn green" onClick={() => {
               const f = document.getElementById("reportframe") as HTMLIFrameElement | null;
@@ -144,8 +161,10 @@ export default function Family() {
             }}>Print</button>
           </div>
           <iframe id="reportframe" title="Weekly voice report" srcDoc={report} />
-        </div>
-      ) : null}
+          <div className="rvfoot">
+            <button className="btn green big" style={{ width: "100%" }} onClick={() => setReport("")}>Close</button>
+          </div>
+        </div>, document.body) : null}
     </>
   );
 }

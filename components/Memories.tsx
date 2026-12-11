@@ -46,7 +46,7 @@ export default function Memories() {
     if (changed) persist();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const src: Record<string, [string, string]> = { talk: [L("बातचीत में सुना", "Heard in chat", "Baat-cheet mein suna"), "talk"], family: [L("परिवार से", "From family", "Parivaar se"), "family"], doctor: [L("डॉक्टर से", "From doctor", "Doctor se"), "doctor"] };
+  const src: Record<string, [string, string]> = { example: [L("उदाहरण", "Example", "Udaharan"), "talk"], talk: [L("बातचीत में सुना", "Heard in chat", "Baat-cheet mein suna"), "talk"], family: [L("परिवार से", "From family", "Parivaar se"), "family"], doctor: [L("डॉक्टर से", "From doctor", "Doctor se"), "doctor"] };
   const byKind: Record<string, typeof S.mem> = {};
   S.mem.forEach((m) => { (byKind[m.kind] = byKind[m.kind] || []).push(m); });
   const groups = GROUPS.filter((k) => byKind[k]?.length);

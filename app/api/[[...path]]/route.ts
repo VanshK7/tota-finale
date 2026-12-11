@@ -50,6 +50,10 @@ async function proxy(req: NextRequest, { params }: { params: { path?: string[] }
   const headers: Record<string, string> = { "x-tota": KEY };
   const ct = req.headers.get("content-type");
   if (ct) headers["content-type"] = ct;
+  /* The caller's own address, computed here and assigned, never appended and never
+     taken from the inbound request, so a caller cannot rotate the value to buy a
+     fresh daily budget. The backend counts its daily cap on this header only. */
+  headers["x-tota-client-ip"] = ip;
   let r: Response;
   try {
     r = await fetch(BACKEND + p, { method: req.method, headers, body, cache: "no-store" });

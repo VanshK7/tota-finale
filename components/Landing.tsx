@@ -43,9 +43,18 @@ export default function Landing() {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button className="btn green big" data-act="begin" style={{ minWidth: 230 }} onClick={() => begin(name)}>
+        {/* No name, no start: an empty field used to save the demo's own "Ramesh ji"
+            as this person's name, which is the app inventing who they are. */}
+        <button className="btn green big" data-act="begin" style={{ minWidth: 230, opacity: name.trim() ? 1 : .5 }}
+          disabled={!name.trim()} onClick={() => begin(name)}>
           {L("शुरू करें", "Begin")} &rarr;
         </button>
+        {!name.trim() ? <p className="fine" style={{ maxWidth: 320 }}>{L("पहले अपना नाम लिखिए।", "Write your name to begin.", "Pehle apna naam likhiye.")}</p> : null}
+        <p className="fine" style={{ maxWidth: 320 }}>{L(
+          "तोतो में कुछ उदाहरण यादें और दो हफ़्ते का नमूना अभ्यास पहले से हैं, ताकि आप देख सकें कि यह कैसे चलता है। आपकी अपनी बातें बाद में जुड़ती हैं।",
+          "Toto starts with example memories and two weeks of sample practice, so you can see how it works. Your own words are added as you talk.",
+          "Toto mein kuch udaharan yaadein aur do hafte ka namoona abhyas pehle se hain, taaki aap dekh sakein ki yeh kaise chalta hai. Aapki apni baatein baad mein judti hain.",
+        )}</p>
         <p className="fine" style={{ maxWidth: 320 }}>Your voice is sent to be understood. Toto keeps short notes, not recordings.</p>
       </div>
     </div>

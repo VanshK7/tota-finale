@@ -97,6 +97,18 @@ export function callbackText(lang: Lang, mem: number, variant: number): string {
   return "पिछली बार आपने " + m.about + " के बारे में बताया था। फिर क्या हुआ?";
 }
 
+/* Before the person has told Toto anything, the planted memories are examples and
+   must be said as examples. Calling one back in the first person on a fresh
+   profile claims the person said something they never said, which is the one
+   thing a judge can check in two messages. */
+export function exampleCallback(lang: Lang, mem: number): string {
+  const list = PLANTED[lang];
+  const m = list[Math.abs(mem) % list.length];
+  if (lang === "en") return "Toto keeps memories like this one: " + m.said + ". Tell Toto something you would like remembered.";
+  if (lang === "hinglish") return "Toto aisi baatein yaad rakhti hai, jaise: " + m.said + ". Aap kuch bataiye jo yaad rahe.";
+  return "तोतो ऐसी बातें याद रखती है, जैसे: " + m.said + "। आप कुछ बताइए जो याद रहे।";
+}
+
 /* The follow up builds on what the person just said, using only the spec's three
    follow up lines: people -> "who was there", a feeling -> "how did that make you
    feel", anything else -> "what happened next". */

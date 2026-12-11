@@ -212,7 +212,7 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #sheet .in{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:26px 22px max(24px,env(safe-area-inset-bottom));animation:up .34s var(--ease-out);max-height:90%;overflow:auto}
 @keyframes up{from{transform:translateY(100%)}}
 #sheet h2{font-size:29px;text-align:center;font-weight:600}
-#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .toast{position:absolute;left:50%;top:64px;width:max-content;max-width:86%;white-space:normal;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14.5px;z-index:50;animation:pop .25s var(--ease-out);text-align:center}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px;box-shadow:var(--shadow-sm)}
 .pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber)}
@@ -1015,7 +1015,8 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
 }
 
 /* ---------- in-app report viewer (mobile-safe: no popup, no blob navigation) ---------- */
-#reportview{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;animation:fade .2s}
+#reportview{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;animation:fade .2s}
+.rvfoot{padding:10px 14px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
 #reportview .rvbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #ECECEE;background:#fff}
 #reportview .rvbar b{font-size:15px;font-weight:600;letter-spacing:-.01em}
 #reportview .rvbar .btn{padding:8px 16px;font-size:14px}

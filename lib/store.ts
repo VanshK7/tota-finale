@@ -44,15 +44,16 @@ export function seed(): S {
   return {
     name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false, picks: [],
     mem: [
-      // planted demo memories, kept by the person: the talk flow calls one back
-      { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true, sample: true },
-      { fact: "Grandson's exam is this month", kind: "family", src: "talk", who: "Told Toto", kept: true, sample: true },
-      { fact: "Neighbour sent sweets for the festival", kind: "food", src: "talk", who: "Told Toto", kept: true, sample: true },
-      { fact: "Grandson Aarav lives in Bengaluru and studies engineering", kind: "family", src: "family", who: "Aarav", sample: true },
-      { fact: "Daughter Meena calls every Sunday evening", kind: "family", src: "family", who: "Aarav", sample: true },
-      { fact: "Was born in Indore and loves poha and jalebi for breakfast", kind: "food", src: "family", who: "Aarav", sample: true },
-      { fact: "Loves old Kishore Kumar songs", kind: "music", src: "family", who: "Aarav", sample: true },
-      { fact: "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises", kind: "health", src: "doctor", who: "Dr. Mehta", sample: true },
+      // Planted demo memories. They are examples, not anything this person said, so they
+      // carry no first-person source: the chip reads Example and the talk flow says so.
+      { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "example", who: "", kept: true, sample: true },
+      { fact: "Grandson's exam is this month", kind: "family", src: "example", who: "", kept: true, sample: true },
+      { fact: "Neighbour sent sweets for the festival", kind: "food", src: "example", who: "", kept: true, sample: true },
+      { fact: "Grandson Aarav lives in Bengaluru and studies engineering", kind: "family", src: "example", who: "", sample: true },
+      { fact: "Daughter Meena calls every Sunday evening", kind: "family", src: "example", who: "", sample: true },
+      { fact: "Was born in Indore and loves poha and jalebi for breakfast", kind: "food", src: "example", who: "", sample: true },
+      { fact: "Loves old Kishore Kumar songs", kind: "music", src: "example", who: "", sample: true },
+      { fact: "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises", kind: "health", src: "example", who: "", sample: true },
     ],
     chat: [], today: { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, oromotor: false, celebrated: false },
     rx: { aaah: true, read: true, fluency: false }, readIdx: 0, fluIdx: 0,

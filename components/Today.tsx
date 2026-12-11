@@ -1,6 +1,6 @@
 "use client";
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
-import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
+import { talk, turn, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { toRoman } from "@/lib/roman";
 import { Ic, MicSvg } from "@/lib/icons";
@@ -52,7 +52,10 @@ export default function Today() {
 
   const sendTyped = () => {
     const v = typed.trim();
-    if (v) { setTyped(""); unlockAudio(); flowAnswer(v); }
+    /* Typed words go to the model exactly as spoken ones do. They used to walk
+       the scripted flow, which answered with prepared beats and told the person
+       they had said things they never said. */
+    if (v) { setTyped(""); unlockAudio(); void turn(v); }
   };
 
   return (
