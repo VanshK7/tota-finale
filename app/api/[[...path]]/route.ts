@@ -6,6 +6,12 @@ import { NextRequest, NextResponse } from "next/server";
    instance, best-effort), with a friendly message when hit. */
 const BACKEND = "https://vanshkharidia7--tota-finale-web.us-east.modal.run/api/";
 const KEY = process.env.TOTA_GATE_TOKEN || "";
+if (!KEY)
+  console.error(
+    "[toto] TOTA_GATE_TOKEN is not set. Every /api call will answer 503 and the " +
+      "app will look like the backend is down. Set it in .env.local for local runs, " +
+      "or test on a preview deployment, which inherits the project env.",
+  );
 const MIN_LIMIT = Number(process.env.TOTA_RATE_PER_MIN || 30);
 const DAY_LIMIT = Number(process.env.TOTA_RATE_PER_DAY || 200);
 
