@@ -288,9 +288,7 @@ function voiceOf(text: string): { text: string; lang: "hi" | "en" } {
 }
 let lastVoice: { text: string; lang: "hi" | "en" } | null = null;
 
-let confirmSeq = 0;
 let turnSeq = 0;
-let comparing = false;
 /* Serialize memory writes so a correction sees the preceding fact even if
    the speaker starts the next turn before the extraction comes back. */
 let memoryQueue = Promise.resolve();
@@ -305,7 +303,7 @@ function enqueueMemory(said: string) {
     const change = await remember(said, () => st.S.mem);
     if (state.canceled || !change) return;
     const i = change.before ? st.S.mem.indexOf(change.before) : -1;
-    if (change.before && i === -1) return; // target was edited while comparing
+    if (change.before && i === -1) return;
     if (!change.before && st.S.mem.some((m) => m.fact === change.after.fact)) return;
     st.S.mem = i < 0 ? [...st.S.mem, change.after] : st.S.mem.map((m, j) => j === i ? change.after : m);
     state.change = change;
@@ -324,24 +322,10 @@ const withTimeout = <T,>(p: Promise<T>, ms: number) =>
    the whole research demo; when they agree, or the second engine is unavailable,
    there is nothing to ask and no card. It is only ever a second opinion on a
    sentence Toto has already answered. */
-async function confirmLater(rec: { blob: Blob }, first: string) {
-  if (comparing) return;
-  comparing = true;
-  const st = getStore();
-  const seq = ++confirmSeq;
-  try {
-    const j = await withTimeout(listen2(rec, first, st.S.lang === "en" ? "en" : "hi"), 9000);
-    if (!j || seq !== confirmSeq) return;
-    const alts: string[] = Array.isArray(j.alts) ? j.alts.filter((a: string) => !!a) : [];
-    if (j.agree !== false || alts.length < 2) return;
-    if (st.ui.phase !== "idle" && st.ui.phase !== "speaking") return;
-    const w = (j.words || {}) as { subs?: [string, string][]; dropped?: string[]; added?: string[] };
-    st.ui.confirm = { text: first, alts, agree: false, engines: { sarvam: first, gemini: j.gemini },
-      diff: { subs: w.subs || [], dropped: w.dropped || [], added: w.added || [] } };
-    emit();
-  } catch { /* the second engine is allowed to be absent: no card, no error */ }
-  finally { comparing = false; }
-}
+/* The old post-hoc check is gone on purpose. It asked for a second reading
+   after the reply had already been composed, which is exactly the wrong order
+   when the disputed word is a name: the reply has already treated the guess as
+   fact. The check now happens inside talk(), before anything is composed. */
 
 export async function talk() {
   const st = getStore();
@@ -419,11 +403,31 @@ export async function talk() {
       setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se."));
       setPhase("idle"); busy = false; return;
     }
+    /* Ask before composing, not after. A second pass on the same audio that
+       moves is the one honest signal we have that a name or a day may be wrong,
+       and a reply built on the wrong reading is worse than a question. The card
+       carries both readings so one tap settles it; the turn then runs from the
+       reading the person picked, which is also when memory gets written, so a
+       misheard name can never reach the book. */
+    if (heard) {
+      try {
+        const j = await withTimeout(listen2(rec, heard, langOf()), 6000);
+        const alts: string[] = Array.isArray(j?.alts) ? (j!.alts as string[]).filter((a) => !!a) : [];
+        const dist = Number((j as { dist?: number } | null)?.dist ?? 1);
+        if (j && j.agree === false && alts.length >= 2 && dist > 0.25) {
+          const w = (j.words || {}) as { subs?: [string, string][]; dropped?: string[]; added?: string[] };
+          st.ui.me = heard;
+          st.ui.confirm = {
+            text: heard, alts, agree: false,
+            engines: { sarvam: heard, gemini: (j as { gemini?: string }).gemini || "" },
+            diff: { subs: w.subs || [], dropped: w.dropped || [], added: w.added || [] },
+          };
+          setSay(""); setPhase("idle"); busy = false; emit();
+          return;
+        }
+      } catch { /* no second opinion is not a reason to block a turn */ }
+    }
     busy = false; setPhase("idle");
-    // The second reading is asked for here and never awaited: the turn is over
-    // as far as the person is concerned. If it comes back disagreeing, the card
-    // appears under the bubbles; if it fails or is slow, nothing shows.
-    if (heard) void confirmLater(rec, heard);
     /* The flow moves on now so the next beat is ready either way, but its line is
        neither shown nor spoken while the model is in flight. The person sees the
        thinking dots and a short "Hmm", so two different replies can never land in
