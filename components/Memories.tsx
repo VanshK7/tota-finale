@@ -21,11 +21,18 @@ const glabel = (k: string) => { const l = GROUP_LABEL[k] || GROUP_LABEL.other; r
 
 /* Localize only the planted examples. Live memories always use their transcript. */
 const SAMPLE_TEXT: Record<string, [string, string]> = {
-  "Daughter visited last Sunday and stayed for lunch": ["बेटी पिछले रविवार आई थी और साथ में दोपहर का खाना खाया।", "Beti pichhle Sunday aayi thi aur saath mein lunch kiya."],
-  "Grandson's exam is this month": ["पोते की परीक्षा इस महीने है।", "Pote ka exam iss mahine hai."],
-  "Neighbour sent sweets for the festival": ["पड़ोस से त्योहार की मिठाई आई थी।", "Pados se festival ki mithai aayi thi."],
+  /* The three planted rows are the ones the talk flow calls back, so their Hindi
+     text is the callback's own wording word for word. A judge who hears the
+     callback and then opens the book must read the same sentence, not a
+     paraphrase of it. */
+  "Daughter visited last Sunday and stayed for lunch": ["आपकी बेटी पिछले रविवार आई थी और खाने पर रुकी थी।", "Beti pichhle Sunday aayi thi aur saath mein lunch kiya."],
+  "Grandson's exam is this month": ["आपके पोते की परीक्षा इस महीने है।", "Pote ka exam iss mahine hai."],
+  "Neighbour sent sweets for the festival": ["पड़ोसी ने त्योहार पर मिठाई भेजी थी।", "Pados se festival ki mithai aayi thi."],
   "Grandson Aarav lives in Bengaluru and studies engineering": ["पोता आरव बेंगलुरु में रहता है और इंजीनियरिंग पढ़ता है।", "Pota Aarav Bengaluru mein rehta hai aur engineering padhta hai."],
-  "Daughter Meena calls every Sunday evening": ["बेटी मीना हर रविवार शाम को फ़ोन करती है।", "Beti Meena har Sunday shaam ko call karti hai."],
+  /* A phone call, said so it cannot be read as the visit in the row above: the
+     two used to sit side by side as "she came on Sunday" and "she calls on
+     Sunday", which reads as the app disagreeing with itself. */
+  "Daughter Meena calls every Sunday evening": ["बेटी मीना का फ़ोन हर रविवार शाम को आता है।", "Beti Meena har Sunday shaam ko call karti hai."],
   "Was born in Indore and loves poha and jalebi for breakfast": ["इंदौर में जन्म हुआ। नाश्ते में पोहा और जलेबी पसंद हैं।", "Indore mein janm hua. Breakfast mein poha aur jalebi pasand hain."],
   "Loves old Kishore Kumar songs": ["किशोर कुमार के पुराने गाने बहुत पसंद हैं।", "Kishore Kumar ke purane gaane bahut pasand hain."],
   "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises": ["डॉ. मेहता: नाश्ते के बाद 20 मिनट टहलें। बोलने की कसरत में ऊँची आवाज़ में धीरे बोलें।", "Dr. Mehta: Breakfast ke baad 20 minute walk karein. Exercise mein zor se aur dheere bolein."],

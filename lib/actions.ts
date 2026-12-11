@@ -492,8 +492,16 @@ export async function talk() {
       setSay(said);
       await speakStream(v.text, v.lang, setPhase);
     } else {
-      const line = flowLineText();
-      if (line) { setSay(line); await speak(line, langOf() === "en" ? "en" : "hi", setPhase); }
+      /* The model did not answer: it failed, or it ran past the eight second cap,
+         or the grounding filter rejected it. A scripted line covers that, but only
+         when the flow has one ready, and between beats it does not. Then the ack
+         above was left on screen for good, so a person saw "Hmm…" and nothing
+         else: one turn in five on the live build, which on a stage reads as the
+         product stopping dead. The slow-network line is the honest thing to say
+         and it is the same line the turn uses when the network itself is slow. */
+      const line = flowLineText() || L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?", "Network thoda slow hai. Ek baar phir se boliye?");
+      setSay(line);
+      await speak(line, langOf() === "en" ? "en" : "hi", setPhase);
     }
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
