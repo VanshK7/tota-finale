@@ -55,7 +55,11 @@ export default function Landing() {
           "Toto starts with example memories and two weeks of sample practice, so you can see how it works. Your own words are added as you talk.",
           "Toto mein kuch udaharan yaadein aur do hafte ka namoona abhyas pehle se hain, taaki aap dekh sakein ki yeh kaise chalta hai. Aapki apni baatein baad mein judti hain.",
         )}</p>
-        <p className="fine" style={{ maxWidth: 320 }}>Your voice is sent to be understood. Toto keeps short notes, not recordings.</p>
+        <p className="fine" style={{ maxWidth: 320 }}>{L(
+          "आपकी आवाज़ समझने के लिए भेजी जाती है। तोतो छोटी बातें याद रखती है, रिकॉर्डिंग नहीं।",
+          "Your voice is sent to be understood. Toto keeps short notes, not recordings.",
+          "Aapki awaaz samajhne ke liye bheji jaati hai. Toto chhoti baatein yaad rakhti hai, recording nahi.",
+        )}</p>
       </div>
     </div>
   );

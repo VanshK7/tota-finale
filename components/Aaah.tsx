@@ -60,7 +60,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
         if (best || sec >= 8) { confetti(); buzz(20); }
       }
-    } catch { setRec(false); setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch { setRec(false); setMsg(L("बिना माइक तोतो सुन नहीं सकती। आईफ़ोन में सेटिंग्स में माइक चालू कीजिए, फिर दोबारा दबाइए।", "Toto cannot hear without the mic. On an iPhone, allow the microphone in Settings, then tap again.", "Bina mic Toto sun nahi sakti. iPhone mein Settings mein mic chalu kijiye, phir dobara dabaiye.")); }
     runRef.current = false;
   };
 

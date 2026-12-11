@@ -73,6 +73,13 @@ function loadS(): S {
 
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.S)); return true; } catch { return false; } };
 
+/* Whether today has counted towards the streak yet. The header shows the
+   number of days so far either way, but it says so when today is still open. */
+export const todayCounts = () => {
+  const t = store.S.today;
+  return Boolean(t && (t.turns > 0 || t.aaah || t.read || t.fluency || t.loud || t.breath || t.melody || t.oromotor));
+};
+
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
   while (store.S.days[dayKey(addDays(-i))]) { n++; i++; }

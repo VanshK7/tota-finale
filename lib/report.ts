@@ -36,6 +36,7 @@ function trendWord(first: number[], second: number[], lowerBetter = false): stri
 
 export function buildReportHtml(): string {
   const S = getStore().S;
+  const real = S.sessions.some((x) => !x.sample);
   const days = [...new Set(S.sessions.map((s) => s.d))].sort().slice(-14);
   const byDay = days.map((d) => {
     const ss = S.sessions.filter((x) => x.d === d);
@@ -81,11 +82,12 @@ export function buildReportHtml(): string {
   <h1>Weekly voice report</h1>
   <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Toto</div>
 <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
+  ${real ? "" : "<p class=\"fine\"><b>Example data.</b> Nothing has been practised on this device yet, so every number below is the demo sample history.</p>"}
   <h2>This week</h2>
-  <div class="row"><b>Days active</b><span>${weekActive} of 7</span></div>
+  <div class="row"><b>Days active</b><span>${weekActive} of 7${real ? "" : " (example)"}</span></div>
   <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
   <div class="row"><b>Exercises today</b><span>${esc(exDone)}</span></div>
-  <div class="row"><b>Longest aaah (phonation)</b><span>${S.aaahBest}s best</span></div>
+  <div class="row"><b>Longest aaah (phonation)</b><span>${S.aaahBest}s best${real ? "" : " (example)"}</span></div>
   <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>
   <div class="row"><b>Melody best</b><span>${S.melodyBest ? S.melodyBest + " semitones of glide" : "not played yet"}</span></div>
   <h2>Two-week trends</h2>

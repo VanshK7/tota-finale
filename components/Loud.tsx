@@ -65,7 +65,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
       setRes({ secs, best });
       setMsg(secs >= 8 ? L("पूरा कमरा गूँज उठा!", "That filled the room!", "Poora kamra goonj utha!") : secs >= 4 ? L("अच्छा और मज़बूत।", "Good and strong.", "Achha aur mazboot.") : L("अच्छी शुरुआत। अगली बार थोड़ा ज़ोर से।", "Good start. A little louder next time.", "Achhi shuruaat. Agli baar thoda zor se."));
       if (secs >= 8) { confetti(); buzz(20); }
-    } catch { setBlocked(true); setMsg(L("माइक बंद है - माइक की अनुमति दीजिए, फिर टैप कीजिए", "Mic is blocked or unavailable - allow the microphone, then tap again", "Mic band hai - mic ki permission dijiye, phir tap kijiye")); }
+    } catch { setBlocked(true); setMsg(L("बिना माइक तोतो सुन नहीं सकती। आईफ़ोन में सेटिंग्स में माइक चालू कीजिए, फिर दोबारा दबाइए।", "Toto cannot hear without the mic. On an iPhone, allow the microphone in Settings, then tap again.", "Bina mic Toto sun nahi sakti. iPhone mein Settings mein mic chalu kijiye, phir dobara dabaiye.")); }
     document.documentElement.style.setProperty("--l", "0");
     setPct(0); setRec(false); runRef.current = false;
   };

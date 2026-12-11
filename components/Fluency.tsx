@@ -46,7 +46,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       setRes({ n, toks });
       setMsg(L("नई श्रेणी के लिए वापस जाइए", "Go back for a new category", "Nayi category ke liye wapas jaiye"));
       if (n >= 6) { confetti(); buzz(20); }
-    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai") : L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai") : L("बिना माइक तोतो सुन नहीं सकती। आईफ़ोन में सेटिंग्स में माइक चालू कीजिए, फिर दोबारा दबाइए।", "Toto cannot hear without the mic. On an iPhone, allow the microphone in Settings, then tap again.", "Bina mic Toto sun nahi sakti. iPhone mein Settings mein mic chalu kijiye, phir dobara dabaiye.")); }
     setRec(false); setBusyCls(false); runRef.current = false;
   };
 

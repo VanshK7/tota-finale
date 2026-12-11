@@ -87,7 +87,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       setRes({ total, best });
       setMsg(total >= 18 ? L("क्या सुर है!", "What a melody!", "Kya sur hai!") : total >= 9 ? L("बढ़िया ग्लाइड।", "Lovely glide.", "Badhiya glide.") : L("अच्छी शुरुआत। अगली बार थोड़ा और खींचिए।", "Good start. Stretch a little more next time.", "Achhi shuruaat. Agli baar thoda aur kheenchiye."));
       if (total >= 18) { confetti(); buzz(20); }
-    } catch { setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch { setMsg(L("बिना माइक तोतो सुन नहीं सकती। आईफ़ोन में सेटिंग्स में माइक चालू कीजिए, फिर दोबारा दबाइए।", "Toto cannot hear without the mic. On an iPhone, allow the microphone in Settings, then tap again.", "Bina mic Toto sun nahi sakti. iPhone mein Settings mein mic chalu kijiye, phir dobara dabaiye.")); }
     document.documentElement.style.setProperty("--l", "0");
     setPos(0.15); setRec(false); runRef.current = false;
   };

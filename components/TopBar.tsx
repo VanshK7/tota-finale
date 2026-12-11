@@ -1,5 +1,5 @@
 "use client";
-import { useToto, streak } from "@/lib/store";
+import { useToto, streak, todayCounts } from "@/lib/store";
 import { langCycle, openStreakSheet } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
@@ -19,7 +19,11 @@ export default function TopBar() {
         <button className="langdot" onClick={langCycle} aria-label={L("भाषा बदलिए", "Change language")}>{S.lang === "hi" ? "अ" : S.lang === "hinglish" ? "Aa" : "EN"}</button>
         <button className="streak" id="streak" data-act="streaksheet" onClick={openStreakSheet} aria-label={L("अपनी लय देखिए", "See your streak")}>
           <span className="fl"><Ic n="flame" s={19} /></span>{streak()}
-          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink2)" }}>{S.lang === "hi" ? "दिन" : "days"}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink2)" }}>
+            {todayCounts()
+              ? L("दिन", "days", "din")
+              : L("दिन · आज बाकी", "days · today to go", "din · aaj baaki")}
+          </span>
         </button>
       </div>
     </div>
