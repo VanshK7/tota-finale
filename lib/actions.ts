@@ -358,10 +358,12 @@ export async function talk() {
   st.ui.confirm = null; buzz();
   try {
     setPhase("listening");
-    /* P0 item 2, behind a runtime switch so the old upload path stays one line
-       away on the day, with no deploy needed: set toto.stt to "1" to stream, any
-       other value to record and upload as before. */
-    const useStt = (() => { try { return localStorage.getItem("toto.stt") === "1"; } catch { return false; } })();
+    /* Streaming is the default path. The old record-and-upload path is kept as
+       the explicit fallback, one line away on the day with no deploy needed. */
+    /* Streaming is the default path now: the upload path is kept as the
+       fallback, not the other way round. Set toto.stt to "0" to force the old
+       record-and-upload behaviour, which is one line away on the day. */
+    const useStt = (() => { try { return localStorage.getItem("toto.stt") !== "0"; } catch { return true; } })();
     let stt: Awaited<ReturnType<typeof startSTT>> | null = null;
     if (useStt) {
       try {
@@ -380,16 +382,29 @@ export async function talk() {
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     let heard = "";
+    let noSpeech = false;
     try {
       /* The mic has closed, so the turn ends here: send the end event instead of
          waiting out the server's silence window, and take the final transcript.
          Anything short of a clean transcript falls back to the upload path. */
       if (stt) { stt.stop(); heard = await stt.done; }
-      if (!heard) { const res = await listen(rec); heard = (res && res.text) || ""; }
+      if (!heard) {
+        const res = await listen(rec);
+        heard = (res && res.text) || "";
+        noSpeech = Boolean(res && res.no_speech);
+      }
       const words = normT(heard).split(" ").filter(Boolean).length;
       const m = measures(rec, words); saveSession(m, { src: "talk" });
       st.ui.lastMeasure = m;
     } catch { /* ignore */ }
+    /* A clip the engines could not read is not speech. Empty, a bracketed marker
+       like "[static]", or the server's own no-speech flag all mean the room was
+       talking, not the person, so nothing is sent to the model. */
+    const read = heard.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}]/gu, "");
+    if (noSpeech || !read) {
+      setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se."));
+      setPhase("idle"); busy = false; return;
+    }
     busy = false; setPhase("idle");
     // The second reading is asked for here and never awaited: the turn is over
     // as far as the person is concerned. If it comes back disagreeing, the card

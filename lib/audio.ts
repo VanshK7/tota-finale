@@ -7,7 +7,7 @@ import { VOICE } from "./voice";
 import { api } from "./api";
 import { dayKey } from "./store";
 
-export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number };
+export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; room: number; voice: number; roomKnown: boolean };
 
 let micStream: MediaStream | null = null;
 export let player: HTMLAudioElement | null = null;
@@ -46,7 +46,22 @@ export function record(opts: {
     const chunks: Blob[] = [];
     mr.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
     const levels: number[] = [];
-    let noise = 0.01, t0 = Date.now(), lastVoice = 0, spoke = false, done = false, iv: ReturnType<typeof setInterval>;
+    /* Room level is the 10th percentile of the last 1.5 s, sampled only until the
+       turn opens so the person's own voice never raises it, and capped at 0.02 so
+       a loud room cannot make the threshold deaf to a soft voice. One quiet moment
+       no longer sets the level for the whole turn. */
+    const WINDOW = 30, ROOM_CAP = 0.02, OPEN_FRAMES = 4, HOLD_MS = 7000;
+    const recent: number[] = [];
+    const roomLevel = () => {
+      if (!recent.length) return 0.01;
+      const s = [...recent].sort((a, b) => a - b);
+      return Math.min(ROOM_CAP, s[Math.floor(s.length * 0.1)]);
+    };
+    const thrOf = () => Math.max(0.004, roomLevel() * 2.6);
+    let held = 0, voicedSince = 0, roomAtOpen = 0.01, roomKnown = false;
+    const voicedLevels: number[] = [];
+    const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+    let t0 = Date.now(), lastVoice = 0, spoke = false, done = false, iv: ReturnType<typeof setInterval>;
     const ctrl = { stop: () => finish("manual"), cancel: () => finish("cancel") };
     if (onStop) onStop(ctrl);
     function finish(why: string) {
@@ -54,8 +69,7 @@ export function record(opts: {
       try { src.disconnect(); } catch { /* ignore */ }
       mr.onstop = () => {
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        const thr = Math.max(0.012, noise * 2.6);
-        resolve({ blob, why, spoke, levels, thr, durMs: Date.now() - t0 });
+        resolve({ blob, why, spoke, levels, thr: thrOf(), durMs: Date.now() - t0, room: roomAtOpen, voice: median(voicedLevels), roomKnown });
       };
       if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop") as unknown as Event);
     }
@@ -64,10 +78,19 @@ export function record(opts: {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
       levels.push(rms);
-      if (el < 600) noise = el < 100 ? rms : Math.min(noise, rms);
-      const thr = Math.max(0.012, noise * 2.6);
+      const thr = thrOf();
       const voiced = rms > thr;
-      if (voiced) { spoke = true; lastVoice = el; }
+      if (!spoke) {
+        held = voiced ? held + 1 : 0;
+        if (held >= OPEN_FRAMES) { spoke = true; lastVoice = el; voicedSince = el; roomAtOpen = median(recent); roomKnown = recent.length > 0; }
+        else { recent.push(rms); if (recent.length > WINDOW) recent.shift(); }
+      } else if (voiced) {
+        lastVoice = el;
+        voicedLevels.push(rms);
+        /* Steady loud energy with no dip at all is the room, not a person: a
+           turn must not sit here until the 32 s cap. */
+        if (el - voicedSince > HOLD_MS) { finish("max"); return; }
+      } else voicedSince = el;
       if (onLevel) onLevel(rms, thr, voiced, el);
       if (fixedMs) { if (el >= fixedMs) finish("time"); return; }
       if (vad) {
