@@ -360,10 +360,10 @@ export async function talk() {
     setPhase("listening");
     /* Streaming is the default path. The old record-and-upload path is kept as
        the explicit fallback, one line away on the day with no deploy needed. */
-    /* Streaming is the default path now: the upload path is kept as the
-       fallback, not the other way round. Set toto.stt to "0" to force the old
-       record-and-upload behaviour, which is one line away on the day. */
-    const useStt = (() => { try { return localStorage.getItem("toto.stt") !== "0"; } catch { return true; } })();
+    /* Streaming stays behind its flag: the upload transport is fine, only one
+       endpoint was broken, so the default path is upload -> listen2. Set
+       toto.stt to "1" to stream instead. */
+    const useStt = (() => { try { return localStorage.getItem("toto.stt") === "1"; } catch { return false; } })();
     let stt: Awaited<ReturnType<typeof startSTT>> | null = null;
     if (useStt) {
       try {
@@ -388,6 +388,19 @@ export async function talk() {
          waiting out the server's silence window, and take the final transcript.
          Anything short of a clean transcript falls back to the upload path. */
       if (stt) { stt.stop(); heard = await stt.done; }
+      /* Transcription ladder, in order. listen2 is the healthy path: it returns
+         its own reading and is the only endpoint that reports a second engine.
+         listen is the old single-engine handler, which is failing on the live
+         backend whenever Sarvam errors. Streaming sits above this block behind
+         toto.stt. Nothing sits below it, so a dead turn ends on the
+         could-not-hear line rather than on silence. */
+      if (!heard) {
+        try {
+          const r2 = await listen2(rec, "", langOf());
+          const j2 = r2 as unknown as { gemini?: string; text?: string };
+          heard = (j2 && (j2.gemini || j2.text)) || "";
+        } catch { /* fall through to the old handler */ }
+      }
       if (!heard) {
         const res = await listen(rec);
         heard = (res && res.text) || "";

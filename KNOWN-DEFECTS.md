@@ -45,3 +45,33 @@ was lost on 2026-12-11 chasing a phantom outage. The proxy now logs a loud line
 when the variable is missing. The value is an encrypted Vercel env var and
 cannot be read back out, so local runs need it supplied by hand or should be
 verified on a preview deployment, which inherits the project env.
+
+## Transcription ladder
+
+A turn tries these in order and stops at the first real transcript:
+
+1. `/api/listen2` (Gemini plus a second engine), used as the primary path.
+2. `/api/listen`, the old single-engine handler, kept only as a fallback.
+3. Streaming STT, which sits above all of this behind `toto.stt = "1"`.
+4. The could-not-hear line. Nothing is sent to the model.
+
+## What `listen2`'s `agree` and `dist` actually measure
+
+Measured on 2026-12-11 with three calls on the same clean clip:
+
+| `first` sent | result |
+| --- | --- |
+| the exact sentence | `agree: true`, `dist: 0.0`, words 7 vs 7 |
+| four nonsense words | `agree: false`, `dist: 0.707`, 4 words dropped, 7 added |
+| omitted | `agree: false`, `dist: 1.0` |
+
+So `dist` is the distance between the text we send as `first` and the endpoint's
+own reading, not a comparison of two independent engines. That matters for any
+confirm guard built on it: the signal is only meaningful when the app sends the
+transcript it actually used. Sending an empty `first` and taking `.gemini` as the
+transcript is fine for transcription, but its `agree`/`dist` say nothing and must
+not be used to decide whether to confirm.
+
+The endpoint also reports `engine: "whisper"`, so a second engine is involved
+somewhere in the handler; which of the two readings is compared could not be
+established from outside, and needs the source.
