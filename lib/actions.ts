@@ -419,9 +419,21 @@ export async function talk() {
            and a single reading is used whichever handler produced it, because the
            second one is the quiet-speech rescue. */
         const bothRead = Boolean(aTxt && bTxt);
+        const indic = /[\u0900-\u097F]/.test(aTxt || bTxt);
         const differ = bothRead && contentDiff(aTxt, bTxt);
-        heard = bothRead ? (differ ? bTxt : aTxt) : aTxt || bTxt;
-        other = differ ? aTxt : "";
+        /* Which engine has the authority depends on the script, because the two
+           are not equally good at both. In Indic script the first handler is
+           authoritative: measured correct at every level down to 0 dB while the
+           second wrote पॉइंट मेंट for अपॉइंटमेंट, सोँगा for सोऊँगा and सुप्रबाद for
+           सुप्रभात. Those are not ambiguity, they are one engine being worse at
+           the language, and asking the person to adjudicate our engine choice
+           punishes them for it, so in Indic script its disagreement raises no card
+           and the turn reads the first handler's text. In Latin script the second
+           handler is the stronger one, so a disagreement there is worth asking
+           about and still cards. A single reading is used whichever handler
+           produced it, which keeps the second handler as the quiet-speech rescue. */
+        if (indic) { heard = aTxt || bTxt; other = ""; }
+        else { heard = bothRead ? bTxt : aTxt || bTxt; other = differ ? aTxt : ""; }
         noSpeech = a.status === "fulfilled" ? Boolean((a.value as { no_speech?: boolean })?.no_speech) : false;
       }
       const words = normT(heard).split(" ").filter(Boolean).length;
