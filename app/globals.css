@@ -957,6 +957,10 @@ button{transition:transform .18s cubic-bezier(.34,1.4,.5,1),box-shadow .25s var(
    its own words. */
 #app:has(>.back)>.back{align-self:flex-start}
 #app:has(>.back)>.card,#app:has(>.back)>.wakestage{margin-top:auto}
+/* A short exercise screen keeps its card with the intro instead of being pushed
+   to the bottom of the phone, which left a wide empty band above it. Only the
+   screens that ask for it, so taller exercise screens keep their layout. */
+#app:has(>.back)>.card.fit-top{margin-top:14px}
 #app:has(>.back)>.card:last-child{margin-bottom:auto}
 #app:has(>.back)>.card~.fine:last-child,#app:has(>.back)>.center:last-child{margin-bottom:auto}
 @media(min-width:960px){

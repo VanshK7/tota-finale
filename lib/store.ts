@@ -20,7 +20,7 @@ export type S = {
   mem: Mem[]; chat: ChatMsg[];
   today: { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; oromotor: boolean; prosody: boolean; celebrated: boolean };
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
-  famMode?: string; lastTopic?: string; picks?: Pick[];
+  famMode?: string; recOn?: boolean; lastTopic?: string; picks?: Pick[];
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;

@@ -8,6 +8,7 @@ import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, wdist, sleep, L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
+import { keepClip } from "@/lib/recordings";
 
 // Four sentences per language: two about the person's own day, one about family,
 // one articulation line. Plain and short, nothing clinical, nothing promised.
@@ -57,6 +58,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         onStop: (c) => { stopRef.current = c; },
         onLevel: (lv) => micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2)),
       });
+      if (r.spoke) void keepClip("read", r);
       stopRef.current = null; setRec(false); setBusyCls(true);
       setMsg(L("सुन रहे हैं…", "Listening…", "Sun rahe hain…"));
       if (!r.spoke) { setMsg(L("एक बार फिर, थोड़ा ज़ोर से", "Once more, a bit louder", "Ek baar phir, thoda zor se")); setBusyCls(false); runRef.current = false; return; }

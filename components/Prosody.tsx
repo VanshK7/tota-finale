@@ -6,6 +6,7 @@ import { go, checkDone } from "@/lib/actions";
 import { record, unlockAudio } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
+import { keepClip } from "@/lib/recordings";
 
 /* Voice movement, not word stress.
 
@@ -76,6 +77,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
     setMsg(L("बोलिए… जैसे रोज़ बोलते हैं।", "Speak… the way you usually do.", "Boliye… jaise roz bolte hain."));
     try {
       const r = await record({ noSpeechMs: 8000, maxMs: 12000 });
+      if (r.spoke) void keepClip("prosody", r);
       if (!r.spoke) {
         setMsg(L("आवाज़ नहीं आई। फिर से बोलिए।", "Nothing came through. Say it once more.", "Awaaz nahi aayi. Phir se boliye."));
         setBusy(false); runRef.current = false; return;
@@ -104,7 +106,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("आवाज़ की चाल", "Voice movement", "Awaaz ki chaal")}</div>
       <div className="sub">{L(GAME_TEXT.prosody.hi, GAME_TEXT.prosody.en, GAME_TEXT.prosody.hinglish)}</div>
-      <div className="card center" style={{ padding: 20 }}>
+      <div className="card center fit-top" style={{ padding: 20 }}>
         <div className="miclabel" style={{ marginBottom: 14 }}>
           {msg ?? L("टैप कीजिए, फिर एक वाक्य बोलिए", "Tap, then say one sentence", "Tap kijiye, phir ek vakya boliye")}
         </div>

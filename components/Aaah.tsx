@@ -7,6 +7,7 @@ import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
+import { keepClip } from "@/lib/recordings";
 
 /* Wake Toto (inspired by the Dec 7 team call, judged against the old balloon).
    Toto is asleep. One long, loud "aaah" is the alarm: he stirs, wakes, and
@@ -45,6 +46,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           }
         },
       });
+      if (r.spoke) void keepClip("aaah", r);
       stopRef.current = null; setRec(false);
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);

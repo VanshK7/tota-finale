@@ -7,6 +7,7 @@ import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
+import { keepClip } from "@/lib/recordings";
 
 const CATS = [
   { hi: "फलों के नाम", hing: "Phalon ke naam", en: "Fruits" },
@@ -38,6 +39,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
           micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2));
         },
       });
+      if (r.spoke) void keepClip("fluency", r);
       setRec(false); setBusyCls(true); setMsg(L("गिन रहे हैं…", "Counting…", "Gin rahe hain…"));
       const out = await listen(r);
       const toks = [...new Set(normT(out.text || "").split(" ").filter((w) => w.length > 1))];

@@ -3,8 +3,9 @@ import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/l
 import { daily, sparkGeom } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { listClips, deleteAllClips, type Clip } from "@/lib/recordings";
 
 export default function Family() {
   const { S, ui } = useToto();
@@ -12,12 +13,33 @@ export default function Family() {
   const [docNote, setDocNote] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
   const [report, setReport] = useState("");
+  const [clips, setClips] = useState<Clip[]>([]);
+  const [playing, setPlaying] = useState<string | null>(null);
   const first = S.name.split(" ")[0];
   const d = daily();
   const last = (k: "loud" | "pace" | "pause" | "aaah") => { const x = [...d].reverse().find((r) => r[k] != null); return x ? x[k] : null; };
   const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), n: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
   const fam = (S.famMode || ui.famMode || "family") === "family";
   const setFam = (m: string) => { S.famMode = m; persist(); };
+
+  /* Recordings are the therapist's to open, so the list is only read once the
+     toggle is on, and the toggle starts off. */
+  const recOn = !!S.recOn;
+  useEffect(() => {
+    if (!recOn) return;
+    let live = true;
+    listClips().then((c) => { if (live) setClips(c); }).catch(() => {});
+    return () => { live = false; };
+  }, [recOn]);
+  const clipName: Record<string, string> = { read: "Read Aloud", loud: "Strong Voice", aaah: "Wake Toto", prosody: "Voice Movement", fluency: "Name Things" };
+  const playClip = (c: Clip) => {
+    const url = URL.createObjectURL(c.blob);
+    const a = new Audio(url);
+    const done = () => { URL.revokeObjectURL(url); setPlaying((p) => (p === c.id ? null : p)); };
+    a.onended = done;
+    setPlaying(c.id);
+    a.play().catch(done);
+  };
 
   const spark = (k: "loud" | "pace" | "pause" | "aaah", col: string) => {
     const g = sparkGeom(d.map((r) => r[k]));
@@ -117,6 +139,32 @@ export default function Family() {
         <h3>Weekly report</h3>
         <p>A one-page summary of the week for the care team, ready to print or save as PDF.</p>
         <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => setReport(buildReportHtml())}>Open report</button>
+      </div>
+      <div className="card" data-act="recordings">
+        <h3>
+          Practice recordings
+          <button className={"tog" + (recOn ? " on" : "")} aria-label="toggle recordings" aria-pressed={recOn} style={{ marginLeft: "auto" }} onClick={() => { S.recOn = !recOn; persist(); }}></button>
+        </h3>
+        <p>Kept on this device only. Nothing is uploaded or sent.</p>
+        {recOn ? (
+          clips.length ? (
+            <>
+              {clips.map((c) => (
+                <div className="ex" key={c.id}>
+                  <div className="ei"><Ic n="note" s={21} /></div>
+                  <div>
+                    <b>{clipName[c.src] || c.src}</b>
+                    <span>{new Date(c.ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.round(c.ms / 1000))} s</span>
+                  </div>
+                  <button className="btn" style={{ padding: "8px 14px" }} onClick={() => playClip(c)}>{playing === c.id ? "Playing…" : "Play"}</button>
+                </div>
+              ))}
+              <button className="btn" style={{ marginTop: 10 }} onClick={async () => { await deleteAllClips(); setClips([]); }}>Delete all</button>
+            </>
+          ) : (
+            <p>No recordings yet. One is saved each time a practice turn finishes.</p>
+          )
+        ) : null}
       </div>
       <div className="card">
         <h3>Daily exercises</h3>

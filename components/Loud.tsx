@@ -7,6 +7,7 @@ import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
+import { keepClip } from "@/lib/recordings";
 
 /* Strong Voice: loudness practice inspired by LSVT LOUD.
    Auto-calibrates to the room: a quiet first second sets the ambient level,
@@ -57,6 +58,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
           lastRef.current = el;
         },
       });
+      if (r.spoke) void keepClip("loud", r);
       const secs = Math.round((strongRef.current / 1000) * 10) / 10;
       const best = secs > (S.loudBest || 0);
       if (best) { S.loudBest = secs; }
