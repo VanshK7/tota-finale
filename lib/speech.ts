@@ -57,7 +57,30 @@ export function contentDiff(a: string, b: string): boolean {
   if (!A.length || !B.length) return false;
   if (A.join(" ") === B.join(" ")) return false;
   const len = (w: string) => (w.match(UNIT) || []).length;
-  const key = (T: string[]) => T.filter((w) => len(w) >= 4).sort().join(" ");
-  if (key(A) !== key(B)) return true;
+  /* Two spellings of the same word are not a disagreement. Measured on ten clean
+     Hindi turns, one engine wrote रविवार and the other रविवान, अविवान or विवान:
+     the same weekday, one or two characters apart, and a strict token compare
+     raised the card on all ten. A difference now counts only when the closest
+     word in the other reading is clearly a different word, not a different
+     spelling of it. */
+  const sim = (x: string, y: string) => {
+    const a = Array.from(x), b = Array.from(y);
+    if (!a.length || !b.length) return 0;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length);
+  };
+  const content = (T: string[]) => T.filter((w) => len(w) >= 4);
+  const unmatched = (X: string[], Y: string[]) =>
+    content(X).some((w) => {
+      const best = content(Y).reduce((m, v) => Math.max(m, sim(w, v)), 0);
+      return best < 0.6;
+    });
+  if (unmatched(A, B) || unmatched(B, A)) return true;
   return A.length <= 2 && B.length <= 2;
 }
