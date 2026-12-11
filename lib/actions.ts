@@ -398,7 +398,15 @@ export async function talk() {
          second opinion. Two calls to one handler can only agree with itself, so
          the comparison has to be across handlers. */
       if (!heard) {
-        const [a, b] = await Promise.allSettled([listen(rec), listen2(rec, "", langOf())]);
+        /* Both handlers get twelve seconds, together, and then the turn gives up.
+           A hung engine must never leave the screen thinking until the backend's
+           own 60 s: on a stage that reads as a broken product. */
+        const pair = await withTimeout(Promise.allSettled([listen(rec), listen2(rec, "", langOf())]), 12000);
+        if (!pair) {
+          setSay(L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?", "Network thoda slow hai. Ek baar phir se boliye?"));
+          setPhase("idle"); busy = false; return;
+        }
+        const [a, b] = pair;
         const bTxt = b.status === "fulfilled" ? ((b.value as { gemini?: string; text?: string })?.gemini || (b.value as { text?: string })?.text || "") : "";
         const aTxt = a.status === "fulfilled" ? ((a.value as { text?: string })?.text || "") : "";
         heard = bTxt || aTxt;
