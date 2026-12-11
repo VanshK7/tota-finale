@@ -12,6 +12,10 @@ export default function Today() {
   const { S, ui } = useToto();
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
+  /* A very slow turn is not a hang, but from the person's side it looks like one:
+     three dots for forty seconds. After eight seconds the screen says so, once,
+     and promises nothing the system has not done. */
+  const [slow, setSlow] = useState(false);
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
@@ -41,6 +45,11 @@ export default function Today() {
     ? [({ listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" } as Record<string, string>)[ui.phase] || "टैप कीजिए और बोलिए"]
     : (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
   const thinking = ui.phase === "thinking" || ui.phase === "speaking-wait";
+  useEffect(() => {
+    if (!thinking) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [thinking]);
   const micCls = "mic" + (ui.phase === "listening" ? " rec" : ui.phase === "thinking" || ui.phase === "speaking-wait" ? " busy" : "");
 
   const goal = (cls: string, icn: string, b: string, s: string, bar: number | null, tab: string) => (
@@ -66,7 +75,7 @@ export default function Today() {
           {/* The person's line sits above Toto's newest line, so the two bubbles
               always read in the order they were spoken. */}
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said", "Aapne kaha")}</small>{S.lang === "hinglish" ? toRoman(ui.me) : ui.me}</div>}</div>
-          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <>{ui.say ? <span className="ack">{ui.say}</span> : null}<span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span></> : (ui.say || "…")}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <>{ui.say ? <span className="ack">{ui.say}</span> : null}<span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span>{slow && <span className="slowline" id="slowline">{L("एक पल, यह वाला थोड़ा लंबा चल रहा है।", "One moment, this one is taking longer.", "Ek pal, yeh wala thoda lamba chal raha hai.")}</span>}</> : (ui.say || "…")}</div>
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">

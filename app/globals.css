@@ -1122,3 +1122,6 @@ button:focus-visible,.opt:focus-visible,[tabindex]:focus-visible{outline:2px sol
 /* A memory Toto changed rather than added: the person sees that something moved,
    not only that something appeared. */
 .mem .chip.upd{background:#EAF2FF;color:#1B4B8F;border-color:transparent;font-weight:700}
+
+/* A slow turn says so once, quietly, instead of leaving three dots on screen. */
+.slowline{display:block;margin-top:8px;font-size:14px;color:var(--ink2);font-weight:500}
