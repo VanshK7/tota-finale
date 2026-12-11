@@ -409,8 +409,19 @@ export async function talk() {
         const [a, b] = pair;
         const bTxt = b.status === "fulfilled" ? ((b.value as { gemini?: string; text?: string })?.gemini || (b.value as { text?: string })?.text || "") : "";
         const aTxt = a.status === "fulfilled" ? ((a.value as { text?: string })?.text || "") : "";
-        heard = bTxt || aTxt;
-        other = bTxt ? aTxt : "";
+        /* Which reading the turn uses when the two do not disagree on a real
+           word. Indic script is the strength of the first handler and the
+           weakness of the second, and twenty pairs on one clean Hindi clip showed
+           it: the first returned रविवार every time, the second returned रविवान,
+           अविवान and विवान, and the turn was preferring the second. A spelling
+           variant is the same word, so the reading from the first handler wins and
+           the memory is written from it. A genuine difference still cards below,
+           and a single reading is used whichever handler produced it, because the
+           second one is the quiet-speech rescue. */
+        const bothRead = Boolean(aTxt && bTxt);
+        const differ = bothRead && contentDiff(aTxt, bTxt);
+        heard = bothRead ? (differ ? bTxt : aTxt) : aTxt || bTxt;
+        other = differ ? aTxt : "";
         noSpeech = a.status === "fulfilled" ? Boolean((a.value as { no_speech?: boolean })?.no_speech) : false;
       }
       const words = normT(heard).split(" ").filter(Boolean).length;
