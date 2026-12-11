@@ -18,7 +18,7 @@ export type S = {
   name: string; onboarded: boolean; lang: "hi" | "hinglish" | "en";
   days: Record<string, boolean>; sessions: Session[]; aaahBest: number; loudBest: number; melodyBest: number; quiet: boolean;
   mem: Mem[]; chat: ChatMsg[];
-  today: { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; celebrated: boolean };
+  today: { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; oromotor: boolean; celebrated: boolean };
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string; picks?: Pick[];
 };
@@ -54,7 +54,7 @@ export function seed(): S {
       { fact: "Loves old Kishore Kumar songs", kind: "music", src: "family", who: "Aarav", sample: true },
       { fact: "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises", kind: "health", src: "doctor", who: "Dr. Mehta", sample: true },
     ],
-    chat: [], today: { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false },
+    chat: [], today: { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, oromotor: false, celebrated: false },
     rx: { aaah: true, read: true, fluency: false }, readIdx: 0, fluIdx: 0,
   };
 }
@@ -66,7 +66,7 @@ function loadS(): S {
   if (/[?&]reset/.test(window.location.search)) s = null;
   if (!s) s = seed();
   s.lang = s.lang || "hinglish";
-  if (s.today.d !== dayKey()) s.today = { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false };
+  if (s.today.d !== dayKey()) s.today = { d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, oromotor: false, celebrated: false };
   return s;
 }
 

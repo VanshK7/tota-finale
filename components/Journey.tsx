@@ -16,6 +16,7 @@ export default function Journey() {
     { id: "loud", icn: "note", b: "Strong Voice", s: "", done: t.loud, rx: !!S.rx.loud },
     { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
     { id: "breath", icn: "leaf", b: "Calm Breathing", s: "", done: t.breath, rx: !!S.rx.breath },
+    { id: "oromotor", icn: "heart", b: "Tongue & Jaw", s: "", done: t.oromotor, rx: false },
   ];
   // Adaptive pick: badge the one exercise that helps most today.
   // Doctor's plan first, then weakest skill, then what you have not done lately.
