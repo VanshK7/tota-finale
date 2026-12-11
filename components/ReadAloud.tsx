@@ -28,10 +28,24 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
   const stopRef = useRef<{ stop: () => void } | null>(null);
-  const pool = SENTENCES[lk];
+  /* The practice set comes from the person's own words when there are enough of
+     them, so what they read aloud is something they actually said. Nothing is
+     invented and nothing is paraphrased: each line is a transcript of their own
+     turn. With fewer than two usable turns the library set is used and the screen
+     says so, rather than pretending the words are theirs. */
+  const own = (S.chat || [])
+    .filter((m) => m.role === "user" && m.text && m.text.trim().split(/\s+/).length >= 3 && m.text.trim().length <= 90)
+    .map((m) => m.text.trim());
+  const uniq = Array.from(new Set(own)).reverse();
+  const useOwn = uniq.length >= 2;
+  const pool = useOwn ? uniq.slice(0, 4) : SENTENCES[lk];
   const sentence = pool[S.readIdx % pool.length];
   const words = sentence.split(" ");
   const shown = msg ?? L("टैप कीजिए और पढ़िए", "Tap and read", "Tap kijiye aur padhiye");
+  /* Say where the sentence came from, so a library line never passes as theirs. */
+  const source = useOwn
+    ? L("आपके अपने शब्दों से", "From your own words", "Aapke apne shabdon se")
+    : L("अभ्यास के लिए तैयार वाक्य, क्योंकि अभी आपके शब्द कम हैं", "A ready sentence, because there are not enough of your own words yet", "Abhyas ke liye taiyar vakya, kyunki abhi aapke shabd kam hain");
 
   const play = async () => {
     if (runRef.current) { stopRef.current?.stop(); return; }
@@ -81,6 +95,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("पढ़कर सुनाइए", "Read Aloud", "Padhkar sunaiye")}</div>
       <div className="sub">{L(GAME_TEXT.read.hi, GAME_TEXT.read.en, GAME_TEXT.read.hinglish)}</div>
+      <div className="fine" style={{ marginBottom: 6 }}>{source}</div>
       <div className="card center">
         <div className="mascot-sm"><BirdArt width={96} /></div>
         <div className="sent" id="sent">

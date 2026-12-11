@@ -17,6 +17,7 @@ export default function Journey() {
     { id: "melody", icn: "wave", b: L("सुर की कसरत", "Melody Voice", "Sur ki kasrat"), s: "", done: t.melody, rx: !!S.rx.melody },
     { id: "breath", icn: "leaf", b: L("धीमी साँस", "Calm Breathing", "Dheemi saans"), s: "", done: t.breath, rx: !!S.rx.breath },
     { id: "oromotor", icn: "heart", b: L("जीभ और जबड़ा", "Tongue & Jaw", "Jeebh aur jabda"), s: "", done: t.oromotor, rx: false },
+    { id: "prosody", icn: "wave", b: L("आवाज़ की चाल", "Voice Movement", "Awaaz ki chaal"), s: "", done: t.prosody, rx: false },
   ];
   // Adaptive pick: badge the one exercise that helps most today.
   // Doctor's plan first, then weakest skill, then what you have not done lately.
