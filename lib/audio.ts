@@ -51,6 +51,18 @@ export function record(opts: {
        a loud room cannot make the threshold deaf to a soft voice. One quiet moment
        no longer sets the level for the whole turn. */
     const WINDOW = 30, ROOM_CAP = 0.02, OPEN_FRAMES = 4, HOLD_MS = 7000;
+    /* A ceiling on an open turn, measured from the first voiced frame. The close
+       condition is 2800 ms with no frame above the threshold, and a television
+       keeps a frame above it every 50 ms, so on constant background that window
+       never elapses and the turn sat until the 32 s cap: twenty-four seconds of a
+       screen that reads as frozen, and then a 32 s recording whose transcript came
+       back wrong. Fifteen seconds is the number because the natural close was
+       measured at 10.7 s on a clean clip, speech plus the 2800 ms tolerance, so a
+       sentence twice as long lands near 14 s: fifteen keeps a second of slack for
+       the slow, pausing speaker the tolerance exists for, and still cuts the
+       starved case to under half the cap. A turn that never hears speech already
+       ends at twelve through noSpeechMs. */
+    const TURN_CEIL_MS = 15000;
     const recent: number[] = [];
     const roomLevel = () => {
       if (!recent.length) return 0.01;
@@ -61,7 +73,7 @@ export function record(opts: {
     let held = 0, voicedSince = 0, roomAtOpen = 0.01, roomKnown = false;
     const voicedLevels: number[] = [];
     const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
-    let t0 = Date.now(), lastVoice = 0, spoke = false, done = false, iv: ReturnType<typeof setInterval>;
+    let t0 = Date.now(), lastVoice = 0, spoke = false, done = false, openAt = 0, iv: ReturnType<typeof setInterval>;
     const ctrl = { stop: () => finish("manual"), cancel: () => finish("cancel") };
     if (onStop) onStop(ctrl);
     function finish(why: string) {
@@ -82,7 +94,7 @@ export function record(opts: {
       const voiced = rms > thr;
       if (!spoke) {
         held = voiced ? held + 1 : 0;
-        if (held >= OPEN_FRAMES) { spoke = true; lastVoice = el; voicedSince = el; roomAtOpen = median(recent); roomKnown = recent.length > 0; }
+        if (held >= OPEN_FRAMES) { spoke = true; lastVoice = el; voicedSince = el; openAt = el; roomAtOpen = median(recent); roomKnown = recent.length > 0; }
         else { recent.push(rms); if (recent.length > WINDOW) recent.shift(); }
       } else if (voiced) {
         lastVoice = el;
@@ -97,6 +109,7 @@ export function record(opts: {
         if (spoke && el - lastVoice > 2800 && el > 900) finish("silence");
         else if (!spoke && el > noSpeechMs) finish("nospeech");
       }
+      if (spoke && openAt && el - openAt > TURN_CEIL_MS) finish("ceiling");
       if (el > maxMs) finish("max");
     }, 50);
   });
