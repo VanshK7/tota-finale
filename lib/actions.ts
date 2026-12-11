@@ -9,6 +9,7 @@ import { startSTT } from "./stt";
 import { remember, type MemoryChange } from "./memops";
 import { withoutMemoryPromise } from "./memoryPromise";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply, replySentences } from "./talkflow";
+import { hasContentWord } from "./speech";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -413,7 +414,7 @@ export async function talk() {
     /* A clip the engines could not read is not speech. Empty, a bracketed marker
        like "[static]", or the server's own no-speech flag all mean the room was
        talking, not the person, so nothing is sent to the model. */
-    const read = heard.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|<[^>]*>/g, " ").replace(/[^\p{L}\p{N}]/gu, "");
+    const read = hasContentWord(heard);
     if (noSpeech || !read) {
       setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se."));
       setPhase("idle"); busy = false; return;
