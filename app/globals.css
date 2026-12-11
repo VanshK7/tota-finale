@@ -1,5 +1,5 @@
 :root{
-  --bg:#F5F5F7; --card:#FFFFFF; --ink:#1D1D1F; --ink2:#6E6E73; --ink3:#A1A1A6;
+  --bg:#F5F5F7; --card:#FFFFFF; --ink:#1D1D1F; --ink2:#3C3C41; --ink3:#A1A1A6;
   --green:#0071E3; --green2:#0062C4; --greensoft:#E8F1FD;
   --amber:#FF9F0A; --ambersoft:#FFF4E0; --clay:#D92D20;
   --line:rgba(0,0,0,.07);
@@ -212,6 +212,9 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #sheet .in{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:26px 22px max(24px,env(safe-area-inset-bottom));animation:up .34s var(--ease-out);max-height:90%;overflow:auto}
 @keyframes up{from{transform:translateY(100%)}}
 #sheet h2{font-size:29px;text-align:center;font-weight:600}
+/* reading floor: nothing a patient reads is below 16px */
+.fine{font-size:16px;line-height:1.5;color:var(--ink2)}
+.wcopy .fine{font-size:16.5px;line-height:1.55;color:var(--ink)}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .toast{position:absolute;left:50%;top:64px;width:max-content;max-width:86%;white-space:normal;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14.5px;z-index:50;animation:pop .25s var(--ease-out);text-align:center}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px;box-shadow:var(--shadow-sm)}

@@ -80,10 +80,10 @@ export function buildReportHtml(): string {
   @media print{body{margin:0}}</style></head><body>
   <h1>Weekly voice report</h1>
   <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Toto</div>
+<p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   <h2>This week</h2>
   <div class="row"><b>Days active</b><span>${weekActive} of 7</span></div>
   <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
-  <div class="row"><b>Two-model check</b><span>${(() => { const p = S.picks || []; const answered = p.filter((x) => x.chosen).length; if (!p.length) return "not asked yet"; return `${p.length} asked, ${answered} answered${p.length - answered ? `, ${p.length - answered} left open` : ""}`; })()}</span></div>
   <div class="row"><b>Exercises today</b><span>${esc(exDone)}</span></div>
   <div class="row"><b>Longest aaah (phonation)</b><span>${S.aaahBest}s best</span></div>
   <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>
@@ -93,7 +93,6 @@ export function buildReportHtml(): string {
   <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
   <div class="trend"><div><b>Maximum phonation duration (aaah)</b><small>average ${fmt(aaah, " s")} of steady ah</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
-  <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
   return html;

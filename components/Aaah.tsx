@@ -84,7 +84,9 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>
-        <div className="fine">{L("आपका सबसे अच्छा", "Your best", "Aapka sabse achha")}: {S.aaahBest.toFixed(1)} {L("सेकंड", "seconds", "second")}</div>
+        <div className="fine">{S.sessions.some((x) => !x.sample)
+          ? <>{L("आपका सबसे अच्छा", "Your best", "Aapka sabse achha")}: {S.aaahBest.toFixed(1)} {L("सेकंड", "seconds", "second")}</>
+          : <>{L("उदाहरण:", "Example:", "Udaharan:")} {S.aaahBest.toFixed(1)} {L("सेकंड", "seconds", "second")}</>}</div>
       </div>
     </>
   );

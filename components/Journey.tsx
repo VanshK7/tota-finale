@@ -10,13 +10,13 @@ export default function Journey() {
   const t = S.today;
   const nodes = [
     { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
-    { id: "aaah", icn: "wind", b: "Wake Toto", s: "", done: t.aaah, rx: !!S.rx.aaah },
-    { id: "read", icn: "book", b: "Read Aloud", s: "", done: t.read, rx: !!S.rx.read },
-    { id: "fluency", icn: "tag", b: "Name Things", s: "", done: t.fluency, rx: false },
-    { id: "loud", icn: "note", b: "Strong Voice", s: "", done: t.loud, rx: !!S.rx.loud },
-    { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
-    { id: "breath", icn: "leaf", b: "Calm Breathing", s: "", done: t.breath, rx: !!S.rx.breath },
-    { id: "oromotor", icn: "heart", b: "Tongue & Jaw", s: "", done: t.oromotor, rx: false },
+    { id: "aaah", icn: "wind", b: L("तोतो को जगाएँ", "Wake Toto", "Toto ko jagayein"), s: "", done: t.aaah, rx: !!S.rx.aaah },
+    { id: "read", icn: "book", b: L("ज़ोर से पढ़ें", "Read Aloud", "Zor se padhein"), s: "", done: t.read, rx: !!S.rx.read },
+    { id: "fluency", icn: "tag", b: L("नाम बताइए", "Name Things", "Naam bataiye"), s: "", done: t.fluency, rx: false },
+    { id: "loud", icn: "note", b: L("ऊँची आवाज़", "Strong Voice", "Oonchi awaaz"), s: "", done: t.loud, rx: !!S.rx.loud },
+    { id: "melody", icn: "wave", b: L("सुर की कसरत", "Melody Voice", "Sur ki kasrat"), s: "", done: t.melody, rx: !!S.rx.melody },
+    { id: "breath", icn: "leaf", b: L("धीमी साँस", "Calm Breathing", "Dheemi saans"), s: "", done: t.breath, rx: !!S.rx.breath },
+    { id: "oromotor", icn: "heart", b: L("जीभ और जबड़ा", "Tongue & Jaw", "Jeebh aur jabda"), s: "", done: t.oromotor, rx: false },
   ];
   // Adaptive pick: badge the one exercise that helps most today.
   // Doctor's plan first, then weakest skill, then what you have not done lately.
@@ -48,9 +48,6 @@ export default function Journey() {
       </div>
       <div className="jwrap">
       <div className="jpath">
-        {nodes.some((n) => n.rx && !n.done) && (
-          <div className="jrxnote"><Ic n="clip" s={13} /> {L("निशान वाले गेम्स डॉक्टर के प्लान से हैं", "Marked games come from your doctor's plan", "Marked games doctor ke plan se hain")}</div>
-        )}
         {nodes.map((n) => {
           const cur = !n.done && !curSet; if (cur) curSet = true;
           return (
