@@ -423,7 +423,10 @@ export async function talk() {
        the second handler is missing or empty there is no comparison to make, and
        no card is manufactured out of a single engine. */
     if (heard && other && contentDiff(heard, other)) {
-      st.ui.me = heard;
+      /* The card is the only thing claiming a reading while the question is
+         open. A "you said" bubble above it would assert one of the two answers
+         the person is being asked to choose between. */
+      st.ui.me = null;
       st.ui.confirm = {
         text: heard, alts: [heard, other], agree: false,
         engines: { sarvam: other, gemini: heard },
@@ -517,6 +520,9 @@ export function pickConfirm(i: number) {
   const chosen = c.alts[i];
   if (!chosen) return;
   st.ui.confirm = null;
+  /* After a tap the bubble shows the tapped reading, which is the only reading
+     on screen from that moment on. */
+  st.ui.me = chosen;
   /* A fact pulled from a sentence the person says was misheard must not stay in
      the memory book, so everything this turn remembered is dropped and the turn
      runs again from the reading the person picked. */

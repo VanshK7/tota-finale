@@ -89,13 +89,20 @@ export default function Today() {
                   const to = idx < 0 ? Math.min(toks.length, 6) : Math.min(toks.length, idx + 3);
                   return (
                     <button key={i} className="opt" onClick={() => pickConfirm(i)}>
-                      {from > 0 && <span className="dim">… </span>}
-                      {toks.slice(from, to).map((tok, k) => (
-                        <span key={k} className={hotBare.has(bare(tok)) ? "mark" : "dim"}>
-                          {S.lang === "hinglish" ? toRoman(tok) : tok}{k < to - from - 1 ? " " : ""}
-                        </span>
-                      ))}
-                      {to < toks.length && <span className="dim"> …</span>}
+                      {/* When there is no word-level diff to show, the reading is
+                          rendered plainly: greying every word makes a tappable
+                          option look disabled. */}
+                      {hotBare.size === 0
+                        ? <>{from > 0 ? "… " : ""}{toks.slice(from, to).join(" ")}{to < toks.length ? " …" : ""}</>
+                        : <>
+                            {from > 0 && <span className="dim">… </span>}
+                            {toks.slice(from, to).map((tok, k) => (
+                              <span key={k} className={hotBare.has(bare(tok)) ? "mark" : "dim"}>
+                                {S.lang === "hinglish" ? toRoman(tok) : tok}{k < to - from - 1 ? " " : ""}
+                              </span>
+                            ))}
+                            {to < toks.length && <span className="dim"> …</span>}
+                          </>}
                     </button>
                   );
                 })}
