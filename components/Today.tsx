@@ -138,7 +138,9 @@ export default function Today() {
           </div>
           <div className="micwrap">
             <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label={thinking ? L("तोतो सोच रही है", "Toto is thinking", "Toto soch rahi hai") : "Talk to Toto"} aria-disabled={thinking || undefined}><span className="lvl"></span><MicSvg /></button>
-            <div className="miclabel" id="miclabel">
+            {/* One wait, one indicator: while the turn is in flight the bubble and the
+                slow line carry it, so the label under the mic stays out of the way. */}
+            <div className={"miclabel" + (thinking ? " quiet" : "")} id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
             </div>
             <button className={"typebtn kbquiet" + (typing ? " on" : "")} data-act="typetoggle" aria-label={L("लिखकर बताइए", "Type instead")} aria-expanded={typing} onClick={() => setTyping((x) => !x)}><Ic n="kb" s={24} />{typing ? <span className="lbl">{L("लिखकर बताइए", "Type instead")}</span> : null}</button>
