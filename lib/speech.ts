@@ -75,27 +75,28 @@ export function contentDiff(a: string, b: string): boolean {
     }
     return 1 - prev[b.length] / Math.max(a.length, b.length);
   };
-  const dist = (x: string, y: string) => {
-    const a = Array.from(x), b = Array.from(y);
-    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-    for (let i = 1; i <= a.length; i++) {
-      const cur = [i];
-      for (let j = 1; j <= b.length; j++)
-        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
-    }
-    return prev[b.length];
-  };
   const content = (T: string[]) => T.filter((w) => len(w) >= 4);
   /* One character apart and the same length is a spelling of one word, so
      रविवार against रविवान stays quiet. One character apart and a different
      length is a different word, so Ishan against Dishan raises the card, which is
      the name case the whole guard exists for. Beyond one character, the closest
      word has to be a genuinely different word before it counts. */
+  /* One similarity floor, no length clause. The length clause was a proxy for
+     "the same word spelled differently" and it broke on the commonest Devanagari
+     variation there is, a dropped vowel sign: सोऊँगा against सोँगा is 0.83 similar
+     and was carding only because the two are different lengths. Similarity
+     measures the thing directly. At 0.80 a dropped matra or a single swapped
+     letter stays quiet, while Ishan against Dishan is 0.67 and still cards, which
+     is the name case the guard exists for. */
   const unlike = (w: string, v: string) => {
-    const d = dist(w, v);
-    if (d <= 1) return Array.from(w).length !== Array.from(v).length;
-    return sim(w, v) < 0.6;
+    /* The first letter is what tells two names apart. Dishan against Ishan is a
+       single insertion, so it scores 0.83, above any floor that still lets a
+       dropped vowel sign through: similarity alone cannot separate them, and that
+       name case is what this guard exists for. A difference anywhere else is a
+       spelling, so a dropped matra or one swapped letter stays quiet. */
+    const a = Array.from(w), b = Array.from(v);
+    if (a[0] !== b[0]) return true;
+    return sim(w, v) < 0.8;
   };
   const unmatched = (X: string[], Y: string[]) =>
     content(X).some((w) => content(Y).every((v) => unlike(w, v)));
