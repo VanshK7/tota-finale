@@ -2,12 +2,11 @@
 import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase, FlowBeat } from "./store";
 import { L, hasDeva, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt"
-import { KIND_ICON } from "./icons";
 import { post, listen, listen2, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, speakStream, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine, noteUserAction } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { startSTT } from "./stt";
-import { mem2On, remember, vetOps, applyOps } from "./memops";
+import { remember, type MemoryChange } from "./memops";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -176,8 +175,8 @@ SAFETY: Never mention or guess any illness, never diagnose, never give medical a
 It is ${part}, ${nowName}, ${nowDate}. That is today's real weekday and date: never say a different weekday is today, never call a past or future day "aaj", and never say a weekday is coming unless they told you about it.
 Today they have done ${S.today.turns} chat turns; streak ${streak()} days.
 WHAT YOU REMEMBER:\n${mem || "(nothing yet)"}
-Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "memory": [{"fact": string, "kind": "family|food|music|place|health|routine|other"}], "mood": "warm|happy|gentle", "topic": string or null}. "lang" is the session language and never anything else: "hi" only for a Hindi session, "en" only for English, "hinglish" only for Hinglish. "speak" is never empty: it is the exact text the voice reads, so for "hi" it is Devanagari, for "hinglish" it is Devanagari even though "reply" is Roman, and for "en" it is the English reply. "topic" = the main thing the user talked about this turn, as a 1-3 word lowercase English noun phrase (like "cricket" or "morning walk"), null if nothing specific.
-"memory" = what the person told you this turn that you did not already know, as short English third-person statements about them. A new detail inside something you already remember still counts and must be recorded: if you know the daughter visited, then "she stayed two hours and then went home" is new. Never add a detail they did not say, and never restate a fact you hold with no new detail in it (empty array then). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
+Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "mood": "warm|happy|gentle", "topic": string or null}. "lang" is the session language and never anything else: "hi" only for a Hindi session, "en" only for English, "hinglish" only for Hinglish. "speak" is never empty: it is the exact text the voice reads, so for "hi" it is Devanagari, for "hinglish" it is Devanagari even though "reply" is Roman, and for "en" it is the English reply. "topic" = the main thing the user talked about this turn, as a 1-3 word lowercase English noun phrase (like "cricket" or "morning walk"), null if nothing specific.
+If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
 }
 
 export async function turn(userText: string, opts: { start?: boolean; replace?: boolean; silent?: boolean } = {}): Promise<string | null> {
@@ -202,9 +201,9 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
       if (!swapped) S.chat.push({ role: "user", text: userText });
     } else { S.chat.push({ role: "user", text: userText }); S.today.turns++; }
     st.ui.me = userText;
-    lastTurnAt = Date.now(); lastTurnText = userText;
+    enqueueMemory(userText);
   }
-  let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
+  let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null };
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
   catch (e) {
     if (start) {
@@ -245,38 +244,7 @@ export async function turn(userText: string, opts: { start?: boolean; replace?: 
   }
   lastVoice = voiceOf((speakT || reply).trim() || reply);
   S.chat.push({ role: "assistant", text: reply });
-  /* With mem2 on, the extraction call owns the book. The inline array stays as a
-     fallback only, because running both wrote the same fact twice and the inline
-     path can only ever append. */
-  if (!mem2On()) (j.memory || []).forEach((m) => {
-    if (!m || !m.fact) return; const f = String(m.fact).trim();
-    if (S.mem.some((x) => normT(x.fact) === normT(f))) return;
-    S.mem.push({ fact: f, kind: KIND_ICON[m.kind || "other"] ? (m.kind as string) : "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() });
-    const short = f.length > 42 ? f.slice(0, 42).replace(/\s+\S*$/, "") + "…" : f;
-    toast("Toto will remember: " + short);
-  });
   save(); checkDone();
-  /* P1 memory rewrite, behind toto.mem2 until it is measured. Runs after the
-     reply is already spoken, so it never sits on the critical path. Every
-     operation has to quote the person's own words or it is dropped, and an
-     update has to name a memory that exists. */
-  if (mem2On() && userText) {
-    const said = userText;
-    remember(said, st.S.mem).then((ops) => {
-      if (!ops || !ops.length) return;
-      const vetted = vetOps(ops, said, st.S.mem, (m) => console.log("[mem2] " + m));
-      console.log("[mem2] ops=" + JSON.stringify(ops) + " kept=" + vetted.length);
-      if (!vetted.length) return;
-      const res = applyOps(st.S.mem, vetted);
-      /* persist(), not save(): save() writes storage without telling the store's
-         subscribers, so the memory panel kept rendering the list it had before the
-         write while the header count moved on. */
-      st.S.mem = res.mem; persist();
-      console.log("[mem2] applied added=" + JSON.stringify(res.added) + " replaced=" + JSON.stringify(res.replaced));
-      if (res.added.length) toast("Toto will remember: " + res.added[0].slice(0, 42));
-      else if (res.replaced.length) toast("Toto updated a memory");
-    }).catch(() => { /* the book is usable without this */ });
-  }
   if (j.topic) S.lastTopic = String(j.topic).toLowerCase().slice(0, 30);
   if (silent) { setPhase("idle"); return reply; }
   setSay(reply);
@@ -297,10 +265,30 @@ let lastVoice: { text: string; lang: "hi" | "en" } | null = null;
 let confirmSeq = 0;
 let turnSeq = 0;
 let comparing = false;
-/* When the current turn started, so a correction can undo what the misheard
-   sentence put into the memory book. */
-let lastTurnAt = 0;
-let lastTurnText = "";
+/* Serialize memory writes so a correction sees the preceding fact even if
+   the speaker starts the next turn before the extraction comes back. */
+let memoryQueue = Promise.resolve();
+let latestMemory: { canceled: boolean; change?: MemoryChange } | undefined;
+function enqueueMemory(said: string) {
+  const state: NonNullable<typeof latestMemory> = { canceled: false };
+  latestMemory = state;
+  memoryQueue = memoryQueue.then(async () => {
+    if (state.canceled) return;
+    const st = getStore();
+    const change = await remember(said, () => st.S.mem);
+    if (state.canceled || !change) return;
+    const i = change.before ? st.S.mem.indexOf(change.before) : -1;
+    if (change.before && i === -1) return; // target was edited while comparing
+    if (!change.before && st.S.mem.some((m) => m.fact === change.after.fact)) return;
+    st.S.mem = i < 0 ? [...st.S.mem, change.after] : st.S.mem.map((m, j) => j === i ? change.after : m);
+    state.change = change;
+    persist();
+    console.log("[mem2] " + (change.before ? "applied replace" : "applied add"));
+    toast(change.before
+      ? L("तोतो ने याद ठीक की", "Toto updated a memory", "Toto ne yaad update ki")
+      : L("तोतो इसे याद रखेगा", "Toto saved a memory", "Toto ne yaad save ki"));
+  }).catch(() => { /* A failed extraction must not interrupt the chat. */ });
+}
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
@@ -466,7 +454,11 @@ export function pickConfirm(i: number) {
   /* A fact pulled from a sentence the person says was misheard must not stay in
      the memory book, so everything this turn remembered is dropped and the turn
      runs again from the reading the person picked. */
-  st.S.mem = st.S.mem.filter((m) => !(m.src === "talk" && (m.ts || 0) >= lastTurnAt));
+  if (latestMemory) {
+    latestMemory.canceled = true;
+    const change = latestMemory.change;
+    if (change) st.S.mem = st.S.mem.flatMap((m) => m === change.after ? (change.before ? [change.before] : []) : [m]);
+  }
   st.S.picks = [...(st.S.picks || []), { first: c.text, chosen, alts: c.alts, ts: Date.now() }];
   save(); emit();
   toast(L("ठीक है, वही मान लिया।", "Got it, that is what you said.", "Theek hai, wahi maan liya."));

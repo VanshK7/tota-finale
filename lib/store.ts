@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; sample?: boolean; updated?: boolean };
+export type Mem = { fact: string; matchFact?: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; sample?: boolean; updated?: boolean };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
