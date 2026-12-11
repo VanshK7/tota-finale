@@ -9,7 +9,7 @@ import { startSTT } from "./stt";
 import { remember, type MemoryChange } from "./memops";
 import { withoutMemoryPromise } from "./memoryPromise";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, filterReply, replySentences } from "./talkflow";
-import { hasContentWord } from "./speech";
+import { hasContentWord, contentDiff } from "./speech";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -380,6 +380,7 @@ export async function talk() {
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     let heard = "";
+    let other = "";
     let noSpeech = false;
     try {
       /* The mic has closed, so the turn ends here: send the end event instead of
@@ -392,17 +393,17 @@ export async function talk() {
          backend whenever Sarvam errors. Streaming sits above this block behind
          toto.stt. Nothing sits below it, so a dead turn ends on the
          could-not-hear line rather than on silence. */
+      /* Both handlers on the same recording, in parallel so a turn does not pay
+         double latency. listen2 is the transcription we use; listen is the
+         second opinion. Two calls to one handler can only agree with itself, so
+         the comparison has to be across handlers. */
       if (!heard) {
-        try {
-          const r2 = await listen2(rec, "", langOf());
-          const j2 = r2 as unknown as { gemini?: string; text?: string };
-          heard = (j2 && (j2.gemini || j2.text)) || "";
-        } catch { /* fall through to the old handler */ }
-      }
-      if (!heard) {
-        const res = await listen(rec);
-        heard = (res && res.text) || "";
-        noSpeech = Boolean(res && res.no_speech);
+        const [a, b] = await Promise.allSettled([listen(rec), listen2(rec, "", langOf())]);
+        const bTxt = b.status === "fulfilled" ? ((b.value as { gemini?: string; text?: string })?.gemini || (b.value as { text?: string })?.text || "") : "";
+        const aTxt = a.status === "fulfilled" ? ((a.value as { text?: string })?.text || "") : "";
+        heard = bTxt || aTxt;
+        other = bTxt ? aTxt : "";
+        noSpeech = a.status === "fulfilled" ? Boolean((a.value as { no_speech?: boolean })?.no_speech) : false;
       }
       const words = normT(heard).split(" ").filter(Boolean).length;
       const m = measures(rec, words); saveSession(m, { src: "talk" });
@@ -416,29 +417,20 @@ export async function talk() {
       setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se."));
       setPhase("idle"); busy = false; return;
     }
-    /* Ask before composing, not after. A second pass on the same audio that
-       moves is the one honest signal we have that a name or a day may be wrong,
-       and a reply built on the wrong reading is worse than a question. The card
-       carries both readings so one tap settles it; the turn then runs from the
-       reading the person picked, which is also when memory gets written, so a
-       misheard name can never reach the book. */
-    if (heard) {
-      try {
-        const j = await withTimeout(listen2(rec, heard, langOf()), 6000);
-        const alts: string[] = Array.isArray(j?.alts) ? (j!.alts as string[]).filter((a) => !!a) : [];
-        const dist = Number((j as { dist?: number } | null)?.dist ?? 1);
-        if (j && j.agree === false && alts.length >= 2 && dist > 0.25) {
-          const w = (j.words || {}) as { subs?: [string, string][]; dropped?: string[]; added?: string[] };
-          st.ui.me = heard;
-          st.ui.confirm = {
-            text: heard, alts, agree: false,
-            engines: { sarvam: heard, gemini: (j as { gemini?: string }).gemini || "" },
-            diff: { subs: w.subs || [], dropped: w.dropped || [], added: w.added || [] },
-          };
-          setSay(""); setPhase("idle"); busy = false; emit();
-          return;
-        }
-      } catch { /* no second opinion is not a reason to block a turn */ }
+    /* Ask before composing, not after. Two handlers reading the same recording
+       differently is the one honest signal we have that a name or a day may be
+       wrong, and a reply built on the wrong reading is worse than a question. If
+       the second handler is missing or empty there is no comparison to make, and
+       no card is manufactured out of a single engine. */
+    if (heard && other && contentDiff(heard, other)) {
+      st.ui.me = heard;
+      st.ui.confirm = {
+        text: heard, alts: [heard, other], agree: false,
+        engines: { sarvam: other, gemini: heard },
+        diff: { subs: [], dropped: [], added: [] },
+      };
+      setSay(""); setPhase("idle"); busy = false; emit();
+      return;
     }
     busy = false; setPhase("idle");
     /* The flow moves on now so the next beat is ready either way, but its line is
