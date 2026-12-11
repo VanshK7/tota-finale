@@ -12,8 +12,14 @@ if (!KEY)
       "app will look like the backend is down. Set it in .env.local for local runs, " +
       "or test on a preview deployment, which inherits the project env.",
   );
-const MIN_LIMIT = Number(process.env.TOTA_RATE_PER_MIN || 30);
-const DAY_LIMIT = Number(process.env.TOTA_RATE_PER_DAY || 200);
+/* One turn costs four to five calls (listen, listen2, two chat, one TTS), so a
+   per-minute ceiling of 30 was really seven turns a minute for a whole address.
+   On venue wifi every judge shares one NAT address, which is exactly the shape
+   that trips it. These ceilings still stop abuse, and they no longer shape
+   normal use: 240 a minute is about fifty turns, 5000 a day is about a thousand.
+   Override with TOTA_RATE_PER_MIN / TOTA_RATE_PER_DAY if a real event needs more. */
+const MIN_LIMIT = Number(process.env.TOTA_RATE_PER_MIN || 240);
+const DAY_LIMIT = Number(process.env.TOTA_RATE_PER_DAY || 5000);
 
 export const dynamic = "force-dynamic";
 
