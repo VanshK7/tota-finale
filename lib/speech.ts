@@ -75,12 +75,30 @@ export function contentDiff(a: string, b: string): boolean {
     }
     return 1 - prev[b.length] / Math.max(a.length, b.length);
   };
+  const dist = (x: string, y: string) => {
+    const a = Array.from(x), b = Array.from(y);
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  };
   const content = (T: string[]) => T.filter((w) => len(w) >= 4);
+  /* One character apart and the same length is a spelling of one word, so
+     रविवार against रविवान stays quiet. One character apart and a different
+     length is a different word, so Ishan against Dishan raises the card, which is
+     the name case the whole guard exists for. Beyond one character, the closest
+     word has to be a genuinely different word before it counts. */
+  const unlike = (w: string, v: string) => {
+    const d = dist(w, v);
+    if (d <= 1) return Array.from(w).length !== Array.from(v).length;
+    return sim(w, v) < 0.6;
+  };
   const unmatched = (X: string[], Y: string[]) =>
-    content(X).some((w) => {
-      const best = content(Y).reduce((m, v) => Math.max(m, sim(w, v)), 0);
-      return best < 0.6;
-    });
+    content(X).some((w) => content(Y).every((v) => unlike(w, v)));
   if (unmatched(A, B) || unmatched(B, A)) return true;
   return A.length <= 2 && B.length <= 2;
 }
