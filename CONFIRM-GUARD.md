@@ -44,3 +44,21 @@ Await the second call before `turn(heard)` and, when it disagrees, set
 text. Everything else (reply, TTS, memory) stays as it is.
 
 Cost: one extra call per turn, about 0.3 to 1.7 s measured.
+
+## For the demo script: what to say about noisy rooms
+
+The honest answer, and the one the evidence supports: Toto asks rather than
+guesses. On a genuinely noisy clip the two handlers disagree on the name, the
+card comes up, and nothing is written down until the person taps. Measured on the
+5 dB clip across four runs, the name came back as Pradeshal, Tideshaw, Pradeshara
+and Dishan, and never as the name actually spoken. That is the case the card
+exists for.
+
+Do not claim Toto understands noisy rooms. Claim that it refuses to write down
+what it could not verify, which is true and is the more interesting claim.
+
+## What the client cannot do
+
+The card cannot recover the right reading from bad audio: at 5 dB both readings
+are wrong. The client asks; only the audio, or the backend level gate, decides
+whether there was anything to hear.
