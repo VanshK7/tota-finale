@@ -155,7 +155,7 @@ export default function Family() {
       {tabs}
       <div className="card">
         <h3>{L("हफ़्ते की रिपोर्ट", "Weekly report", "Hafte ki report")}</h3>
-        <p>{L("देखभाल करने वालों के लिए हफ़्ते का एक पन्ना, छापने या PDF में सहेजने के लिए तैयार।", "A one-page summary of the week for the care team, ready to print or save as PDF.", "Dekhbhal karne walon ke liye hafte ka ek panna, chhapne ya PDF mein sahejne ke liye taiyar.")}</p>
+        <p>{L("देखभाल करने वालों के लिए हफ़्ते का एक पन्ना, छापने या PDF में सहेजने के लिए तैयार।", "A one-page summary of the week for the care team, ready to print or save as PDF.", "Dekhbhaal karne walon ke liye hafte ka ek panna, chhapne ya PDF mein sahejne ke liye taiyar.")}</p>
         <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => setReport(buildReportHtml())}>{L("रिपोर्ट खोलिए", "Open report", "Report kholiye")}</button>
       </div>
       <div className="card" data-act="recordings">
