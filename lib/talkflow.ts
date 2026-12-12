@@ -15,6 +15,13 @@ export type Part = "morning" | "afternoon" | "evening" | "night";
 
 /* Which part of the day it is, in the person's own clock. The opener and the
    next question both follow it, so Toto never asks about the morning at night. */
+/* The one greeting word for each part of the day. The header and the offline
+   fallback both read it, so neither can drift from the opener Toto speaks. */
+export function greetWord(part: Part, lang: Lang): string {
+  if (lang === "hi") return part === "morning" ? "सुप्रभात" : part === "evening" ? "शुभ संध्या" : "नमस्ते";
+  return part === "morning" ? "Good morning" : part === "afternoon" ? "Good afternoon" : part === "evening" ? "Good evening" : "Hello";
+}
+
 export function partOfDay(hour = new Date().getHours()): Part {
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 17) return "afternoon";

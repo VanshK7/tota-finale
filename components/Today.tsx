@@ -2,6 +2,7 @@
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
+import { greetWord, partOfDay } from "@/lib/talkflow";
 import { Ic, MicSvg } from "@/lib/icons";
 import { warmPool } from "@/lib/audio";
 import { useEffect } from "react";
@@ -30,8 +31,7 @@ export default function Today() {
     const b = window.setTimeout(toBottom, 460);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, [ui.say, ui.me, ui.flow.step, ui.phase]);
-  const h = new Date().getHours();
-  const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
+  const g = greetWord(partOfDay(), S.lang);
   const t = S.today;
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
   const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;

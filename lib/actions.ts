@@ -6,7 +6,7 @@ import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
+import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay, greetWord } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -163,7 +163,7 @@ export async function flowAnswer(text: string) {
 
 export function systemPrompt() {
   const S = getStore().S;
-  const h = new Date().getHours(), part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+  const part = partOfDay();
   const mem = S.mem.slice(-24).map((m) => `- [${m.src === "doctor" ? "doctor note" : m.src === "family" ? "family note" : "told Toto"}] ${m.fact}`).join("\n");
   return `You are Toto (तोतो), a warm, playful parrot who is the daily friend of ${S.name}, an older person in India who may find speaking effortful. Address them by name with the affectionate honorific "ji" (like "Ramesh ji"), unless their name already ends in "ji" or they ask otherwise. You talk by voice, so keep it short and natural.
 STYLE: 1 or 2 short sentences, at most 28 words. Warm, curious, a little humour, never childish. No emoji, ever. Ask ONE easy question that invites them to talk about their own life (family, food, songs, hometown, today). Use at most one remembered fact per reply, naturally, so they feel remembered.
@@ -172,7 +172,7 @@ SAFETY: Never mention or guess any illness, never diagnose, never give medical a
 It is ${part}. Today they have done ${S.today.turns} chat turns; streak ${streak()} days.
 WHAT YOU REMEMBER:\n${mem || "(nothing yet)"}
 Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "memory": [{"fact": string, "kind": "family|food|music|place|health|routine|other"}], "mood": "warm|happy|gentle", "topic": string or null}. "topic" = the main thing the user talked about this turn, as a 1-3 word lowercase English noun phrase (like "cricket" or "morning walk"), null if nothing specific.
-"memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
+"memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this time of day (${part}) by name and mention one remembered thing.`;
 }
 
 export async function turn(userText: string, opts: { start?: boolean } = {}) {
@@ -186,11 +186,11 @@ export async function turn(userText: string, opts: { start?: boolean } = {}) {
   try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
   catch (e) {
     if (start) {
-      const hh = new Date().getHours(), prt = hh < 12 ? "morning" : hh < 17 ? "afternoon" : "evening";
+      const prt = partOfDay();
       setSay(L(
-        (prt === "morning" ? "सुप्रभात" : "नमस्ते") + " " + S.name + "! आपको देखकर अच्छा लगा।",
-        "Good " + prt + ", " + S.name + "! It's good to see you.",
-        "Good " + prt + ", " + S.name + "! Aapko dekh ke acha laga."));
+        greetWord(prt, "hi") + " " + S.name + "! आपको देखकर अच्छा लगा।",
+        greetWord(prt, "en") + ", " + S.name + "! It's good to see you.",
+        greetWord(prt, "hinglish") + ", " + S.name + "! Aapko dekh ke acha laga."));
       setPhase("idle"); return;
     }
     setSay(e instanceof CapError ? e.message
