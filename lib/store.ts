@@ -10,7 +10,7 @@ export type Confirm = { text: string; alts: string[]; agree: boolean; engines: R
    is empty when the card went away unanswered. This is the only place the app
    records which model was right, so it is what the report and the research use. */
 export type Pick = { first: string; chosen: string; alts: string[]; ts: number };
-export type Sheet = { kind: "streak" | "celebrate" } | null;
+export type Sheet = { kind: "streak" | "celebrate" | "lang" } | null;
 export type FlowBeat = { kind: "opener" | "memory" | "follow"; i: number; mem: number };
 export type Flow = { step: "idle" | "ask" | "offer" | "game"; plan: FlowBeat[]; idx: number; cyc: number };
 

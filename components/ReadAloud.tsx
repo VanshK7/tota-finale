@@ -34,8 +34,15 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
      invented and nothing is paraphrased: each line is a transcript of their own
      turn. With fewer than two usable turns the library set is used and the screen
      says so, rather than pretending the words are theirs. */
+  /* The script has to match the language being read. The list was filtered by
+     length only, so switching to English offered a Devanagari sentence under the
+     heading "From your own words": a person asked to read a script they are not
+     reading in. Devanagari for Hindi, Latin for English and Hinglish; when nothing
+     of theirs matches, the library sentence and its honest label take over. */
+  const wantDeva = lk === "hi";
+  const scriptOk = (t: string) => (/[\u0900-\u097F]/.test(t) ? wantDeva : !wantDeva);
   const own = (S.chat || [])
-    .filter((m) => m.role === "user" && m.text && m.text.trim().split(/\s+/).length >= 3 && m.text.trim().length <= 90)
+    .filter((m) => m.role === "user" && m.text && m.text.trim().split(/\s+/).length >= 3 && m.text.trim().length <= 90 && scriptOk(m.text))
     .map((m) => m.text.trim());
   const uniq = Array.from(new Set(own)).reverse();
   const useOwn = uniq.length >= 2;

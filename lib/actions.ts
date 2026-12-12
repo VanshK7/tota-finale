@@ -600,6 +600,10 @@ export function langCycle() {
   toast(({ hi: "हिन्दी", hinglish: "Hinglish", en: "English" } as const)[st.S.lang]);
 }
 
+/* One tap used to cycle the language, so a stray tap mid-demo changed every word on
+   the screen. The dot opens the same three-row choice onboarding uses, and nothing
+   changes until a row is picked. */
+export function openLangSheet() { const st = getStore(); st.ui.sheet = { kind: "lang" }; emit(); }
 export function openStreakSheet() { const st = getStore(); react("chirp"); buzz(8); st.ui.sheet = { kind: "streak" }; emit(); }
 export function closeSheet(nav?: boolean) {
   const st = getStore(); st.ui.sheet = null; emit();
