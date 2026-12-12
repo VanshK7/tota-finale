@@ -120,7 +120,7 @@ export default function Family() {
             <button className="btn green" onClick={() => {
               const v = famNote.trim();
               if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast(L("तोतो इसे याद रखेगी", "Toto will remember this", "Toto ise yaad rakhegi")); setFamNote(""); }
-            }}>{L("जोड़िए", "Add", "Add kijiye")}</button>
+            }}>{L("जोड़िए", "Add", "Jodiye")}</button>
           </div>
         </div>
         {/* Two taps, because this wipes every memory and every session and it used to
@@ -163,7 +163,7 @@ export default function Family() {
           {L("अभ्यास की रिकॉर्डिंग", "Practice recordings", "Practice ki recordings")}
           <button className={"tog" + (recOn ? " on" : "")} aria-label={L("रिकॉर्डिंग दिखाएँ या छिपाएँ", "toggle recordings", "toggle recordings")} aria-pressed={recOn} style={{ marginLeft: "auto" }} onClick={() => { S.recOn = !recOn; persist(); }}></button>
         </h3>
-        <p>{L("सिर्फ़ इस डिवाइस पर रखी जाती हैं। कुछ अपलोड या भेजा नहीं जाता।", "Kept on this device only. Nothing is uploaded or sent.", "Sirf is device par rakhi jaati hain. Kuch upload ya bheja nahi jata.")}</p>
+        <p>{L("सिर्फ़ इस डिवाइस पर रखी जाती हैं। कुछ अपलोड या भेजा नहीं जाता।", "Kept on this device only. Nothing is uploaded or sent.", "Sirf is device par rakhi jaati hain. Kuch bhi upload nahi hota, kuch bahar nahi jaata.")}</p>
         {recOn ? (
           clips.length ? (
             <>
