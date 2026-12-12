@@ -425,7 +425,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .jnode.todo{opacity:.75}
 .jbird{position:absolute;top:-58px;left:50%;transform:translateX(-50%);width:60px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(50,80,40,.18));animation:bob 3.6s ease-in-out infinite}
 .jside{display:flex;align-items:center}
-.jnow{font-size:13px;font-weight:800;color:var(--green)}
+.jnow{font-size:13px;font-weight:800;color:var(--green);margin:0 16px}
 .jfoot{text-align:center;margin-top:18px}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(31,107,74,.10)}50%{box-shadow:0 0 0 14px rgba(31,107,74,.16)}}
 .tleft .miclabel small{margin-left:8px}
