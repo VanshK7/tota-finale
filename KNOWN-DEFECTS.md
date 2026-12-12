@@ -75,3 +75,49 @@ not be used to decide whether to confirm.
 The endpoint also reports `engine: "whisper"`, so a second engine is involved
 somewhere in the handler; which of the two readings is compared could not be
 established from outside, and needs the source.
+
+## A name heard by one engine is treated as fact
+
+Observed 2026-12-12, on production 2e4d754, from the public URL, with the 40-case
+harness and a targeted probe of the same clip.
+
+A proper noun in a sentence that only one engine read is used as though it were
+confirmed. The compare step needs two readings to work, and when the second engine
+returns nothing there is nothing to compare, so by design no card is raised — and
+the single reading then goes into the reply, and into memory, unchecked.
+
+Measured facts:
+- `mx-en-5db.wav` (spoken "My grandson's name is Zishan…") returned a single
+  reading, "…name is Disha…", with the second engine slot empty, no card, and a
+  reply that asserted "Disha". A later run of the same clip returned two readings —
+  "Disha" from the first handler and "Piddesha" from the second, `agree:false`,
+  `dist:1.0` — and the app carded correctly. Same audio, different outcome,
+  because the second engine answered on one run and not the other.
+- `mx-en-0db.wav` came back "Siddhesh" against the spoken "Dishan"; word
+  similarity 0.90, because everything except the name matches.
+- Every sentence with no proper noun in it transcribed exactly at every noise
+  level, including 0 dB: 37 of 37 speech cases in the 2026-12-12 baseline. Only
+  Latin-script names degraded (0.50 to 0.90 similarity).
+- Hindi clips at 5 dB and 0 dB transcribed exactly. The defect is specific to
+  names, not to noise in general.
+
+Reading: the guard's rule — never raise a card from one engine's guess — is right
+and stays. What is missing is a check on the one reading that does arrive when it
+carries a proper noun. Two engines agreeing or disagreeing is the only honest
+signal we have today, and it is absent exactly when the audio is worst.
+
+Not fixed on 2026-12-12, deliberately: the candidate fix (treat a "name-shaped"
+word in a single-engine reading as a question rather than a fact) is a heuristic,
+and a heuristic that misfires interrupts an ordinary sentence with a confirmation
+question in front of a room. Trading a conditional wrong name for an
+unconditional odd interruption, the day before the finale, was the wrong trade.
+
+Fix properly after the finale. The shape worth building: a per-person lexicon of
+the names they have actually used, a soft confirm only for tokens that are both
+capitalised and absent from that lexicon, and a third engine (or a second pass on
+the name segment alone) when a name is in doubt. Nothing in the reply path should
+be changed for this without a full regression cycle to spare.
+
+Consequence for the demo: lead the memory beat with the relationship and the
+event ("मेरी बेटी रविवार को आई थी" transcribed word-perfect at every level), and
+let a name be a bonus rather than the punchline.
