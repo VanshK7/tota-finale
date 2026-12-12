@@ -39,7 +39,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
         onLevel: (lv, _thr, _v, el) => {
           if (el < 1000) { // calibration second: measure the room, not the player
             ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
-            if (el > 800) setMsg(L("ज़ोर से, साफ़ बोलिए!", "Speak up, loud and clear!", "Zor se, saaf boliye!"));
+            if (el > 800) setMsg(L("ज़ोर से, थोड़ा और स्पष्ट बोलिए!", "Speak up, loud and clear!", "Zor se, thoda aur achhe se boliye!"));
             return;
           }
           const amb = ambRef.current ?? 0.005;
@@ -52,7 +52,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
             const last = lastRef.current;
             if (last) strongRef.current += Math.min(el - last, 300);
             setMsg("Strong! Toto is awake");
-          } else if (p < 0.15) setMsg(L("बहुत धीमा है - ज़ोर से बोलिए ताकि तोतो सुन सके", "Too quiet - speak up so Toto can hear you", "Bahut dheema hai - zor se boliye taaki Toto sun sake"));
+          } else if (p < 0.15) setMsg(L("बहुत धीमी है - ज़ोर से बोलिए ताकि तोतो सुन सके", "Too quiet - speak up so Toto can hear you", "Bahut dheemi hai - zor se boliye taaki Toto sun sake"));
           else setMsg(L("बस थोड़ा और - ज़रा ज़ोर से", "Almost there - a little louder", "Bas thoda aur - zara zor se"));
           lastRef.current = el;
         },

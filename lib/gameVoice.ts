@@ -14,7 +14,7 @@ export const GAME_TEXT: Record<GameId, Record<Lang, string>> = {
   aaah: { hi: "एक लंबी, ज़ोरदार \"आआआ\" से तोतो जाग जाते हैं।", en: "One long, loud \"aaah\" wakes Toto.", hinglish: "Ek lambi, zordaar \"aaah\" se Toto jaag jaate hain." },
   read: { hi: "यह वाक्य ज़ोर से, धीरे-धीरे पढ़िए।", en: "Read this sentence out loud, nice and slow.", hinglish: "Yeh vakya zor se, dheere-dheere padhiye." },
   fluency: { hi: "बीस सेकंड में जितने नाम याद आएँ, बोलिए।", en: "Say as many as come to mind in 20 seconds.", hinglish: "Bees second mein jitne naam yaad aayein, boliye." },
-  loud: { hi: "ज़ोर से, साफ़ बोलिए।", en: "Speak up, loud and clear.", hinglish: "Zor se, saaf boliye." },
+  loud: { hi: "ज़ोर से, थोड़ा और स्पष्ट बोलिए।", en: "Speak up, loud and clear.", hinglish: "Zor se, thoda aur achhe se boliye." },
   melody: { hi: "‘ऊ’ कहिए और आवाज़ को नीचे से ऊपर ले जाइए।", en: 'Say "ooo" and glide low to high.', hinglish: "Ooo kahiye aur awaaz ko neeche se upar le jaiye." },
   breath: { hi: "गोले के साथ साँस छोड़िए।", en: "Follow the circle and breathe out.", hinglish: "Gole ke saath saans chhodiye." },
 };

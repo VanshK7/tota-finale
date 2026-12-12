@@ -10,6 +10,8 @@ import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, 
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
+/* Toto says the "let's play a game" line once per session, not before every exercise. */
+let introSaid = false;
 
 export function setPhase(p: Phase) {
   const st = getStore(); st.ui.phase = p;
@@ -125,8 +127,11 @@ async function speakGame(id: string) {
   const vlang = langOf() === "en" ? "en" : "hi";
   const prompt = gamePrompt(id, lang);
   if (!prompt) return;
-  await speak(INTRO[lang], vlang, setPhase);
-  if (getStore().ui.sub !== id) return;
+  if (!introSaid) {
+    introSaid = true;
+    await speak(INTRO[lang], vlang, setPhase);
+    if (getStore().ui.sub !== id) return;
+  }
   await speak(prompt, vlang, setPhase);
 }
 
