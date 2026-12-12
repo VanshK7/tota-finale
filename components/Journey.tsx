@@ -10,13 +10,13 @@ export default function Journey() {
   const { S } = useToto();
   const t = S.today;
   const nodes = [
-    { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
-    { id: "aaah", icn: "wind", b: "Wake Toto", s: "", done: t.aaah, rx: !!S.rx.aaah },
-    { id: "read", icn: "book", b: "Read Aloud", s: "", done: t.read, rx: !!S.rx.read },
-    { id: "fluency", icn: "tag", b: "Name Things", s: "", done: t.fluency, rx: false },
-    { id: "loud", icn: "note", b: "Strong Voice", s: "", done: t.loud, rx: !!S.rx.loud },
-    { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
-    { id: "breath", icn: "leaf", b: "Calm Breathing", s: "", done: t.breath, rx: !!S.rx.breath },
+    { id: "today", icn: "chat", b: L("बातचीत", "Talk", "Baatcheet"), s: "", done: (t.turns || 0) > 0, rx: false },
+    { id: "aaah", icn: "wind", b: L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye"), s: "", done: t.aaah, rx: !!S.rx.aaah },
+    { id: "read", icn: "book", b: L("पढ़कर सुनाइए", "Read Aloud", "Padhkar sunaiye"), s: "", done: t.read, rx: !!S.rx.read },
+    { id: "fluency", icn: "tag", b: L("चीज़ों के नाम", "Name Things", "Cheezon ke naam"), s: "", done: t.fluency, rx: false },
+    { id: "loud", icn: "note", b: L("ज़ोर की आवाज़", "Strong Voice", "Zor ki awaaz"), s: "", done: t.loud, rx: !!S.rx.loud },
+    { id: "melody", icn: "wave", b: L("सुर वाली आवाज़", "Melody Voice", "Sur wali awaaz"), s: "", done: t.melody, rx: !!S.rx.melody },
+    { id: "breath", icn: "leaf", b: L("शांत साँस", "Calm Breathing", "Shaant saans"), s: "", done: t.breath, rx: !!S.rx.breath },
   ];
   // Adaptive pick: badge the one exercise that helps most today.
   // Doctor's plan first, then weakest skill, then what you have not done lately.

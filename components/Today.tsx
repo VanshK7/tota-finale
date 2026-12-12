@@ -87,8 +87,8 @@ export default function Today() {
             )}
             {ui.flow.step === "game" && (
               <div className="choice">
-                <button className="opt" onClick={() => flowGame("loud")}>Strong Voice</button>
-                <button className="opt" onClick={() => flowGame("breath")}>Calm Breathing</button>
+                <button className="opt" onClick={() => flowGame("loud")}>{L("ज़ोर की आवाज़", "Strong Voice", "Zor ki awaaz")}</button>
+                <button className="opt" onClick={() => flowGame("breath")}>{L("शांत साँस", "Calm Breathing", "Shaant saans")}</button>
               </div>
             )}
           </div>
