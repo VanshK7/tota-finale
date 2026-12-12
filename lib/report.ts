@@ -94,7 +94,7 @@ export function buildReportHtml(): string {
   <div class="row"><b>${T("Days active", "सक्रिय दिन", "Active din")}</b><span>${weekActive} / 7${real ? "" : T(" (example)", " (नमूना)", " (sample)")}</span></div>
   <div class="row"><b>${T("Conversations", "बातचीत", "Baatcheet")}</b><span>${T(`${t.turns} today`, `आज ${t.turns}`, `aaj ${t.turns}`)}</span></div>
   <div class="row"><b>${T("Exercises today", "आज के अभ्यास", "Aaj ke exercises")}</b><span>${esc(exDone)}</span></div>
-  <div class="row"><b>${T("Longest aaah (phonation)", "सबसे लंबी आआआ अवधि (फ़ोनेशन)", "Sabse lambi aaah avadhi (phonation)")}</b><span>${T("best " + S.aaahBest + "s", "सबसे अच्छा: " + S.aaahBest + " सेकंड", "best " + S.aaahBest + "s")}</span></div>
+  <div class="row"><b>${T("Longest aaah (phonation)", "सबसे लंबी आआआ अवधि (फ़ोनेशन)", "Sabse lambi aaah avadhi (phonation)")}</b><span>${T(S.aaahBest + "s", S.aaahBest + " सेकंड", S.aaahBest + "s")}</span></div>
   <div class="row"><b>${T("Strong Voice best", "ऊँची आवाज़ सबसे अच्छी", "Oonchi awaaz best")}</b><span>${S.loudBest ? S.loudBest + T("s in the strong zone", " सेकंड ऊँचे दायरे में", " second oonche zone mein") : T("not played yet", "अभी शुरू नहीं किया", "abhi shuru nahi kiya")}</span></div>
   <div class="row"><b>${T("Melody best", "सुर सबसे अच्छा", "Sur best")}</b><span>${S.melodyBest ? S.melodyBest + T(" semitones of glide", " सेमीटोन का सुर", " semitone ka sur") : T("not played yet", "अभी शुरू नहीं किया", "abhi shuru nahi kiya")}</span></div>
   <h2>${T("Two-week trends", "दो हफ़्ते का रुझान", "Do hafte ka trend")}</h2>
