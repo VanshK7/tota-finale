@@ -121,5 +121,7 @@
  "en-IN|Read this sentence out loud, nice and slow.": "/audio/8b8073f4bf5ff069.mp3",
  "en-IN|Speak up, loud and clear.": "/audio/dd8e116ef5452b57.mp3",
  "en-IN|Say \"ooo\" and glide low to high.": "/audio/638bd5180414c3df.mp3",
- "en-IN|Follow the circle and breathe out.": "/audio/52bffd767b6dd1bc.mp3"
+ "en-IN|Follow the circle and breathe out.": "/audio/52bffd767b6dd1bc.mp3",
+ "hi-IN|Zor se, thoda aur achhe se boliye.": "/audio/c4f09768931af249.mp3",
+ "hi-IN|ज़ोर से, थोड़ा और स्पष्ट बोलिए।": "/audio/282eeb09c2306113.mp3"
 }
