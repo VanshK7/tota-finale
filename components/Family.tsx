@@ -18,7 +18,15 @@ export default function Family() {
   const first = S.name.split(" ")[0];
   const d = daily();
   const last = (k: "loud" | "pace" | "pause" | "aaah") => { const x = [...d].reverse().find((r) => r[k] != null); return x ? x[k] : null; };
-  const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), n: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
+  /* The initials belong to the language the screen is in; Latin initials on a
+     Hindi screen are the first thing a reader notices. */
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const dt = addDays(i - 6);
+    const en = ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()];
+    const hi = ["र", "सो", "मं", "बु", "गु", "शु", "श"][dt.getDay()];
+    const hing = ["R", "So", "Ma", "Bu", "Gu", "Shu", "Sh"][dt.getDay()];
+    return { k: dayKey(dt), n: L(hi, en, hing) };
+  });
   const fam = (S.famMode || ui.famMode || "family") === "family";
   const setFam = (m: string) => { S.famMode = m; persist(); };
 
@@ -118,7 +126,7 @@ export default function Family() {
         {/* Two taps, because this wipes every memory and every session and it used to
             sit one tap away on the screen a family member opens. */}
         <p className="fine center">
-          <button className="typebtn" onClick={() => setConfirmReset(true)}>⟳ {L("डेमो फिर से", "Restart demo", "Demo phir se")}</button>
+          <button className="typebtn" onClick={() => setConfirmReset(true)}>⟳ {L("डेमो दोबारा शुरू", "Restart demo", "Demo dobara shuru")}</button>
         </p>
         {confirmReset ? (
           <div className="note" style={{ display: "block" }}>
@@ -178,21 +186,21 @@ export default function Family() {
       </div>
       <div className="card">
         <h3>{L("रोज़ के अभ्यास", "Daily exercises", "Roz ke abhyas")}</h3>
-        <p>{L("किसी को चालू कीजिए, तोतो उसे आज के लक्ष्य में खेल की तरह जोड़ देगी।", "Turn one on and Toto adds it to today's goals as a game.", "Kisi ko chalu kijiye, Toto use aaj ke lakshya mein khel ki tarah jod degi.")}</p>
+        <p>{L("कोई भी अभ्यास चालू कीजिए और तोतो उसे आज के लक्ष्यों में जोड़ देगी।", "Turn one on and Toto adds it to today's goals.", "Koi bhi abhyas chalu kijiye aur Toto use aaj ke lakshyon mein jod degi.")}</p>
         {ex("wind", L("10 सेकंड तक \"आआआ\"", "Sustained \"aaah\" 10 sec", "10 second tak \"aaah\""), L("आवाज़ की अवधि, साँस का सहारा", "phonation time, breath support", "awaaz ki avadhi, saans ka sahara"), "aaah")}
         {ex("note", L("ऊँची आवाज़ का अभ्यास", "Strong Voice practice", "Oonchi awaaz ka abhyas"), L("ऊँचा और साफ़ बोलना", "speaking up, loud and clear", "ooncha aur saaf bolna"), "loud")}
         {ex("wave", L("सुर की कसरत", "Melody Voice glides", "Sur ki kasrat"), L("नीचे से ऊपर तक आवाज़", "voice range, low to high", "neeche se upar tak awaaz"), "melody")}
         {ex("book", L("वाक्य ज़ोर से पढ़ना", "Read sentences aloud", "Vakya zor se padhna"), L("आवाज़ और साफ़ाई के लिए", "for loudness and clarity", "awaaz aur safai ke liye"), "read")}
-        {ex("tag", L("शब्द याद करना", "Word fluency", "Shabd yaad karna"), L("सोचना और बोलना साथ", "thinking and speaking together", "sochna aur bolna saath"), "fluency")}
+        {ex("tag", L("शब्द याद करना", "Word fluency", "Shabd yaad karna"), L("सोचना और बोलना, साथ-साथ", "thinking and speaking together", "sochna aur bolna, saath-saath"), "fluency")}
         {ex("leaf", L("धीमी साँस", "Calm breathing", "Dheemi saans"), L("धीमी साँस, स्थिर आवाज़", "slow breath, steady voice", "dheemi saans, sthir awaaz"), "breath")}
       </div>
       <div className="card">
         <h3>{L("आवाज़ का रुझान", "Voice trends", "Awaaz ka rujhan")} <span className="chip sample">{L("नमूना इतिहास + आज के असली सत्र", "sample history + today's real sessions", "sample itihas + aaj ke asli session")}</span></h3>
-        <p>{L(`तोतो ये बातचीत में चुपचाप नापती है; ${first} को सिर्फ़ हौसला दिखता है।`, `Toto measures these quietly during conversation; ${first} only ever sees encouragement.`, `Toto ye baatcheet mein chupchap naapti hai; ${first} ko sirf hausla dikhta hai.`)}</p>
+        <p>{L(`तोतो यह सब बातचीत में चुपचाप नापती है; ${first} को सिर्फ़ हौसला दिखता है।`, `Toto measures these quietly during conversation; ${first} only ever sees encouragement.`, `Toto ye baatcheet mein chupchap naapti hai; ${first} ko sirf hausla dikhta hai.`)}</p>
         {row(L("आवाज़ की ताक़त", "Voice strength", "Awaaz ki taqat"), L("कितनी ऊँची बोलते हैं", "how loudly they speak", "kitni oonchi bolte hain"), "loud", "#2FA85A", "/100")}
         {row(L("बोलने की रफ़्तार", "Speaking pace", "Bolne ki raftaar"), L("प्रति मिनट शब्द", "words per minute", "per minute shabd"), "pace", "#4DB6E8", L(" शब्द/मिनट", " wpm", " shabd/min"))}
         {row(L("रुकाव", "Pauses", "Rukaav"), L("प्रति मिनट (कम बेहतर)", "per minute (fewer is better)", "per minute (kam behtar)"), "pause", "#FF9A1F", L("/मिनट", "/min", "/min"))}
-        {row(L("सबसे लंबा आआआ", "Longest aaah", "Sabse lamba aaah"), L("साँस का सहारा, सेकंड", "breath support, seconds", "saans ka sahara, second"), "aaah", "#7A4FD6", L(" से", " s", " s"), 1)}
+        {row(L("सबसे लंबी आआआ अवधि", "Longest aaah", "Sabse lambi aaah avadhi"), L("साँस का सहारा, सेकंड", "breath support, seconds", "saans ka sahara, second"), "aaah", "#7A4FD6", L(" से", " s", " s"), 1)}
         <p className="fine">{L("यह सेहत का हिसाब है, इलाज या निदान नहीं। कोई बदलाव दिखे तो डॉक्टर से बात कीजिए।", "This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.", "Yeh sehat ka hisaab hai, ilaaj ya nidaan nahi. Koi badlav dikhe to doctor se baat kijiye.")}</p>
       </div>
       <div className="card">

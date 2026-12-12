@@ -56,7 +56,7 @@ export function buildReportHtml(): string {
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
   const t = S.today;
-  const exDone = [t.aaah && T("Long aaah", "लंबा आआआ"), t.read && T("Read Aloud", "ज़ोर से पढ़ें"), t.fluency && T("Name Things", "नाम बताइए"), t.loud && T("Strong Voice", "ऊँची आवाज़"), t.breath && T("Calm Breathing", "धीमी साँस"), t.oromotor && T("Tongue & Jaw", "जीभ और जबड़ा"), t.prosody && T("Voice Movement", "आवाज़ की चाल")].filter(Boolean).join(", ") || T("none yet today", "आज अभी कोई नहीं");
+  const exDone = [t.aaah && T("Long aaah", "लंबा आआआ"), t.read && T("Read Aloud", "ज़ोर से पढ़ें"), t.fluency && T("Name Things", "नाम बताइए"), t.loud && T("Strong Voice", "ऊँची आवाज़"), t.breath && T("Calm Breathing", "धीमी साँस"), t.oromotor && T("Tongue & Jaw", "जीभ और जबड़ा"), t.prosody && T("Voice Movement", "आवाज़ की चाल")].filter(Boolean).join(", ") || T("none yet today", "अभी कोई नहीं");
   const weekActive = Object.keys(S.days || {}).filter((k) => S.days[k]).slice(-7).length;
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString(HI() ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -85,16 +85,16 @@ export function buildReportHtml(): string {
   }
   @media print{body{margin:0}}</style></head><body>
   <h1>${T("Weekly voice report", "हफ़्ते की आवाज़ रिपोर्ट")}</h1>
-  <div class="sub">${esc(S.name)} &middot; ${T("week ending", "हफ़्ता ख़त्म")} ${today} &middot; ${T("prepared by Toto", "तोतो द्वारा तैयार")}</div>
+  <div class="sub">${esc(S.name)} &middot; ${T("week ending", "हफ़्ते का अंत")} ${today} &middot; ${T("prepared by Toto", "तोतो द्वारा तैयार")}</div>
 <p class="fine">${T("Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.", "तोतो अभ्यास और बातचीत के दौरान आवाज़ की ऊँचाई, रफ़्तार और रुकाव चुपचाप नापती है। यह सेहत का हिसाब है, इलाज या निदान नहीं। कोई बदलाव दिखे तो देखभाल करने वालों से बात कीजिए। डेमो बिल्ड: नमूना इतिहास और इस डिवाइस के असली सत्र।")}</p>
   ${real ? "" : `<p class="fine"><b>${T("Example data.", "नमूना डेटा।")}</b> ${T("Nothing has been practised on this device yet, so every number below is the demo sample history.", "इस डिवाइस पर अभी कोई अभ्यास नहीं हुआ, इसलिए नीचे के सारे आँकड़े डेमो के नमूना इतिहास हैं।")}</p>`}
   <h2>${T("This week", "इस हफ़्ते")}</h2>
   <div class="row"><b>${T("Days active", "सक्रिय दिन")}</b><span>${weekActive} / 7${real ? "" : T(" (example)", " (नमूना)")}</span></div>
-  <div class="row"><b>${T("Conversations", "बातचीत")}</b><span>${t.turns} ${T("today", "आज")}</span></div>
+  <div class="row"><b>${T("Conversations", "बातचीत")}</b><span>${T(`${t.turns} today`, `आज ${t.turns}`)}</span></div>
   <div class="row"><b>${T("Exercises today", "आज के अभ्यास")}</b><span>${esc(exDone)}</span></div>
-  <div class="row"><b>${T("Longest aaah (phonation)", "सबसे लंबा आआआ (फ़ोनेशन)")}</b><span>${S.aaahBest}${T("s best", " सेकंड सबसे अच्छा")}${real ? "" : T(" (example)", " (नमूना)")}</span></div>
-  <div class="row"><b>${T("Strong Voice best", "ऊँची आवाज़ सबसे अच्छी")}</b><span>${S.loudBest ? S.loudBest + T("s in the strong zone", " सेकंड ऊँचे दायरे में") : T("not played yet", "अभी नहीं खेला")}</span></div>
-  <div class="row"><b>${T("Melody best", "सुर सबसे अच्छा")}</b><span>${S.melodyBest ? S.melodyBest + T(" semitones of glide", " सेमीटोन का सुर") : T("not played yet", "अभी नहीं खेला")}</span></div>
+  <div class="row"><b>${T("Longest aaah (phonation)", "सबसे लंबी आआआ अवधि (फ़ोनेशन)")}</b><span>${T("best " + S.aaahBest + "s", "सबसे अच्छा: " + S.aaahBest + " सेकंड")}${real ? "" : T(" (example)", " (नमूना)")}</span></div>
+  <div class="row"><b>${T("Strong Voice best", "ऊँची आवाज़ सबसे अच्छी")}</b><span>${S.loudBest ? S.loudBest + T("s in the strong zone", " सेकंड ऊँचे दायरे में") : T("not played yet", "अभी शुरू नहीं किया")}</span></div>
+  <div class="row"><b>${T("Melody best", "सुर सबसे अच्छा")}</b><span>${S.melodyBest ? S.melodyBest + T(" semitones of glide", " सेमीटोन का सुर") : T("not played yet", "अभी शुरू नहीं किया")}</span></div>
   <h2>${T("Two-week trends", "दो हफ़्ते का रुझान")}</h2>
   <div class="trend"><div><b>${T("Voice strength", "आवाज़ की ताक़त")}</b><small>${T("average", "औसत")} ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
   <div class="trend"><div><b>${T("Speaking pace", "बोलने की रफ़्तार")}</b><small>${T("average", "औसत")} ${fmt(pace, T(" wpm", " शब्द/मिनट"))}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
