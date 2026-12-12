@@ -123,7 +123,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           </>
         )}
         {micState === "blocked" && (
-          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>{L("माइक बंद है - गोले के साथ चलिए; तोतो सुन नहीं रहे।", "Mic is blocked or unavailable - follow the circle; Toto is not listening.", "Mic band hai - gole ke saath chaliye; Toto sun nahi rahe.")}</div>
+          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>{L("माइक बंद है - गोले के साथ चलिए; तोतो सुन नहीं रही।", "Mic is blocked or unavailable - follow the circle; Toto is not listening.", "Mic band hai - gole ke saath chaliye; Toto sun nahi rahi.")}</div>
         )}
         <div className="dots7" style={{ justifyContent: "center", marginTop: 10 }}>
           {Array.from({ length: CYCLES }).map((_, i) => (

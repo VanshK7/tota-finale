@@ -52,17 +52,21 @@ export default function Journey() {
         {nodes.map((n) => {
           const cur = !n.done && !curSet; if (cur) curSet = true;
           return (
-            <div key={n.id} className={"jrow" + (cur ? " cur" : "")}>
+            /* The whole row is the target. The words are the obvious thing to tap
+               and they used to be dead text beside a button, so a person tapping the
+               exercise name saw nothing happen. One button, icon and label inside it,
+               no nested control. */
+            <button key={n.id} className={"jrow" + (cur ? " cur" : "")} onClick={() => go(n.id)} aria-label={n.b}>
               <div className="jmeta">
                 {cur && <span className="jnow">{L("अभी यहाँ", "You are here")}</span>}
                 <b>{n.b}</b>{n.s ? <span>{n.s}</span> : null}
                 {n.done && <span className="jdone">✓ {L("हो गया", "Done today")}</span>}
               </div>
-              <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.b}>
+              <span className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")}>
                 {cur && <img className="jbird" src="/tota_flying.webp" alt="Toto is waiting here" />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
-              </button>
-            </div>
+              </span>
+            </button>
           );
         })}
       </div>

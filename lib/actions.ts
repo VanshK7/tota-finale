@@ -326,7 +326,7 @@ function enqueueMemory(said: string) {
     console.log("[mem2] " + (change.before ? "applied replace" : "applied add"));
     toast(change.before
       ? L("तोतो ने याद ठीक की", "Toto updated a memory", "Toto ne yaad update ki")
-      : L("तोतो इसे याद रखेगा", "Toto saved a memory", "Toto ne yaad save ki"));
+      : L("तोतो इसे याद रखेगी", "Toto saved a memory", "Toto ne yaad save ki"));
   }).catch(() => { /* A failed extraction must not interrupt the chat. */ });
   return state;
 }
@@ -439,9 +439,20 @@ export async function talk() {
            That is the whole safety condition: a turn that resumed is decided by its
            full audio, so a mid-sentence pause can never be answered as a half
            sentence. */
-        const useEarly = ep && !rec.resumedAfterEarly ? ep : null;
-        if (useEarly) console.log("[spec] using early pair gap=" + (rec.durMs - useEarly.ms));
-        else if (ep) console.log("[spec] discarded early pair, speech resumed");
+        /* Two conditions, because "did not resume" alone is not a guard for the
+           person this app is for: halting speech with long pauses is the normal
+           case, and a second phrase can land quietly enough to stay under the
+           voiced threshold. So the early reading is used only when the tail after
+           the speculative stop is silent by energy as well as by frame count. The
+           wall-clock gap cannot be the test: the trailing-silence window alone is
+           2800 ms, so every ordinary turn shows a gap near 2100 ms after the early
+           stop. Measured instead from the early stop to the last voiced frame, the
+           allowed remainder is zero. */
+        const tailPeak = rec.tailPeak || 0;
+        const quietTail = (rec.tailVoicedMs || 0) === 0 && tailPeak < rec.thr * 1.25;
+        const useEarly = ep && !rec.resumedAfterEarly && quietTail ? ep : null;
+        if (useEarly) console.log("[spec] using early pair gap=" + (rec.durMs - useEarly.ms) + " tailPeak=" + tailPeak.toFixed(4) + " thr=" + rec.thr.toFixed(4));
+        else if (ep) console.log("[spec] discarded early pair resumed=" + rec.resumedAfterEarly + " tailVoiced=" + (rec.tailVoicedMs || 0) + " tailPeak=" + tailPeak.toFixed(4) + " thr=" + rec.thr.toFixed(4));
         const pair = useEarly ? await useEarly.p
           : await withTimeout(Promise.allSettled([listen(rec), listen2(rec, "", langOf())]), 12000);
         if (!pair) {

@@ -7,7 +7,7 @@ import { VOICE } from "./voice";
 import { api } from "./api";
 import { dayKey } from "./store";
 
-export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; room: number; voice: number; roomKnown: boolean; resumedAfterEarly?: boolean };
+export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; room: number; voice: number; roomKnown: boolean; resumedAfterEarly?: boolean; tailVoicedMs?: number; tailPeak?: number };
 
 let micStream: MediaStream | null = null;
 export let player: HTMLAudioElement | null = null;
@@ -88,7 +88,7 @@ export function record(opts: {
       try { src.disconnect(); } catch { /* ignore */ }
       mr.onstop = () => {
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        resolve({ blob, why, spoke, levels, thr: thrOf(), durMs: Date.now() - t0, room: roomAtOpen, voice: median(voicedLevels), roomKnown, resumedAfterEarly });
+        resolve({ blob, why, spoke, levels, thr: thrOf(), durMs: Date.now() - t0, room: roomAtOpen, voice: median(voicedLevels), roomKnown, resumedAfterEarly, tailVoicedMs, tailPeak });
       };
       if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop") as unknown as Event);
     }
@@ -97,6 +97,10 @@ export function record(opts: {
        independent of the primary one, so the turn's own audio, its silence window
        and its ceiling are exactly as they were. */
     let earlyRec: MediaRecorder | null = null, earlyChunks: Blob[] = [], earlySent = false, resumedAfterEarly = false;
+    /* What happened after the speculative stop. Anything at all above the voiced
+       threshold sets resumedAfterEarly; a tail that stays at room level is the only
+       case where the early reading can be trusted to hold the whole utterance. */
+    let tailVoicedMs = 0, tailPeak = 0;
     if (earlyMs > 0 && onEarly) {
       try {
         earlyRec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -122,6 +126,7 @@ export function record(opts: {
            turn must not sit here until the 32 s cap. */
         if (el - voicedSince > HOLD_MS) { finish("max"); return; }
       } else voicedSince = el;
+      if (earlySent) { if (voiced) tailVoicedMs += 50; if (rms > tailPeak) tailPeak = rms; }
       if (earlyRec && spoke && !earlySent && el - lastVoice > earlyMs) {
         earlySent = true;
         const er = earlyRec;

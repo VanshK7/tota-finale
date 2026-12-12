@@ -102,6 +102,7 @@ export default function Family() {
           <h3 style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <img className="mascot-xs" src="/tota_reading.webp" alt="" style={{ width: 44, height: 44, objectFit: "contain" }} />
             <Ic n="flame" s={20} /> {L(`${streak()} दिन का सिलसिला`, `${streak()}-day streak`, `${streak()} din ka streak`)}
+            <span className="chip sample" style={{ marginLeft: "auto" }}>{L("नमूना", "sample", "sample")}</span>
           </h3>
           <div className="dots7">
             {week.map((w) => (<div key={w.k}><i className={S.days[w.k] ? "on" : ""}>{S.days[w.k] ? "✓" : ""}</i>{w.n}</div>))}
@@ -200,7 +201,7 @@ export default function Family() {
         {row(L("आवाज़ की ताक़त", "Voice strength", "Awaaz ki taqat"), L("कितनी ऊँची बोलते हैं", "how loudly they speak", "kitni oonchi bolte hain"), "loud", "#2FA85A", "/100")}
         {row(L("बोलने की रफ़्तार", "Speaking pace", "Bolne ki raftaar"), L("प्रति मिनट शब्द", "words per minute", "words per minute"), "pace", "#4DB6E8", L(" शब्द/मिनट", " wpm", " wpm"))}
         {row(L("रुकाव", "Pauses", "Rukaav"), L("प्रति मिनट (कम बेहतर)", "per minute (fewer is better)", "per minute (kam behtar)"), "pause", "#FF9A1F", L("/मिनट", "/min", "/min"))}
-        {row(L("सबसे लंबी आआआ अवधि", "Longest aaah", "Sabse lambi aaah avadhi"), L("साँस का सहारा, सेकंड", "breath support, seconds", "saans ka sahara, second"), "aaah", "#7A4FD6", L(" से", " s", " s"), 1)}
+        {row(L("सबसे लंबी आआआ अवधि", "Longest aaah", "Sabse lambi aaah avadhi"), L("साँस का सहारा, सेकंड", "breath support, seconds", "saans ka sahara, second"), "aaah", "#7A4FD6", L(" सेकंड", " s", " seconds"), 1)}
         <p className="fine">{L("यह सेहत का हिसाब है, इलाज या निदान नहीं। कोई बदलाव दिखे तो डॉक्टर से बात कीजिए।", "This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.", "Yeh sehat ka hisaab hai, ilaaj ya nidaan nahi. Koi badlav dikhe to doctor se baat kijiye.")}</p>
       </div>
       <div className="card">
@@ -214,6 +215,7 @@ export default function Family() {
           }}>{L("जोड़िए", "Add", "Jodiye")}</button>
         </div>
       </div>
+      <p className="bstamp" aria-label={L("बिल्ड", "Build", "Build")}>{`build ${process.env.NEXT_PUBLIC_BUILD_SHA || "local"} · ${process.env.NEXT_PUBLIC_BUILD_AT || ""}`}</p>
       {/* The report is portalled to the body. Inside #app it was trapped in that
           stacking context and the app header painted over Close and Print, which
           made the report impossible to close on a phone. */}

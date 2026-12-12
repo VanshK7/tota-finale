@@ -30,6 +30,25 @@ function trendPace(first: number[], second: number[]): string {
   return diff > 0 ? T("faster (worth mentioning)", "तेज़ (बात कीजिए)", "tez (baat kijiye)") : T("slower (worth mentioning)", "धीमा (बात कीजिए)", "dheema (baat kijiye)");
 }
 
+/* The colour is the only directional signal in this report, and it was being
+   chosen by matching the English label, which silently dropped it in Hindi and
+   Hinglish. The tone is computed here; the words are only for reading. */
+function trendTone(first: number[], second: number[], lowerBetter = false): "good" | "watch" | "" {
+  if (!first.length || !second.length) return "";
+  const a = first.reduce((x, y) => x + y, 0) / first.length;
+  const b = second.reduce((x, y) => x + y, 0) / second.length;
+  const diff = b - a;
+  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return "";
+  const up = diff > 0;
+  if (lowerBetter) return up ? "watch" : "good";
+  return up ? "good" : "watch";
+}
+function paceTone(first: number[], second: number[]): "good" | "watch" | "" {
+  if (!first.length || !second.length) return "";
+  const a = first.reduce((x, y) => x + y, 0) / first.length;
+  const b = second.reduce((x, y) => x + y, 0) / second.length;
+  return Math.abs(b - a) < Math.max(2, Math.abs(a) * 0.04) ? "" : "watch";
+}
 function trendWord(first: number[], second: number[], lowerBetter = false): string {
   if (!first.length || !second.length) return T("not enough data yet", "अभी पर्याप्त आँकड़े नहीं");
   const a = first.reduce((x, y) => x + y, 0) / first.length;
@@ -40,6 +59,10 @@ function trendWord(first: number[], second: number[], lowerBetter = false): stri
   if (lowerBetter) return up ? T("rising (worth watching)", "बढ़ रहा (ध्यान दें)", "badh raha (dhyan dein)") : T("easing (good)", "कम हो रहा (अच्छा)", "kam ho raha (acha)");
   return up ? T("improving", "सुधर रहा", "sudhar raha") : T("easing (worth watching)", "कम हो रहा (ध्यान दें)", "kam ho raha (dhyan dein)");
 }
+
+/* Which build this report came from. A printed page outlives the deploy, so the
+   page has to say what made it. */
+const BUILD = "build " + (process.env.NEXT_PUBLIC_BUILD_SHA || "local") + " · " + (process.env.NEXT_PUBLIC_BUILD_AT || "");
 
 export function buildReportHtml(): string {
   const S = getStore().S;
@@ -98,10 +121,11 @@ export function buildReportHtml(): string {
   <div class="row"><b>${T("Strong Voice best", "ऊँची आवाज़ सबसे अच्छी", "Oonchi awaaz best")}</b><span>${S.loudBest ? S.loudBest + T("s in the strong zone", " सेकंड ऊँचे दायरे में", " second oonche zone mein") : T("not played yet", "अभी शुरू नहीं किया", "abhi shuru nahi kiya")}</span></div>
   <div class="row"><b>${T("Melody best", "सुर सबसे अच्छा", "Sur best")}</b><span>${S.melodyBest ? S.melodyBest + T(" semitones of glide", " सेमीटोन का सुर", " semitone ka sur") : T("not played yet", "अभी शुरू नहीं किया", "abhi shuru nahi kiya")}</span></div>
   <h2>${T("Two-week trends", "दो हफ़्ते का रुझान", "Do hafte ka trend")}</h2>
-  <div class="trend"><div><b>${T("Voice strength", "आवाज़ की ताक़त", "Awaaz ki taqat")}</b><small>${T("average", "औसत", "average")} ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
-  <div class="trend"><div><b>${T("Speaking pace", "बोलने की रफ़्तार", "Bolne ki raftaar")}</b><small>${T("average", "औसत")} ${fmt(pace, T(" wpm", " शब्द/मिनट", " wpm"))}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
-  <div class="trend"><div><b>${T("Pauses per minute", "प्रति मिनट रुकाव", "Per minute rukaav")}</b><small>${T("average", "औसत")} ${fmt(pause, T("/min", "/मिनट", "/min"))}, ${T("fewer is better", "कम बेहतर", "kam ho to better")}</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
-  <div class="trend"><div><b>${T("Maximum phonation duration (aaah)", "आआआ की अधिकतम अवधि", "Aaah ki maximum avadhi")}</b><small>${T("average", "औसत")} ${fmt(aaah, T(" s", " सेकंड", " second"))} ${T("of steady ah", "स्थिर आआआ", "ek hi sur par")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
+  <div class="trend"><div><b>${T("Voice strength", "आवाज़ की ताक़त", "Awaaz ki taqat")}</b><small>${T("average", "औसत", "average")} ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendTone(lh1, lh2)}">${trendWord(lh1, lh2)}</span></div>
+  <div class="trend"><div><b>${T("Speaking pace", "बोलने की रफ़्तार", "Bolne ki raftaar")}</b><small>${T("average", "औसत")} ${fmt(pace, T(" wpm", " शब्द/मिनट", " wpm"))}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${paceTone(pc1, pc2)}">${trendPace(pc1, pc2)}</span></div>
+  <div class="trend"><div><b>${T("Pauses per minute", "प्रति मिनट रुकाव", "Per minute rukaav")}</b><small>${T("average", "औसत")} ${fmt(pause, T("/min", "/मिनट", "/min"))}, ${T("fewer is better", "कम बेहतर", "kam ho to better")}</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendTone(ps1, ps2, true)}">${trendWord(ps1, ps2, true)}</span></div>
+  <div class="trend"><div><b>${T("Maximum phonation duration (aaah)", "आआआ की अधिकतम अवधि", "Aaah ki maximum avadhi")}</b><small>${T("average", "औसत")} ${fmt(aaah, T(" s", " सेकंड", " second"))} ${T("of steady ah", "स्थिर आआआ", "ek hi sur par")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag ${trendTone(aa1, aa2)}">${trendWord(aa1, aa2)}</span></div>
+  <p class="fine" style="margin-top:18px">${BUILD}</p>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
   return html;
