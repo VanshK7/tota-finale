@@ -1,16 +1,14 @@
 "use client";
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
-import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowAnswer, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
+import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
-import { unlockAudio, warmPool } from "@/lib/audio";
-import { useEffect, useState } from "react";
+import { warmPool } from "@/lib/audio";
+import { useEffect } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
   const { S, ui } = useToto();
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState("");
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
@@ -31,7 +29,7 @@ export default function Today() {
     const a = window.setTimeout(toBottom, 60);
     const b = window.setTimeout(toBottom, 460);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
-  }, [ui.say, ui.me, ui.flow.step, ui.phase, typing]);
+  }, [ui.say, ui.me, ui.flow.step, ui.phase]);
   const h = new Date().getHours();
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
@@ -49,11 +47,6 @@ export default function Today() {
       {bar != null && <div className="bar"><u style={{ width: bar + "%" }}></u></div>}
     </button>
   );
-
-  const sendTyped = () => {
-    const v = typed.trim();
-    if (v) { setTyped(""); unlockAudio(); flowAnswer(v); }
-  };
 
   return (
     <>
@@ -103,15 +96,6 @@ export default function Today() {
             <button className={micCls} id="mic" data-act="talk" onClick={talk} aria-label="Talk to Toto"><span className="lvl"></span><MicSvg /></button>
             <div className="miclabel" id="miclabel">
               {label[0]}{label[1] ? <><br /><small>{label[1]}</small></> : null}
-            </div>
-            <button className="typebtn quietlink" data-act="typetoggle" onClick={() => setTyping((x) => !x)}><Ic n="kb" s={20} /> {L("लिखकर बताइए", "Type instead")}</button>
-            <div className={"typebox" + (typing ? "" : " hide")} id="typebox">
-              <input
-                id="typein" placeholder={L("यहाँ लिखिए…", "Type here…")} autoComplete="off"
-                value={typed} onChange={(e) => setTyped(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") sendTyped(); }}
-              />
-              <button className="btn" onClick={sendTyped}>{L("भेजें", "Send")}</button>
             </div>
           </div>
         </div>
