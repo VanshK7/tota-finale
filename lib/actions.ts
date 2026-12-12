@@ -12,6 +12,13 @@ import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, exampleCallback, pickFo
 import { hasContentWord, contentDiff } from "./speech";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
+
+/* Speculative transcription is off unless the URL says ?spec=1. A flag that is on
+   by default is not a flag. */
+const SPEC = typeof window !== "undefined" && /[?&]spec=1/.test(window.location.search);
+/* The reading asked for at the first short gap, kept until the turn's own audio
+   decides whether it is used or thrown away. */
+let earlyPair: { ms: number; p: Promise<PromiseSettledResult<unknown>[] | null> } | null = null;
 let busy = false;
 
 export function setPhase(p: Phase) {
@@ -354,6 +361,7 @@ export async function talk() {
     /* Streaming stays behind its flag: the upload transport is fine, only one
        endpoint was broken, so the default path is upload -> listen2. Set
        toto.stt to "1" to stream instead. */
+    earlyPair = null;
     const useStt = (() => { try { return localStorage.getItem("toto.stt") === "1"; } catch { return false; } })();
     let stt: Awaited<ReturnType<typeof startSTT>> | null = null;
     if (useStt) {
@@ -376,6 +384,13 @@ export async function talk() {
           listeningSaid = true;
           setSay(L("सुन रही हूँ…", "I am listening…", "Sun rahi hoon…"));
         }
+      },
+      earlyMs: SPEC ? 700 : 0,
+      onEarly: (b, ms) => {
+        if (!SPEC || earlyPair) return;
+        const er = { blob: b, durMs: ms } as unknown as Parameters<typeof listen>[0];
+        earlyPair = { ms, p: withTimeout(Promise.allSettled([listen(er), listen2(er, "", langOf())]), 12000) };
+        console.log("[spec] early pair fired at " + ms + "ms bytes=" + b.size);
       },
     });
     st.ui.stopCtl = null; setPhase("thinking");
@@ -414,7 +429,19 @@ export async function talk() {
         /* Both handlers get twelve seconds, together, and then the turn gives up.
            A hung engine must never leave the screen thinking until the backend's
            own 60 s: on a stage that reads as a broken product. */
-        const pair = await withTimeout(Promise.allSettled([listen(rec), listen2(rec, "", langOf())]), 12000);
+        /* If the microphone closed on the silence window rather than on the person
+           speaking again, the speculative pair already holds this turn's reading
+           and the wait is only what is left of it. */
+        const ep = earlyPair as { ms: number; p: Promise<PromiseSettledResult<unknown>[] | null> } | null;
+        /* Used only when the person did not speak again after the speculative stop.
+           That is the whole safety condition: a turn that resumed is decided by its
+           full audio, so a mid-sentence pause can never be answered as a half
+           sentence. */
+        const useEarly = ep && !rec.resumedAfterEarly ? ep : null;
+        if (useEarly) console.log("[spec] using early pair gap=" + (rec.durMs - useEarly.ms));
+        else if (ep) console.log("[spec] discarded early pair, speech resumed");
+        const pair = useEarly ? await useEarly.p
+          : await withTimeout(Promise.allSettled([listen(rec), listen2(rec, "", langOf())]), 12000);
         if (!pair) {
           setSay(L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?", "Network thoda slow hai. Ek baar phir se boliye?"));
           setPhase("idle"); busy = false; return;

@@ -7,7 +7,7 @@ import { VOICE } from "./voice";
 import { api } from "./api";
 import { dayKey } from "./store";
 
-export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; room: number; voice: number; roomKnown: boolean };
+export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; room: number; voice: number; roomKnown: boolean; resumedAfterEarly?: boolean };
 
 let micStream: MediaStream | null = null;
 export let player: HTMLAudioElement | null = null;
@@ -28,11 +28,17 @@ export function record(opts: {
   vad?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
+  /* Speculative transcription: hand out the audio at the first short gap after
+     speech so the transcript can be asked for before the 2800 ms window closes.
+     The primary recording is untouched and still decides the turn; this only
+     gives the caller something to start work on. One shot per turn. */
+  earlyMs?: number;
+  onEarly?: (blob: Blob, ms: number) => void;
 } = {}): Promise<Rec> {
   // The person's voice always wins: starting a recording stops Toto mid-sentence.
   noteUserAction();
   stopSpeaking();
-  const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
+  const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop, earlyMs = 0, onEarly } = opts;
   return new Promise(async (resolve, reject) => {
     let stream: MediaStream;
     try { stream = await getMic(); } catch (e) { return reject(e); }
@@ -78,14 +84,26 @@ export function record(opts: {
     if (onStop) onStop(ctrl);
     function finish(why: string) {
       if (done) return; done = true; clearInterval(iv);
+      try { if (earlyRec && earlyRec.state !== "inactive") earlyRec.stop(); } catch { /* ignore */ }
       try { src.disconnect(); } catch { /* ignore */ }
       mr.onstop = () => {
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        resolve({ blob, why, spoke, levels, thr: thrOf(), durMs: Date.now() - t0, room: roomAtOpen, voice: median(voicedLevels), roomKnown });
+        resolve({ blob, why, spoke, levels, thr: thrOf(), durMs: Date.now() - t0, room: roomAtOpen, voice: median(voicedLevels), roomKnown, resumedAfterEarly });
       };
       if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop") as unknown as Event);
     }
     mr.start();
+    /* A second recorder on the same stream, stopped at the first short gap. It is
+       independent of the primary one, so the turn's own audio, its silence window
+       and its ceiling are exactly as they were. */
+    let earlyRec: MediaRecorder | null = null, earlyChunks: Blob[] = [], earlySent = false, resumedAfterEarly = false;
+    if (earlyMs > 0 && onEarly) {
+      try {
+        earlyRec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        earlyRec.ondataavailable = (e) => { if (e.data && e.data.size) earlyChunks.push(e.data); };
+        earlyRec.start();
+      } catch { earlyRec = null; }
+    }
     iv = setInterval(() => {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
@@ -97,12 +115,24 @@ export function record(opts: {
         if (held >= OPEN_FRAMES) { spoke = true; lastVoice = el; voicedSince = el; openAt = el; roomAtOpen = median(recent); roomKnown = recent.length > 0; }
         else { recent.push(rms); if (recent.length > WINDOW) recent.shift(); }
       } else if (voiced) {
+        if (earlySent) resumedAfterEarly = true;
         lastVoice = el;
         voicedLevels.push(rms);
         /* Steady loud energy with no dip at all is the room, not a person: a
            turn must not sit here until the 32 s cap. */
         if (el - voicedSince > HOLD_MS) { finish("max"); return; }
       } else voicedSince = el;
+      if (earlyRec && spoke && !earlySent && el - lastVoice > earlyMs) {
+        earlySent = true;
+        const er = earlyRec;
+        er.onstop = () => {
+          try {
+            const blob = new Blob(earlyChunks, { type: er.mimeType || "audio/webm" });
+            if (blob.size > 2000) onEarly!(blob, el);
+          } catch { /* speculation is a bonus, never a dependency */ }
+        };
+        try { if (er.state !== "inactive") er.stop(); } catch { /* ignore */ }
+      }
       if (onLevel) onLevel(rms, thr, voiced, el);
       if (fixedMs) { if (el >= fixedMs) finish("time"); return; }
       if (vad) {
