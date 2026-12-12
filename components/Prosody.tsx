@@ -84,15 +84,24 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       }
       const m = await analyse(r.blob);
       setRes(m);
-      const moved = m.semi >= 2 || m.db >= 6;
-      setMsg(moved
-        ? L("आवाज़ ऊपर-नीचे चली।", "Your voice moved.", "Awaaz upar-neeche chali.")
-        : L("आवाज़ एक जैसी रही। एक बार और, ज़रा ऊपर-नीचे करके।",
-            "Your voice stayed level. Once more, letting it rise and fall.",
-            "Awaaz ek jaisi rahi. Ek baar aur, zara upar-neeche karke."));
+      /* Pitch and loudness are two different measurements and the old line
+         reported them as one: a voice that only got louder was told its pitch had
+         moved. Each claim now has to be true on its own, and the day is marked on
+         the attempt, not on the verdict, so a flat reading still counts as practice
+         done. Moved or level stays feedback. */
+      const semiMoved = m.semi >= 2, dbMoved = m.db >= 6;
+      setMsg(semiMoved && dbMoved
+        ? L("आवाज़ ऊपर-नीचे चली, और ज़ोर भी बदला।", "Your voice rose and fell, and the loudness changed too.", "Awaaz upar-neeche chali, aur zor bhi badla.")
+        : semiMoved
+          ? L("आवाज़ ऊपर-नीचे चली।", "Your voice rose and fell.", "Awaaz upar-neeche chali.")
+          : dbMoved
+            ? L("ज़ोर ऊपर-नीचे चला, सुर एक जैसा रहा।", "The loudness rose and fell; the pitch stayed level.", "Zor upar-neeche chala, sur ek jaisa raha.")
+            : L("आवाज़ एक जैसी रही। एक बार और, ज़रा ऊपर-नीचे करके।",
+                "Your voice stayed level. Once more, letting it rise and fall.",
+                "Awaaz ek jaisi rahi. Ek baar aur, zara upar-neeche karke."));
       S.sessions.push({ d: new Date().toISOString().slice(0, 10), sample: false, prosodySemi: m.semi, prosodyDb: m.db } as never);
-      if (moved) { S.today.prosody = true; persist(); checkDone(); confetti(); }
-      else persist();
+      S.today.prosody = true; persist(); checkDone();
+      if (semiMoved || dbMoved) confetti();
     } catch {
       setMsg(L("माइक नहीं चल रहा? आईफ़ोन में सेटिंग्स खोलिए, माइक चालू कीजिए, फिर दोबारा दबाइए।",
         "The mic is not working. On an iPhone, open Settings, turn the microphone on, then tap again.",
@@ -112,9 +121,9 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
         </div>
         {res ? (
           <div className="fine" style={{ marginBottom: 10 }}>
-            {L(`आवाज़ ${res.semi} सुर ऊपर-नीचे गई, ज़ोर ${res.db} डेसिबल तक।`,
-               `Pitch moved ${res.semi} semitones, loudness ${res.db} dB.`,
-               `Awaaz ${res.semi} sur upar-neeche gayi, zor ${res.db} decibel tak.`)}
+            {L(`सुर का फैलाव ${res.semi} सेमीटोन, ज़ोर का फैलाव ${res.db} डेसिबल।`,
+               `Pitch span ${res.semi} semitones, loudness span ${res.db} dB.`,
+               `Sur ka failav ${res.semi} semitone, zor ka failav ${res.db} decibel.`)}
           </div>
         ) : null}
         <button className={"mic" + (busy ? " rec" : "")} style={{ margin: "0 auto" }} onClick={play} aria-label="Start voice movement">
