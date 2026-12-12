@@ -1,6 +1,6 @@
 "use client";
 import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
-import { daily, sparkGeom } from "@/lib/helpers";
+import { daily, sparkGeom, L } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { useEffect, useState } from "react";
@@ -31,7 +31,13 @@ export default function Family() {
     listClips().then((c) => { if (live) setClips(c); }).catch(() => {});
     return () => { live = false; };
   }, [recOn]);
-  const clipName: Record<string, string> = { read: "Read Aloud", loud: "Strong Voice", aaah: "Wake Toto", prosody: "Voice Movement", fluency: "Name Things" };
+  const clipName: Record<string, string> = {
+    read: L("ज़ोर से पढ़ें", "Read Aloud", "Zor se padhein"),
+    loud: L("ऊँची आवाज़", "Strong Voice", "Oonchi awaaz"),
+    aaah: L("तोतो को जगाएँ", "Wake Toto", "Toto ko jagayein"),
+    prosody: L("आवाज़ की चाल", "Voice Movement", "Awaaz ki chaal"),
+    fluency: L("नाम बताइए", "Name Things", "Naam bataiye"),
+  };
   const playClip = (c: Clip) => {
     const url = URL.createObjectURL(c.blob);
     const a = new Audio(url);
@@ -64,58 +70,62 @@ export default function Family() {
   };
   const tabs = (
     <div className="seg">
-      <button className={fam ? "on" : ""} onClick={() => setFam("family")}>Family</button>
-      <button className={fam ? "" : "on"} onClick={() => setFam("doctor")}>Therapist</button>
+      <button className={fam ? "on" : ""} onClick={() => setFam("family")}>{L("परिवार", "Family", "Parivaar")}</button>
+      <button className={fam ? "" : "on"} onClick={() => setFam("doctor")}>{L("थेरेपिस्ट", "Therapist", "Therapist")}</button>
     </div>
   );
 
   if (fam) {
-    const done = [S.today.aaah && "played the aaah game", S.today.read && "did their reading"].filter(Boolean);
+    const done = [S.today.aaah && L("आआआ का खेल खेला", "played the aaah game", "aaah ka khel khela"), S.today.read && L("पढ़ाई की", "did their reading", "padhai ki")].filter(Boolean);
     let wa: string;
     if (S.today.turns || done.length) {
-      const parts = [S.today.turns ? `chatted ${S.today.turns} time${S.today.turns > 1 ? "s" : ""}` : "", done.length ? done.join(" and ") : ""].filter(Boolean);
-      wa = `${first} had a lovely day: they ${parts.join(" and ")}.`;
-    } else wa = `${first} is doing well. They have not finished today's games yet.`;
+      const parts = [S.today.turns ? L(`${S.today.turns} बार बात की`, `chatted ${S.today.turns} time${S.today.turns > 1 ? "s" : ""}`, `${S.today.turns} baar baat ki`) : "", done.length ? done.join(L(" और ", " and ", " aur ")) : ""].filter(Boolean);
+      wa = L(`${first} का दिन अच्छा रहा: ${parts.join(L(" और ", " and ", " aur "))}।`,
+             `${first} had a lovely day: they ${parts.join(" and ")}.`,
+             `${first} ka din acha raha: ${parts.join(" aur ")}.`);
+    } else wa = L(`${first} ठीक हैं। आज के खेल अभी बाकी हैं।`,
+                  `${first} is doing well. They have not finished today's games yet.`,
+                  `${first} theek hain. Aaj ke khel abhi baaki hain.`);
     return (
       <>
-        <div className="sec">{first}&#39;s week</div>
+        <div className="sec">{L(`${first} का हफ़्ता`, `${first}'s week`, `${first} ka hafta`)}</div>
         {tabs}
         <div className="card">
           <h3 style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <img className="mascot-xs" src="/tota_reading.webp" alt="" style={{ width: 44, height: 44, objectFit: "contain" }} />
-            <Ic n="flame" s={20} /> {streak()}-day streak
+            <Ic n="flame" s={20} /> {L(`${streak()} दिन का सिलसिला`, `${streak()}-day streak`, `${streak()} din ka silsila`)}
           </h3>
           <div className="dots7">
             {week.map((w) => (<div key={w.k}><i className={S.days[w.k] ? "on" : ""}>{S.days[w.k] ? "✓" : ""}</i>{w.n}</div>))}
           </div>
-          <p style={{ margin: "10px 0 0", color: "var(--ink2)" }}>Rest days are fine.</p>
+          <p style={{ margin: "10px 0 0", color: "var(--ink2)" }}>{L("आराम के दिन भी ठीक हैं।", "Rest days are fine.", "Aaram ke din bhi theek hain.")}</p>
         </div>
         <div className="wa" style={{ marginTop: 14 }}>
-          <small>Toto → Aarav, this evening</small>{wa}
-          <p className="fine">Preview only. Nothing is sent in this demo.</p>
+          <small>{L("तोतो → आरव, आज शाम", "Toto → Aarav, this evening", "Toto → Aarav, aaj shaam")}</small>{wa}
+          <p className="fine">{L("सिर्फ़ झलक। इस डेमो में कुछ नहीं भेजा जाता।", "Preview only. Nothing is sent in this demo.", "Sirf jhalak. Is demo mein kuch nahi bheja jata.")}</p>
         </div>
         <div className="card">
-          <h3><Ic n="heart" s={20} /> Add to Toto&#39;s memory</h3>
+          <h3><Ic n="heart" s={20} /> {L("तोतो की याद में जोड़िए", "Add to Toto's memory", "Toto ki yaad mein jodiye")}</h3>
 
           <div className="note">
-            <input placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+            <input placeholder={L("जैसे: आरव की परीक्षा कल है", "e.g. Aarav's exam is tomorrow", "Jaise: Aarav ki pariksha kal hai")} value={famNote} onChange={(e) => setFamNote(e.target.value)} />
             <button className="btn green" onClick={() => {
               const v = famNote.trim();
-              if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast("Toto will remember this"); setFamNote(""); }
-            }}>Add</button>
+              if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast(L("तोतो इसे याद रखेगी", "Toto will remember this", "Toto ise yaad rakhegi")); setFamNote(""); }
+            }}>{L("जोड़िए", "Add", "Jodiye")}</button>
           </div>
         </div>
         {/* Two taps, because this wipes every memory and every session and it used to
             sit one tap away on the screen a family member opens. */}
         <p className="fine center">
-          <button className="typebtn" onClick={() => setConfirmReset(true)}>⟳ Restart demo</button>
+          <button className="typebtn" onClick={() => setConfirmReset(true)}>⟳ {L("डेमो फिर से", "Restart demo", "Demo phir se")}</button>
         </p>
         {confirmReset ? (
           <div className="note" style={{ display: "block" }}>
-            <b>Erase all memories and practice history?</b>
+            <b>{L("सारी यादें और अभ्यास का रिकॉर्ड मिटा दें?", "Erase all memories and practice history?", "Saari yaadein aur abhyas ka record mita dein?")}</b>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn" onClick={() => setConfirmReset(false)}>Keep everything</button>
-              <button className="btn" style={{ background: "var(--clay)", color: "#fff" }} onClick={() => { setConfirmReset(false); resetDemo(); }}>Erase</button>
+              <button className="btn" onClick={() => setConfirmReset(false)}>{L("सब रहने दीजिए", "Keep everything", "Sab rehne dijiye")}</button>
+              <button className="btn" style={{ background: "var(--clay)", color: "#fff" }} onClick={() => { setConfirmReset(false); resetDemo(); }}>{L("मिटाइए", "Erase", "Mitaiye")}</button>
             </div>
           </div>
         ) : null}
@@ -132,20 +142,20 @@ export default function Family() {
   );
   return (
     <>
-      <div className="sec">Therapist view</div>
-      <div className="sub">{S.name} · Dr. Mehta (demo)</div>
+      <div className="sec">{L("थेरेपिस्ट के लिए", "Therapist view", "Therapist ke liye")}</div>
+      <div className="sub">{S.name} · {L("डॉ. मेहता (डेमो)", "Dr. Mehta (demo)", "Dr. Mehta (demo)")}</div>
       {tabs}
       <div className="card">
-        <h3>Weekly report</h3>
-        <p>A one-page summary of the week for the care team, ready to print or save as PDF.</p>
-        <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => setReport(buildReportHtml())}>Open report</button>
+        <h3>{L("हफ़्ते की रिपोर्ट", "Weekly report", "Hafte ki report")}</h3>
+        <p>{L("देखभाल करने वालों के लिए हफ़्ते का एक पन्ना, छापने या PDF में सहेजने के लिए तैयार।", "A one-page summary of the week for the care team, ready to print or save as PDF.", "Dekhbhal karne walon ke liye hafte ka ek panna, chhapne ya PDF mein sahejne ke liye taiyar.")}</p>
+        <button className="btn green big" style={{ width: "100%" }} data-act="doctor-report" onClick={() => setReport(buildReportHtml())}>{L("रिपोर्ट खोलिए", "Open report", "Report kholiye")}</button>
       </div>
       <div className="card" data-act="recordings">
         <h3>
-          Practice recordings
-          <button className={"tog" + (recOn ? " on" : "")} aria-label="toggle recordings" aria-pressed={recOn} style={{ marginLeft: "auto" }} onClick={() => { S.recOn = !recOn; persist(); }}></button>
+          {L("अभ्यास की रिकॉर्डिंग", "Practice recordings", "Abhyas ki recording")}
+          <button className={"tog" + (recOn ? " on" : "")} aria-label={L("रिकॉर्डिंग दिखाएँ या छिपाएँ", "toggle recordings", "toggle recordings")} aria-pressed={recOn} style={{ marginLeft: "auto" }} onClick={() => { S.recOn = !recOn; persist(); }}></button>
         </h3>
-        <p>Kept on this device only. Nothing is uploaded or sent.</p>
+        <p>{L("सिर्फ़ इस डिवाइस पर रखी जाती हैं। कुछ अपलोड या भेजा नहीं जाता।", "Kept on this device only. Nothing is uploaded or sent.", "Sirf is device par rakhi jaati hain. Kuch upload ya bheja nahi jata.")}</p>
         {recOn ? (
           clips.length ? (
             <>
@@ -156,44 +166,44 @@ export default function Family() {
                     <b>{clipName[c.src] || c.src}</b>
                     <span>{new Date(c.ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {Math.max(1, Math.round(c.ms / 1000))} s</span>
                   </div>
-                  <button className="btn" style={{ padding: "8px 14px" }} onClick={() => playClip(c)}>{playing === c.id ? "Playing…" : "Play"}</button>
+                  <button className="btn" style={{ padding: "8px 14px" }} onClick={() => playClip(c)}>{playing === c.id ? L("चल रही है…", "Playing…", "Chal rahi hai…") : L("सुनिए", "Play", "Suniye")}</button>
                 </div>
               ))}
-              <button className="btn" style={{ marginTop: 10 }} onClick={async () => { await deleteAllClips(); setClips([]); }}>Delete all</button>
+              <button className="btn" style={{ marginTop: 10 }} onClick={async () => { await deleteAllClips(); setClips([]); }}>{L("सब मिटाइए", "Delete all", "Sab mitaiye")}</button>
             </>
           ) : (
-            <p>No recordings yet. One is saved each time a practice turn finishes.</p>
+            <p>{L("अभी कोई रिकॉर्डिंग नहीं। हर अभ्यास के बाद एक सहेजी जाती है।", "No recordings yet. One is saved each time a practice turn finishes.", "Abhi koi recording nahi. Har abhyas ke baad ek saheji jaati hai.")}</p>
           )
         ) : null}
       </div>
       <div className="card">
-        <h3>Daily exercises</h3>
-        <p>Turn one on and Toto adds it to today&#39;s goals as a game.</p>
-        {ex("wind", "Sustained \"aaah\" 10 sec", "phonation time, breath support", "aaah")}
-        {ex("note", "Strong Voice practice", "speaking up, loud and clear", "loud")}
-        {ex("wave", "Melody Voice glides", "voice range, low to high", "melody")}
-        {ex("book", "Read sentences aloud", "for loudness and clarity", "read")}
-        {ex("tag", "Word fluency", "thinking and speaking together", "fluency")}
-        {ex("leaf", "Calm breathing", "slow breath, steady voice", "breath")}
+        <h3>{L("रोज़ के अभ्यास", "Daily exercises", "Roz ke abhyas")}</h3>
+        <p>{L("किसी को चालू कीजिए, तोतो उसे आज के लक्ष्य में खेल की तरह जोड़ देगी।", "Turn one on and Toto adds it to today's goals as a game.", "Kisi ko chalu kijiye, Toto use aaj ke lakshya mein khel ki tarah jod degi.")}</p>
+        {ex("wind", L("10 सेकंड तक \"आआआ\"", "Sustained \"aaah\" 10 sec", "10 second tak \"aaah\""), L("आवाज़ की अवधि, साँस का सहारा", "phonation time, breath support", "awaaz ki avadhi, saans ka sahara"), "aaah")}
+        {ex("note", L("ऊँची आवाज़ का अभ्यास", "Strong Voice practice", "Oonchi awaaz ka abhyas"), L("ऊँचा और साफ़ बोलना", "speaking up, loud and clear", "ooncha aur saaf bolna"), "loud")}
+        {ex("wave", L("सुर की कसरत", "Melody Voice glides", "Sur ki kasrat"), L("नीचे से ऊपर तक आवाज़", "voice range, low to high", "neeche se upar tak awaaz"), "melody")}
+        {ex("book", L("वाक्य ज़ोर से पढ़ना", "Read sentences aloud", "Vakya zor se padhna"), L("आवाज़ और साफ़ाई के लिए", "for loudness and clarity", "awaaz aur safai ke liye"), "read")}
+        {ex("tag", L("शब्द याद करना", "Word fluency", "Shabd yaad karna"), L("सोचना और बोलना साथ", "thinking and speaking together", "sochna aur bolna saath"), "fluency")}
+        {ex("leaf", L("धीमी साँस", "Calm breathing", "Dheemi saans"), L("धीमी साँस, स्थिर आवाज़", "slow breath, steady voice", "dheemi saans, sthir awaaz"), "breath")}
       </div>
       <div className="card">
-        <h3>Voice trends <span className="chip sample">sample history + today&#39;s real sessions</span></h3>
-        <p>Toto measures these quietly during conversation; Ramesh only ever sees encouragement.</p>
-        {row("Voice strength", "how loudly they speak", "loud", "#2FA85A", "/100")}
-        {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
-        {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}
-        {row("Longest aaah", "breath support, seconds", "aaah", "#7A4FD6", " s", 1)}
-        <p className="fine">This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.</p>
+        <h3>{L("आवाज़ का रुझान", "Voice trends", "Awaaz ka rujhan")} <span className="chip sample">{L("नमूना इतिहास + आज के असली सत्र", "sample history + today's real sessions", "sample itihas + aaj ke asli session")}</span></h3>
+        <p>{L(`तोतो ये बातचीत में चुपचाप नापती है; ${first} को सिर्फ़ हौसला दिखता है।`, `Toto measures these quietly during conversation; ${first} only ever sees encouragement.`, `Toto ye baatcheet mein chupchap naapti hai; ${first} ko sirf hausla dikhta hai.`)}</p>
+        {row(L("आवाज़ की ताक़त", "Voice strength", "Awaaz ki taqat"), L("कितनी ऊँची बोलते हैं", "how loudly they speak", "kitni oonchi bolte hain"), "loud", "#2FA85A", "/100")}
+        {row(L("बोलने की रफ़्तार", "Speaking pace", "Bolne ki raftaar"), L("प्रति मिनट शब्द", "words per minute", "per minute shabd"), "pace", "#4DB6E8", L(" शब्द/मिनट", " wpm", " shabd/min"))}
+        {row(L("रुकाव", "Pauses", "Rukaav"), L("प्रति मिनट (कम बेहतर)", "per minute (fewer is better)", "per minute (kam behtar)"), "pause", "#FF9A1F", L("/मिनट", "/min", "/min"))}
+        {row(L("सबसे लंबा आआआ", "Longest aaah", "Sabse lamba aaah"), L("साँस का सहारा, सेकंड", "breath support, seconds", "saans ka sahara, second"), "aaah", "#7A4FD6", L(" से", " s", " s"), 1)}
+        <p className="fine">{L("यह सेहत का हिसाब है, इलाज या निदान नहीं। कोई बदलाव दिखे तो डॉक्टर से बात कीजिए।", "This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.", "Yeh sehat ka hisaab hai, ilaaj ya nidaan nahi. Koi badlav dikhe to doctor se baat kijiye.")}</p>
       </div>
       <div className="card">
-        <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
-        <p>Toto will gently remind them in conversation.</p>
+        <h3><Ic n="clip" s={20} /> {L("डॉक्टर की सलाह", "Doctor's note", "Doctor ki salah")}</h3>
+        <p>{L("तोतो बातचीत में धीरे से याद दिलाएगी।", "Toto will gently remind them in conversation.", "Toto baatcheet mein dheere se yaad dilayegi.")}</p>
         <div className="note">
-          <input placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
+          <input placeholder={L("जैसे: रोज़ सुबह 10 मिनट हम करें", "e.g. hum for 10 minutes every morning", "Jaise: roz subah 10 minute hum karein")} value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
-            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind them of this"); setDocNote(""); }
-          }}>Add</button>
+            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast(L("तोतो इसे याद दिलाएगी", "Toto will remind them of this", "Toto ise yaad dilayegi")); setDocNote(""); }
+          }}>{L("जोड़िए", "Add", "Jodiye")}</button>
         </div>
       </div>
       {/* The report is portalled to the body. Inside #app it was trapped in that
@@ -202,15 +212,15 @@ export default function Family() {
       {report ? createPortal(
         <div id="reportview">
           <div className="rvbar">
-            <b>Weekly report</b>
+            <b>{L("हफ़्ते की रिपोर्ट", "Weekly report", "Hafte ki report")}</b>
             <button className="btn green" onClick={() => {
               const f = document.getElementById("reportframe") as HTMLIFrameElement | null;
               f?.contentWindow?.print();
-            }}>Print</button>
+            }}>{L("छापिए", "Print", "Chhapiye")}</button>
           </div>
-          <iframe id="reportframe" title="Weekly voice report" srcDoc={report} />
+          <iframe id="reportframe" title={L("हफ़्ते की आवाज़ रिपोर्ट", "Weekly voice report", "Hafte ki awaaz report")} srcDoc={report} />
           <div className="rvfoot">
-            <button className="btn green big" style={{ width: "100%" }} onClick={() => setReport("")}>Close</button>
+            <button className="btn green big" style={{ width: "100%" }} onClick={() => setReport("")}>{L("बंद कीजिए", "Close", "Band kijiye")}</button>
           </div>
         </div>, document.body) : null}
     </>

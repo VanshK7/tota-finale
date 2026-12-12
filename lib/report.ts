@@ -1,5 +1,10 @@
 import { getStore } from "./store";
 
+/* The report is the page a therapist keeps, so it speaks the language the app is
+   set to. Hinglish stays English on paper: it is Roman script and the same words. */
+const HI = () => getStore().S.lang === "hi";
+const T = (en: string, hi: string) => (HI() ? hi : en);
+
 function esc(s: string) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
 function spark(values: (number | null | undefined)[], color: string): string {
@@ -15,23 +20,23 @@ function spark(values: (number | null | undefined)[], color: string): string {
 }
 
 function trendPace(first: number[], second: number[]): string {
-  if (!first.length || !second.length) return "not enough data yet";
+  if (!first.length || !second.length) return T("not enough data yet", "अभी पर्याप्त आँकड़े नहीं");
   const a = first.reduce((x, y) => x + y, 0) / first.length;
   const b = second.reduce((x, y) => x + y, 0) / second.length;
   const diff = b - a;
-  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return "steady";
-  return diff > 0 ? "faster (worth mentioning)" : "slower (worth mentioning)";
+  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return T("steady", "स्थिर");
+  return diff > 0 ? T("faster (worth mentioning)", "तेज़ (बात कीजिए)") : T("slower (worth mentioning)", "धीमा (बात कीजिए)");
 }
 
 function trendWord(first: number[], second: number[], lowerBetter = false): string {
-  if (!first.length || !second.length) return "not enough data yet";
+  if (!first.length || !second.length) return T("not enough data yet", "अभी पर्याप्त आँकड़े नहीं");
   const a = first.reduce((x, y) => x + y, 0) / first.length;
   const b = second.reduce((x, y) => x + y, 0) / second.length;
   const diff = b - a;
-  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return "steady";
+  if (Math.abs(diff) < Math.max(2, Math.abs(a) * 0.04)) return T("steady", "स्थिर");
   const up = diff > 0;
-  if (lowerBetter) return up ? "rising (worth watching)" : "easing (good)";
-  return up ? "improving" : "easing (worth watching)";
+  if (lowerBetter) return up ? T("rising (worth watching)", "बढ़ रहा (ध्यान दें)") : T("easing (good)", "कम हो रहा (अच्छा)");
+  return up ? T("improving", "सुधर रहा") : T("easing (worth watching)", "कम हो रहा (ध्यान दें)");
 }
 
 export function buildReportHtml(): string {
@@ -51,12 +56,12 @@ export function buildReportHtml(): string {
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
   const t = S.today;
-  const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.breath && "Calm Breathing", t.oromotor && "Tongue & Jaw", t.prosody && "Voice Movement"].filter(Boolean).join(", ") || "none yet today";
+  const exDone = [t.aaah && T("Long aaah", "लंबा आआआ"), t.read && T("Read Aloud", "ज़ोर से पढ़ें"), t.fluency && T("Name Things", "नाम बताइए"), t.loud && T("Strong Voice", "ऊँची आवाज़"), t.breath && T("Calm Breathing", "धीमी साँस"), t.oromotor && T("Tongue & Jaw", "जीभ और जबड़ा"), t.prosody && T("Voice Movement", "आवाज़ की चाल")].filter(Boolean).join(", ") || T("none yet today", "आज अभी कोई नहीं");
   const weekActive = Object.keys(S.days || {}).filter((k) => S.days[k]).slice(-7).length;
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
-  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(HI() ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
 
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Toto voice report</title><style>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${T("Toto voice report", "तोतो आवाज़ रिपोर्ट")}</title><style>
   body{font-family:-apple-system,'Inter',system-ui,sans-serif;color:#1D1D1F;max-width:640px;margin:32px auto;padding:0 20px}
   h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em} h2{font-size:17px;margin:26px 0 8px}
   .sub{color:#6E6E73;font-size:14px;margin-bottom:20px}
@@ -79,22 +84,22 @@ export function buildReportHtml(): string {
     .row{font-size:14px;gap:10px} .row b{flex:0 0 auto} .row span{text-align:right}
   }
   @media print{body{margin:0}}</style></head><body>
-  <h1>Weekly voice report</h1>
-  <div class="sub">${esc(S.name)} &middot; week ending ${today} &middot; prepared by Toto</div>
-<p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
-  ${real ? "" : "<p class=\"fine\"><b>Example data.</b> Nothing has been practised on this device yet, so every number below is the demo sample history.</p>"}
-  <h2>This week</h2>
-  <div class="row"><b>Days active</b><span>${weekActive} of 7${real ? "" : " (example)"}</span></div>
-  <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
-  <div class="row"><b>Exercises today</b><span>${esc(exDone)}</span></div>
-  <div class="row"><b>Longest aaah (phonation)</b><span>${S.aaahBest}s best${real ? "" : " (example)"}</span></div>
-  <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>
-  <div class="row"><b>Melody best</b><span>${S.melodyBest ? S.melodyBest + " semitones of glide" : "not played yet"}</span></div>
-  <h2>Two-week trends</h2>
-  <div class="trend"><div><b>Voice strength</b><small>average ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
-  <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
-  <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
-  <div class="trend"><div><b>Maximum phonation duration (aaah)</b><small>average ${fmt(aaah, " s")} of steady ah</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
+  <h1>${T("Weekly voice report", "हफ़्ते की आवाज़ रिपोर्ट")}</h1>
+  <div class="sub">${esc(S.name)} &middot; ${T("week ending", "हफ़्ता ख़त्म")} ${today} &middot; ${T("prepared by Toto", "तोतो द्वारा तैयार")}</div>
+<p class="fine">${T("Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.", "तोतो अभ्यास और बातचीत के दौरान आवाज़ की ऊँचाई, रफ़्तार और रुकाव चुपचाप नापती है। यह सेहत का हिसाब है, इलाज या निदान नहीं। कोई बदलाव दिखे तो देखभाल करने वालों से बात कीजिए। डेमो बिल्ड: नमूना इतिहास और इस डिवाइस के असली सत्र।")}</p>
+  ${real ? "" : `<p class="fine"><b>${T("Example data.", "नमूना डेटा।")}</b> ${T("Nothing has been practised on this device yet, so every number below is the demo sample history.", "इस डिवाइस पर अभी कोई अभ्यास नहीं हुआ, इसलिए नीचे के सारे आँकड़े डेमो के नमूना इतिहास हैं।")}</p>`}
+  <h2>${T("This week", "इस हफ़्ते")}</h2>
+  <div class="row"><b>${T("Days active", "सक्रिय दिन")}</b><span>${weekActive} / 7${real ? "" : T(" (example)", " (नमूना)")}</span></div>
+  <div class="row"><b>${T("Conversations", "बातचीत")}</b><span>${t.turns} ${T("today", "आज")}</span></div>
+  <div class="row"><b>${T("Exercises today", "आज के अभ्यास")}</b><span>${esc(exDone)}</span></div>
+  <div class="row"><b>${T("Longest aaah (phonation)", "सबसे लंबा आआआ (फ़ोनेशन)")}</b><span>${S.aaahBest}${T("s best", " सेकंड सबसे अच्छा")}${real ? "" : T(" (example)", " (नमूना)")}</span></div>
+  <div class="row"><b>${T("Strong Voice best", "ऊँची आवाज़ सबसे अच्छी")}</b><span>${S.loudBest ? S.loudBest + T("s in the strong zone", " सेकंड ऊँचे दायरे में") : T("not played yet", "अभी नहीं खेला")}</span></div>
+  <div class="row"><b>${T("Melody best", "सुर सबसे अच्छा")}</b><span>${S.melodyBest ? S.melodyBest + T(" semitones of glide", " सेमीटोन का सुर") : T("not played yet", "अभी नहीं खेला")}</span></div>
+  <h2>${T("Two-week trends", "दो हफ़्ते का रुझान")}</h2>
+  <div class="trend"><div><b>${T("Voice strength", "आवाज़ की ताक़त")}</b><small>${T("average", "औसत")} ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
+  <div class="trend"><div><b>${T("Speaking pace", "बोलने की रफ़्तार")}</b><small>${T("average", "औसत")} ${fmt(pace, T(" wpm", " शब्द/मिनट"))}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
+  <div class="trend"><div><b>${T("Pauses per minute", "प्रति मिनट रुकाव")}</b><small>${T("average", "औसत")} ${fmt(pause, T("/min", "/मिनट"))}, ${T("fewer is better", "कम बेहतर")}</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
+  <div class="trend"><div><b>${T("Maximum phonation duration (aaah)", "आआआ की अधिकतम अवधि")}</b><small>${T("average", "औसत")} ${fmt(aaah, T(" s", " सेकंड"))} ${T("of steady ah", "स्थिर आआआ")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
   <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
   return html;
