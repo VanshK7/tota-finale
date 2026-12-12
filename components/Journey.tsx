@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useToto } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { L } from "@/lib/helpers";
@@ -38,6 +39,16 @@ export default function Journey() {
     if (!todo.length) return null;
     return todo.reduce((a, b) => (score(b.id) > score(a.id) ? b : a)).id;
   })();
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const app = document.getElementById("app");
+    if (!app) return;
+    const check = () => setMore(app.scrollHeight - app.scrollTop - app.clientHeight > 24);
+    check();
+    const t = setTimeout(check, 500);
+    app.addEventListener("scroll", check);
+    return () => { clearTimeout(t); app.removeEventListener("scroll", check); };
+  }, []);
   let curSet = false;
   return (
     <>
@@ -66,6 +77,7 @@ export default function Journey() {
           );
         })}
       </div>
+      {more && <div className="jmore" aria-hidden />}
     </>
   );
 }

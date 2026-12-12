@@ -48,16 +48,16 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       stopRef.current = null; setRec(false);
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी सो रही हैं। एक बार और, ज़रा ज़ोर से?", "Toto is still sleepy. Once more, a little louder?", "Toto abhi so rahi hain. Ek baar aur, zara zor se?")); }
       else {
         const best = sec > S.aaahBest; if (best) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
         S.sessions.push({ d: dayKey(), aaah: sec, loud: m ? m.loud : null, sample: false });
         persist(); checkDone();
         setRes(sec.toFixed(1) + "s");
-        setMsg(best ? <b style={{ fontSize: 22 }}>New best! Toto flew {sec.toFixed(1)} seconds</b>
-          : sec >= TARGET ? <b style={{ fontSize: 22 }}>Wide awake! {sec.toFixed(1)} seconds</b>
-          : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
+        setMsg(best ? <b style={{ fontSize: 22 }}>{L(`नया रिकॉर्ड! तोतो ${sec.toFixed(1)} सेकंड उड़ीं`, `New best! Toto flew ${sec.toFixed(1)} seconds`, `Naya record! Toto ${sec.toFixed(1)} second udi`)}</b>
+          : sec >= TARGET ? <b style={{ fontSize: 22 }}>{L(`पूरी तरह जाग गईं! ${sec.toFixed(1)} सेकंड`, `Wide awake! ${sec.toFixed(1)} seconds`, `Poori tarah jaag gayin! ${sec.toFixed(1)} second`)}</b>
+          : <b style={{ fontSize: 22 }}>{L(`तोतो ${sec.toFixed(1)} सेकंड उड़ीं`, `Toto flew ${sec.toFixed(1)} seconds`, `Toto ${sec.toFixed(1)} second udi`)}</b>);
         if (best || sec >= 8) { confetti(); buzz(20); }
       }
     } catch { setRec(false); setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
