@@ -13,9 +13,11 @@ import { hasContentWord, contentDiff } from "./speech";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 
-/* Speculative transcription is off unless the URL says ?spec=1. A flag that is on
-   by default is not a flag. */
-const SPEC = typeof window !== "undefined" && /[?&]spec=1/.test(window.location.search);
+/* Speculative transcription: ask the engines at the first short gap and throw the
+   reading away if speech resumes. On by default since 12 Dec on the strength of the
+   40-case run and the live per-language numbers; ?spec=0 turns it off, so the old
+   path stays measurable on the same deployment and a revert needs no rebuild. */
+const SPEC = typeof window === "undefined" || !/[?&]spec=0/.test(window.location.search);
 /* The reading asked for at the first short gap, kept until the turn's own audio
    decides whether it is used or thrown away. */
 let earlyPair: { ms: number; p: Promise<PromiseSettledResult<unknown>[] | null> } | null = null;
