@@ -5,15 +5,20 @@ import path from "node:path";
 import {
   DEFAULT_RETENTION_DAYS,
   MAX_AUDIO_BYTES,
+  MAX_FAMILY_NOTES,
+  MAX_FAMILY_NOTE_CHARS,
+  MAX_FAMILY_WHO_CHARS,
   MAX_SNAPSHOT_SESSIONS,
   PATIENT_ID_HEADER,
   REC_KINDS,
   SESSION_COOKIES,
 } from "../lib/careTypes";
 import { DEMO_PATIENT_ID, demoPlan, demoSnapshot } from "../lib/careDemo";
+import { clean } from "../lib/prompt";
 import type {
   CarePlan,
   CareRole,
+  FamilyNoteInput,
   FamilyView,
   PatientDetail,
   PatientSnapshot,
@@ -43,6 +48,7 @@ export type CareConfig = {
 export type CareHandler = (req: Request) => Promise<Response | null>;
 
 const ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const NOTE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const PLAN_KEY_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_MIME = new Set(["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"]);
@@ -289,8 +295,15 @@ function isProfile(v: Json | null): v is Json & Profile {
 }
 
 function isPlan(v: Json | null): v is Json & CarePlan {
-  return isObj(v) && isNum(v.rev) && isObj(v.rx) && Object.values(v.rx).every((x) => typeof x === "boolean") && Array.isArray(v.notes) && v.notes.every((n) => isObj(n) && typeof n.id === "string" && isNum(n.ts) && typeof n.text === "string");
+  return isObj(v) && isNum(v.rev) && isObj(v.rx) && Object.values(v.rx).every((x) => typeof x === "boolean") && Array.isArray(v.notes) && v.notes.every(isStoredNote);
 }
+
+function isStoredNote(n: Json): boolean {
+  return isObj(n) && typeof n.id === "string" && isNum(n.ts) && typeof n.text === "string"
+    && (n.from === undefined || n.from === "doctor" || n.from === "family") && (n.who === undefined || typeof n.who === "string");
+}
+
+const withSource = (plan: CarePlan): CarePlan => ({ ...plan, notes: plan.notes.map((n) => ({ ...n, from: n.from ?? "doctor" })) });
 
 function windowLimiter(windowMs: number, perKey: number, global: number, now: () => number) {
   const byKey = new Map<string, number[]>();
@@ -359,7 +372,7 @@ function createStore(dataDir: string) {
     const v = await readJsonFile(path.join(dirOf(id), "plan.json"));
     if (v === null) return { rev: 0, rx: {}, notes: [] };
     if (!isPlan(v)) throw new Error(`corrupt plan for patient ${id}`);
-    return v;
+    return withSource(v);
   }
 
   async function readMeta(id: string, rid: string): Promise<RecordingMeta | null> {
@@ -843,13 +856,59 @@ export function createCareHandler(config: CareConfig): CareHandler {
       if ((await store.readProfile(id)) === null) return fail(404, "No such patient.");
       const plan = await store.readPlan(id);
       let notes = plan.notes;
-      if (patch.removeNote !== undefined) notes = notes.filter((n) => n.id !== patch.removeNote);
+      if (patch.removeNote !== undefined) {
+        if (notes.some((n) => n.id === patch.removeNote && n.from === "family")) return fail(403, "That note is from the family. Only they can remove it.");
+        notes = notes.filter((n) => n.id !== patch.removeNote);
+      }
       if (patch.addNote !== undefined) {
         if (notes.length >= MAX_NOTES) return fail(413, `A plan holds at most ${MAX_NOTES} notes.`);
-        const note: PlanNote = { id: randomBytes(9).toString("base64url"), ts: now(), text: patch.addNote };
+        const note: PlanNote = { id: randomBytes(9).toString("base64url"), ts: now(), text: patch.addNote, from: "doctor" };
         notes = [...notes, note];
       }
       const next: CarePlan = { rev: plan.rev + 1, rx: { ...plan.rx, ...patch.rx }, notes };
+      await writeAtomic(path.join(store.dirOf(id), "plan.json"), JSON.stringify(next));
+      return json(200, next);
+    });
+  }
+
+  function parseFamilyNote(v: Json | undefined): FamilyNoteInput | string {
+    if (!isObj(v)) return "Body must be a JSON object.";
+    if (typeof v.text !== "string") return "text must be a string.";
+    const text = v.text.trim();
+    if (text === "" || text.length > MAX_FAMILY_NOTE_CHARS) return `text must be 1 to ${MAX_FAMILY_NOTE_CHARS} characters.`;
+    const cleanText = clean(text, MAX_FAMILY_NOTE_CHARS);
+    if (cleanText === "") return "text must hold some words.";
+    if (v.who === undefined) return { text: cleanText };
+    if (typeof v.who !== "string" || v.who.trim().length > MAX_FAMILY_WHO_CHARS) return `who must be at most ${MAX_FAMILY_WHO_CHARS} characters.`;
+    const who = clean(v.who, MAX_FAMILY_WHO_CHARS);
+    return who === "" ? { text: cleanText } : { text: cleanText, who };
+  }
+
+  async function addFamilyNote(req: Request, id: string): Promise<Response> {
+    const body = await readBody(req, MAX_JSON_BYTES);
+    if (body === null) return fail(413, "Request too large.");
+    const input = parseFamilyNote(parseJson(body.toString("utf8")));
+    if (typeof input === "string") return fail(400, input);
+    return withLock(store.lockKey(id), async () => {
+      if ((await store.readProfile(id)) === null) return fail(404, "No such patient.");
+      const plan = await store.readPlan(id);
+      if (plan.notes.filter((n) => n.from === "family").length >= MAX_FAMILY_NOTES) return fail(413, `A patient holds at most ${MAX_FAMILY_NOTES} family notes. Remove one first.`);
+      if (plan.notes.length >= MAX_NOTES) return fail(413, `A plan holds at most ${MAX_NOTES} notes.`);
+      const note: PlanNote = { id: randomBytes(9).toString("base64url"), ts: now(), text: input.text, from: "family", ...(input.who === undefined ? {} : { who: input.who }) };
+      const next: CarePlan = { ...plan, rev: plan.rev + 1, notes: [...plan.notes, note] };
+      await writeAtomic(path.join(store.dirOf(id), "plan.json"), JSON.stringify(next));
+      return json(201, next);
+    });
+  }
+
+  async function removeFamilyNote(id: string, noteId: string): Promise<Response> {
+    return withLock(store.lockKey(id), async () => {
+      if ((await store.readProfile(id)) === null) return fail(404, "No such patient.");
+      const plan = await store.readPlan(id);
+      const note = plan.notes.find((n) => n.id === noteId);
+      if (!note) return fail(404, "No such note.");
+      if (note.from !== "family") return fail(403, "That note is from the doctor. Only they can remove it.");
+      const next: CarePlan = { ...plan, rev: plan.rev + 1, notes: plan.notes.filter((n) => n.id !== noteId) };
       await writeAtomic(path.join(store.dirOf(id), "plan.json"), JSON.stringify(next));
       return json(200, next);
     });
@@ -902,6 +961,11 @@ export function createCareHandler(config: CareConfig): CareHandler {
       if (b === "patients" && c !== undefined) {
         if (!ID_RE.test(c)) return fail(400, "Malformed patient id.");
         if (is(3)) return m === "GET" ? familyView(c) : wrongMethod();
+        if (d === "notes" && is(4)) return m === "POST" ? addFamilyNote(req, c) : wrongMethod();
+        if (d === "notes" && e !== undefined && is(5)) {
+          if (!NOTE_ID_RE.test(e)) return fail(400, "Malformed note id.");
+          return m === "DELETE" ? removeFamilyNote(c, e) : wrongMethod();
+        }
       }
     }
     return fail(404, "Not found.");

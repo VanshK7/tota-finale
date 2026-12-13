@@ -309,7 +309,7 @@ describe("snapshot", () => {
 });
 
 describe("plan", () => {
-  const plan = (over: Partial<CarePlan> = {}): CarePlan => ({ rev: 3, rx: { aaah: false, fluency: true }, notes: [{ id: "n1", ts: 10, text: "Hum for five minutes" }], ...over });
+  const plan = (over: Partial<CarePlan> = {}): CarePlan => ({ rev: 3, rx: { aaah: false, fluency: true }, notes: [{ id: "n1", ts: 10, text: "Hum for five minutes", from: "doctor" }], ...over });
 
   test("applies the therapist's toggles and adds each note once as a doctor memory", () => {
     const S = seed();
@@ -332,9 +332,9 @@ describe("plan", () => {
   test("a newer revision dedupes by note id, adds new notes, removes deleted ones and leaves other memories alone", () => {
     const S = seed();
     const before = S.mem.length;
-    applyPlan(S, plan({ notes: [{ id: "n1", ts: 10, text: "A" }, { id: "n2", ts: 11, text: "B" }] }));
+    applyPlan(S, plan({ notes: [{ id: "n1", ts: 10, text: "A", from: "doctor" }, { id: "n2", ts: 11, text: "B", from: "doctor" }] }));
     expect(S.mem.length).toBe(before + 2);
-    applyPlan(S, plan({ rev: 4, notes: [{ id: "n2", ts: 11, text: "B" }, { id: "n3", ts: 12, text: "C" }] }));
+    applyPlan(S, plan({ rev: 4, notes: [{ id: "n2", ts: 11, text: "B", from: "doctor" }, { id: "n3", ts: 12, text: "C", from: "doctor" }] }));
     expect(S.mem.filter((m) => m.noteId).map((m) => m.noteId)).toEqual(["n2", "n3"]);
     expect(S.mem.length).toBe(before + 2);
     expect(S.mem.some((m) => m.fact === "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises")).toBe(true);
@@ -351,7 +351,29 @@ describe("plan", () => {
     expect(parsePlan({ rev: "1", rx: {}, notes: [] })).toBeNull();
     expect(parsePlan({ rev: 1, rx: {}, notes: "x" })).toBeNull();
     expect(parsePlan({ rev: 2, rx: { a: true, b: "yes" }, notes: [{ id: "x", ts: 1, text: "ok" }, { id: 5 }] }))
-      .toEqual({ rev: 2, rx: { a: true }, notes: [{ id: "x", ts: 1, text: "ok" }] });
+      .toEqual({ rev: 2, rx: { a: true }, notes: [{ id: "x", ts: 1, text: "ok", from: "doctor" }] });
+  });
+  test("parsePlan keeps a family note's source and a cleaned name, and treats anything else as the doctor's", () => {
+    const got = parsePlan({ rev: 1, rx: {}, notes: [
+      { id: "f1", ts: 1, text: "Exam tomorrow", from: "family", who: " Aa\"rav\n" },
+      { id: "f2", ts: 2, text: "No name", from: "family" },
+      { id: "d1", ts: 3, text: "Walk", from: "nurse", who: "x" },
+    ] });
+    expect(got?.notes).toEqual([
+      { id: "f1", ts: 1, text: "Exam tomorrow", from: "family", who: "Aa rav" },
+      { id: "f2", ts: 2, text: "No name", from: "family" },
+      { id: "d1", ts: 3, text: "Walk", from: "doctor" },
+    ]);
+  });
+  test("a family note becomes a fresh family memory with the sender's name, and drops out when removed", () => {
+    const S = seed();
+    const before = S.mem.length;
+    applyPlan(S, plan({ notes: [{ id: "f1", ts: 20, text: "Aarav's exam is tomorrow", from: "family", who: "Aarav" }, { id: "f2", ts: 21, text: "Meena visits Sunday", from: "family" }] }));
+    expect(S.mem.filter((m) => m.noteId === "f1")).toEqual([{ fact: "Aarav's exam is tomorrow", kind: "family", src: "family", who: "Aarav", fresh: true, noteId: "f1", ts: 20 }]);
+    expect(S.mem.find((m) => m.noteId === "f2")?.who).toBe("Family");
+    applyPlan(S, plan({ rev: 4, notes: [{ id: "f2", ts: 21, text: "Meena visits Sunday", from: "family" }] }));
+    expect(S.mem.some((m) => m.noteId === "f1")).toBe(false);
+    expect(S.mem.length).toBe(before + 1);
   });
 
   test("pulling applies once, persists once, and sends one trailing snapshot, not a storm", async () => {
