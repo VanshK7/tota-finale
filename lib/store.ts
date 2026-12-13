@@ -115,7 +115,8 @@ function loadS(): S {
   return normalizeSaved(raw);
 }
 
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
+let resetting = false;
+export const save = () => { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
 
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
@@ -152,6 +153,7 @@ export const toast = (msg: string) => {
 };
 export const buzz = (p: number | number[] = 12) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } };
 export const resetDemo = () => {
+  resetting = true;
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   window.location.reload();
 };

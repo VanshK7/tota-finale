@@ -1020,3 +1020,9 @@ button{touch-action:manipulation}
 @media(hover:hover) and (pointer:fine){.skipbtn:hover{background:var(--greensoft);color:var(--ink)}}
 .mic{min-width:96px;min-height:96px}
 .mic:focus-visible,.skipbtn:focus-visible,.btn:focus-visible,.back:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+
+.resetrow{text-align:center;margin:18px 0 8px}
+.resetbtn{background:none;border:0;color:var(--ink2);opacity:.55;font:inherit;font-size:14px;min-height:44px;padding:8px 16px;border-radius:999px;transition:opacity 160ms cubic-bezier(.23,1,.32,1),background-color 160ms cubic-bezier(.23,1,.32,1),color 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
+.resetbtn:active{transform:scale(.97)}
+.resetbtn.armed{opacity:1;color:#b3261e;background:rgba(179,38,30,.08)}
+@media (hover:hover) and (pointer:fine){.resetbtn:hover{opacity:1}}

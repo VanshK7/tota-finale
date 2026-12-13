@@ -134,6 +134,15 @@ export function normaliseScripts(r: Reply, lang: Lang): Reply {
   return r;
 }
 
+/* Symbols and emoji only break the voice, so they are removed rather than costing the whole reply. */
+const STYLE_CHARS = new RegExp(FORBIDDEN_STYLE.source, "gu");
+export function stripStyle(r: Reply): Reply {
+  const clean = (t: string) => t.replace(STYLE_CHARS, "").replace(/\s{2,}/g, " ").trim();
+  return { ...r, reply: clean(r.reply), speak: clean(r.speak) };
+}
+/* Length and script slips are cosmetic: a warm, safe reply is still better than the offline script. */
+export const isSoftFail = (why: string) => /^(too long|wrong script|Devanagari|Hinglish voice|Hindi reply)/.test(why);
+
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 const BANNED_LOCAL = ["aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];

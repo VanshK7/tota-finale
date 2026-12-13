@@ -1,14 +1,16 @@
 "use client";
-import { useToto, streak } from "@/lib/store";
+import { useToto, streak, resetDemo } from "@/lib/store";
 import { go, talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { warmPool } from "@/lib/audio";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
   const { S, ui } = useToto();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
@@ -113,6 +115,11 @@ export default function Today() {
           )}
         </div>
       </div>
+      <p className="resetrow">
+        <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
+          {armed ? L("फिर से दबाइए, सब मिट जाएगा", "Tap again to erase everything and restart", "Phir se dabaiye, sab mit jayega") : L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}
+        </button>
+      </p>
     </>
   );
 }

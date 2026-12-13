@@ -7,7 +7,7 @@ import { record, measures, saveSession, speak, unlockAudio, getMic, player, stop
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
 import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./planner";
-import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, BadReply, type PromptIn, type Reply } from "./prompt";
+import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, BadReply, type PromptIn, type Reply } from "./prompt";
 import { detectFlag, makeAlert, whoToTell, URGENT_LINES, CARE_LINES, type Flag } from "./safety";
 import { candidates, fromChat } from "./memory";
 
@@ -108,10 +108,11 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
         console.warn("chat call failed, trying once more", e);
         continue;
       }
-      const r = normaliseScripts(parseReply(raw, lang), lang);
+      const r = stripStyle(normaliseScripts(parseReply(raw, lang), lang));
       why = lintReply(r, lang, { safety: !!flag });
       if (!why) return r;
       console.warn("reply rejected:", why, r.reply);
+      if (attempt === 1 && isSoftFail(why)) return r;
     }
     throw new BadReply(why ?? "rejected");
   } finally { clearTimeout(timer); }
@@ -173,7 +174,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
   } catch (e) {
     if (gen !== convGen) return;
     console.warn("AI reply failed, using the script", e);
-    st.ui.scriptWhy = e instanceof CapError ? "service busy" : e instanceof NoKeyError ? "AI off" : e instanceof BadReply ? "reply rejected" : ctl.signal.aborted ? "slow connection" : "no connection";
+    st.ui.scriptWhy = e instanceof CapError ? "service busy" : e instanceof NoKeyError ? "AI off" : e instanceof BadReply ? "reply rejected: " + e.message : ctl.signal.aborted ? "slow connection" : "no connection";
     if (e instanceof CapError) toast(e.message);
     else if (e instanceof NoKeyError) toast(L("AI सेवा बंद है, लिखी हुई स्क्रिप्ट चल रही है", "The AI service is off, using the written script", "AI service band hai, likhi hui script chal rahi hai"));
     out = scriptedFor(beat, fact, said);
