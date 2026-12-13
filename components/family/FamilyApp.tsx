@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ic } from "@/lib/icons";
-import { IDENTITY_KEY } from "@/lib/careTypes";
 import type { CarePlan, FamilyView, PatientSummary } from "@/lib/careTypes";
 import { CareHttpError, fetchEnabled, SessionExpired } from "@/components/therapist/api";
 import Login from "@/components/therapist/Login";
@@ -79,20 +78,8 @@ function Skeleton() {
   );
 }
 
-function ownPatientId(): string | null {
-  try {
-    const raw = window.localStorage.getItem(IDENTITY_KEY);
-    const parsed: { id?: string } | null = raw ? JSON.parse(raw) : null;
-    return typeof parsed?.id === "string" ? parsed.id : null;
-  } catch {
-    return null;
-  }
-}
-
 function pickPatient(list: PatientSummary[], chosen: string | null): PatientSummary | null {
-  if (!list.length) return null;
-  const own = ownPatientId();
-  return list.find((p) => p.id === chosen) ?? list.find((p) => p.id === own) ?? list[0];
+  return list.find((p) => p.id === chosen) ?? list[0] ?? null;
 }
 
 function useVisibleTick(ms: number): number {

@@ -55,7 +55,7 @@ describe("demo patient", () => {
     expect((await call(h, "GET", `/care/t/patients/${DEMO_PATIENT_ID}`, { headers: { cookie: th } })).status).toBe(200);
   });
 
-  test("sits below real patients", async () => {
+  test("is listed before real patients, so both pages open on it", async () => {
     const h = createCareHandler(config());
     const put = await call(h, "PUT", "/care/p/snapshot", {
       headers: { "x-care-id": "patientAAAAAAAAAAAA", authorization: `Bearer ${"a".repeat(40)}` },
@@ -64,7 +64,7 @@ describe("demo patient", () => {
     expect(put.status).toBe(204);
     const fam = await cookie(h, "f", FAMILY);
     const list = (await (await call(h, "GET", "/care/f/patients", { headers: { cookie: fam } })).json()) as PatientSummary[];
-    expect(list.map((p) => p.id)).toEqual(["patientAAAAAAAAAAAA", DEMO_PATIENT_ID]);
+    expect(list.map((p) => p.id)).toEqual([DEMO_PATIENT_ID, "patientAAAAAAAAAAAA"]);
   });
 
   test("keeps a therapist's plan changes when it refreshes", async () => {
@@ -101,5 +101,8 @@ describe("demo patient", () => {
     const aaah = snap.sessions.map((s) => s.aaah ?? 0);
     expect(aaah[aaah.length - 1]).toBeGreaterThan(aaah[0] ?? Infinity);
     expect(snap.sessions.every((s) => !s.sample)).toBe(true);
+    const urgent = snap.alerts.filter((x) => x.level === "urgent");
+    expect(urgent.map((x) => x.reason)).toEqual(["a fall"]);
+    expect(NOW - (urgent[0]?.ts ?? 0)).toBeLessThan(48 * 3_600_000);
   });
 });
