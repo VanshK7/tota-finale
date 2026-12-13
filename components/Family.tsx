@@ -43,7 +43,7 @@ export default function Family() {
   const tabs = (
     <div className="seg">
       <button className={fam ? "on" : ""} onClick={() => setFam("family")}>Family</button>
-      <button className={fam ? "" : "on"} onClick={() => setFam("doctor")}>Therapist</button>
+      <a href="/therapist">Therapist</a>
     </div>
   );
 

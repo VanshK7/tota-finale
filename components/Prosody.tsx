@@ -44,7 +44,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
     runRef.current = true; setBusy(true); setRec(true); setHappy(false); unlockAudio(); buzz();
     setMsg(L("बोलिए… जैसे रोज़ बोलते हैं।", "Speak… the way you usually do.", "Boliye… jaise roz bolte hain."));
     try {
-      const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000 });
+      const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000, tag: { kind: "prosody" } });
       if (r.why === "cancel" || !aliveRef.current) return;
       setRec(false);
       if (!r.spoke) {
@@ -57,6 +57,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
          than a few dB, so "the loudness moved" would be true almost every time and mean
          nothing. Loudness is still recorded for the Reports tab, as an approximate reading.
          The day is marked on the attempt, not the verdict: a flat reading still counts. */
+      r.annotate?.({ note: "Pitch moved " + m.semi.toFixed(1) + " semitones" });
       const moved = m.semi >= 3;
       setMsg(moved
         ? L("वाह, आवाज़ ऊपर-नीचे चली।", "Lovely, your voice rose and fell.", "Wah, awaaz upar-neeche chali.")

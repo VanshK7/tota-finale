@@ -5,8 +5,12 @@ import { demoLines } from "./demoLines";
 import type { Lang } from "./talkflow";
 import { VOICE } from "./voice";
 import { api, CapError } from "./api";
+import { uploadRecording } from "./care";
+import type { RecExtra, RecTag } from "./care";
 
-export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number };
+/* annotate is present when the recording was queued for the therapist: call it with the note and transcript once known. */
+export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; annotate?: (more: RecExtra) => void };
+const CARE_MIN_MS = 700;
 
 let micStream: MediaStream | null = null;
 export let player: HTMLAudioElement | null = null;
@@ -53,6 +57,8 @@ export const meterLevel = (lv: number, ambient: number | null) => {
 
 export async function record(opts: {
   vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
+  /* Marks this recording for the therapist. Uploaded in the background when something was said. */
+  tag?: RecTag;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
 } = {}): Promise<Rec> {
@@ -60,7 +66,7 @@ export async function record(opts: {
   cancelRecording();
   stopSpeaking();
   const gen = recordGen;
-  const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
+  const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, tag, onLevel, onStop } = opts;
   const stream = await getMic(raw);
   if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
   AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -102,7 +108,9 @@ export async function record(opts: {
       mr.onstop = () => {
         const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
         const thr = Math.max(0.012, noise * 2.6);
-        resolve({ blob, why, spoke, levels, thr, durMs: Date.now() - t0 });
+        const rec: Rec = { blob, why, spoke, levels, thr, durMs: Date.now() - t0 };
+        if (tag && why !== "cancel" && spoke && rec.durMs >= CARE_MIN_MS) rec.annotate = uploadRecording(rec, tag);
+        resolve(rec);
       };
       if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop"));
     }

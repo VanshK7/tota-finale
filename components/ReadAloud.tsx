@@ -43,6 +43,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
     setMsg(L("पढ़ रहे हैं…", "Reading…", "Padh rahe hain…"));
     try {
       const r = await record({
+        tag: { kind: "read", prompt: sentence },
         onStop: (c) => { stopRef.current = c; },
         onLevel: (lv) => micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2)),
       });
@@ -64,6 +65,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         const ii = i;
         setTimeout(() => setMarks((m) => { const c = [...m]; c[ii] = newMarks[ii]; return c; }), i * 140);
       }
+      r.annotate?.({ heard: out.text, note: "Matched " + ok + " of " + ref.length + " words" });
       const frac = ok / ref.length, stars = frac >= 0.7 ? 3 : frac >= 0.4 ? 2 : 1;
       const m = measures(r, normT(out.text).split(" ").length); saveSession(m, { src: "read" });
       S.today.read = true; persist();

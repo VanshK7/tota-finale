@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean; noteId?: string };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; aaahSteady?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
@@ -22,6 +22,8 @@ export type S = {
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string;
   ledger: Ledger; alerts: CareAlert[];
+  /* Last therapist plan revision applied here. Lives in S so Restart demo clears it. */
+  carePlanRev?: number;
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
@@ -116,7 +118,14 @@ function loadS(): S {
 }
 
 let resetting = false;
-export const save = () => { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
+/* The care link registers here to hear about every save. Store never imports it. */
+let persisted: (() => void) | null = null;
+export const onPersist = (cb: () => void) => { persisted = cb; };
+export const save = () => {
+  if (resetting) return;
+  try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ }
+  persisted?.();
+};
 
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
@@ -166,3 +175,6 @@ export function useToto(): Store {
   );
   return store;
 }
+
+/* Start the therapist link in the browser. A dynamic import keeps store free of a static dependency on it. */
+if (typeof window !== "undefined") import("./care").then((m) => m.startCare()).catch((e) => console.warn("care link not started", e));
