@@ -33,7 +33,6 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   const reactAt = useRef(0);
   const acRef = useRef<AudioContext | null>(null);
   const interacted = useRef(false);
-  const lastPointer = useRef(0);
 
   const chirp = (soft = false) => {
     try {
@@ -93,33 +92,19 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   useEffect(() => {
     const el = root.current; if (!el) return;
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const move = (x: number, y: number) => {
-      const r = el.getBoundingClientRect();
-      const dx = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (r.width * 1.1)));
-      const dy = Math.max(-1, Math.min(1, (y - (r.top + r.height * 0.2)) / (r.height * 1.3)));
-      el.style.setProperty("--px", dx.toFixed(3));
-      el.style.setProperty("--py", dy.toFixed(3));
-      lastPointer.current = Date.now();
-    };
-    const pm = (ev: PointerEvent) => move(ev.clientX, ev.clientY);
-    const tm = (ev: TouchEvent) => { const t = ev.touches[0]; if (t) move(t.clientX, t.clientY); };
     const mark = () => { interacted.current = true; };
-    if (!reduced) {
-      window.addEventListener("pointermove", pm, { passive: true });
-      window.addEventListener("touchmove", tm, { passive: true });
-    }
     window.addEventListener("pointerdown", mark, { passive: true });
-    // idle glances: Toto looks around when nobody is pointing at anything
+    // idle glances: Toto looks around on his own
     let glance: ReturnType<typeof setInterval> | null = null;
     if (!reduced) glance = setInterval(() => {
-      if (document.hidden || Date.now() - lastPointer.current < 4000) return;
+      if (document.hidden) return;
       el.style.setProperty("--px", (Math.random() * 1.2 - 0.6).toFixed(3));
       el.style.setProperty("--py", (Math.random() * 0.8 - 0.4).toFixed(3));
     }, 3200);
     // occasional slow head tilt / weight shift when idle, visible and untouched
     let look: ReturnType<typeof setInterval> | null = null;
     if (!reduced) look = setInterval(() => {
-      if (document.hidden || Date.now() - lastPointer.current < 8000) return;
+      if (document.hidden) return;
       if (/listening|thinking|speaking|happy|sleeping|ba-look/.test(el.className)) return;
       el.classList.add("ba-look");
       setTimeout(() => el.classList.remove("ba-look"), 1500);
@@ -132,10 +117,6 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     const onReact = (e: Event) => doReact((e as CustomEvent).detail || "hop");
     window.addEventListener("tota-react", onReact);
     return () => {
-      if (!reduced) {
-        window.removeEventListener("pointermove", pm);
-        window.removeEventListener("touchmove", tm);
-      }
       window.removeEventListener("pointerdown", mark);
       window.removeEventListener("tota-react", onReact);
       if (glance) clearInterval(glance);
