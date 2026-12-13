@@ -93,7 +93,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         <div className="waketime">{res ? res : time.toFixed(1) + "s"}</div>
       </div>
       <div className="center">
-        <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start wake Toto">
+        <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label={L("तोतो को जगाना शुरू कीजिए", "Start waking Toto", "Toto ko jagana shuru kijiye")}>
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>

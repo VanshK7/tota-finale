@@ -2,7 +2,7 @@
 import { useToto } from "@/lib/store";
 import { Ic, KIND_ICON } from "@/lib/icons";
 import { useEffect } from "react";
-import { persist } from "@/lib/store";
+import { persist, memText } from "@/lib/store";
 import { L, normT } from "@/lib/helpers";
 
 /* Toto's memory book, grouped by the parts of a life.
@@ -37,7 +37,7 @@ export default function Memories() {
     <>
       <div className="sec">{L("तोतो की यादों की किताब", "Toto's memory book", "Toto ki yaadon ki kitaab")}</div>
       <div className="memhero">
-        <img className="mascot-xs" src="/tota_reading.png" alt={L("तोतो और उनकी यादों की किताब", "Toto with his memory book", "Toto aur unki yaadon ki kitaab")} />
+        <img className="mascot-xs" src="/tota_reading.png" alt={L("तोतो और उनकी यादों की किताब", "Toto with her memory book", "Toto aur unki yaadon ki kitaab")} />
         <p>{S.mem.length
           ? (S.lang === "en"
             ? <>I keep <b>{S.mem.length} little {S.mem.length === 1 ? "thing" : "things"}</b> about you safe.</>
@@ -53,7 +53,7 @@ export default function Memories() {
             {[...byKind[k]].reverse().map((m, i) => (
               <div key={i} className={"mem" + (m.fresh ? " new" : "")}>
                 <div>
-                  <b>{m.fact}</b>
+                  <b>{memText(m)}</b>
                   <span className={"chip " + (src[m.src]?.[1] || "talk")}>
                     {src[m.src]?.[0] || "Heard in chat"}{m.src !== "talk" && m.who ? " · " + m.who : ""}
                   </span>

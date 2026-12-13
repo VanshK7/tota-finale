@@ -39,12 +39,10 @@ function armSleep() {
   }, 45000);
 }
 
-export const MIC_LABELS: Record<string, string> = {
-  listening: "Listening…|",
-  thinking: "Thinking…|",
-  "speaking-wait": "One moment…|",
-  speaking: "Toto is speaking…|",
-  idle: "Tap and talk|",
+export const MIC_LABELS: Record<"hi" | "hinglish" | "en", Record<string, string>> = {
+  en: { listening: "Listening…", thinking: "Thinking…", "speaking-wait": "One moment…", speaking: "Toto is speaking…", idle: "Tap and talk" },
+  hi: { listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" },
+  hinglish: { listening: "Sun rahi hoon…", thinking: "Soch rahi hoon…", "speaking-wait": "Ek pal…", speaking: "Toto bol rahi hai…", idle: "Tap karke boliye" },
 };
 
 export function setSay(text: string) { const st = getStore(); st.ui.say = text; emit(); }

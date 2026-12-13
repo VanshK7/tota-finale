@@ -121,7 +121,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   return (
     <>
       <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("शांत साँस", "Calm Breathing", "Shaant saans")}</div>
+      <div className="sec">{L("शांत साँस", "Calm breathing", "Shaant saans")}</div>
       <div className="sub">{L(GAME_TEXT.breath.hi, GAME_TEXT.breath.en, GAME_TEXT.breath.hinglish)}</div>
       <div className="card center">
         <div className="breathstage">
