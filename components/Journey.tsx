@@ -9,14 +9,14 @@ export default function Journey() {
   const { S } = useToto();
   const t = S.today;
   const nodes = [
-    { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
     { id: "oromotor", icn: "heart", b: "Mouth Warm-up", s: "", done: t.oromotor, rx: !!S.rx.oromotor },
     { id: "aaah", icn: "wind", b: "Wake Toto", s: "", done: t.aaah, rx: !!S.rx.aaah },
+    { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
+    { id: "today", icn: "chat", b: "Talk", s: "", done: (t.turns || 0) > 0, rx: false },
     { id: "read", icn: "book", b: "Read Aloud", s: "", done: t.read, rx: !!S.rx.read },
     { id: "fluency", icn: "tag", b: "Name Things", s: "", done: t.fluency, rx: false },
     { id: "prosody", icn: "wave", b: "Voice Movement", s: "", done: t.prosody, rx: !!S.rx.prosody },
     { id: "loud", icn: "note", b: "Strong Voice", s: "", done: t.loud, rx: !!S.rx.loud },
-    { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
     { id: "breath", icn: "leaf", b: "Calm Breathing", s: "", done: t.breath, rx: !!S.rx.breath },
   ];
   let curSet = false;
