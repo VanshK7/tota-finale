@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { L } from "@/lib/helpers";
 
 /* Premium rendered parrot (PNG art) + live overlays: moving pupils, blink lids,
    voice-driven mouth. Alive everywhere: idle glances and an occasional soft
@@ -128,7 +129,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   const p = !pose || pose === "waking" ? "proud" : pose;
   const eyes = EYES[p];
   return (
-    <div ref={root} className={"bart pose-" + p + " " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label="Toto the parrot" onPointerDown={tap}>
+    <div ref={root} className={"bart pose-" + p + " " + (state || "")} id={id} style={width ? { width } : undefined} role="img" aria-label={L("तोतो, एक तोता", "Toto the parrot", "Toto, ek tota")} onPointerDown={tap}>
       <img src={`/tota_${p}.png`} alt="" draggable={false} />
       {eyes && eyes.map(([x, y], i) => <i key={"p" + i} className="ba-pup" style={{ left: x + "%", top: y + "%" }} />)}
       {eyes && LIDS.has(p) && eyes.map(([x, y], i) => {

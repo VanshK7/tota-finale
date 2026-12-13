@@ -4,6 +4,7 @@ import { daily, sparkGeom, L, exName, dayLetter } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { peopleGraph } from "@/lib/memory";
+import { reasonText } from "@/lib/safety";
 import { useState } from "react";
 
 export default function Family() {
@@ -146,7 +147,7 @@ export default function Family() {
           ? <p>{L(`कोई अलर्ट नहीं। अगर ${first} गिरने, सीने में दर्द या बहुत बीमार महसूस करने की बात कहें, तो तोतो परिवार और डॉक्टर को बताएगी, और अलर्ट यहाँ दिखेगा।`, `No alerts. If ${first} mentions a fall, chest pain, or feeling very unwell, Toto would tell the family and the doctor, and the alert would appear here.`, `Koi alert nahi. Agar ${first} girne, seene mein dard ya bahut bimaar mehsoos karne ki baat karein, to Toto family aur doctor ko batayegi, aur alert yahan dikhega.`)}</p>
           : S.alerts.slice(0, 5).map((a) => (
             <p key={a.ts} style={{ margin: "8px 0" }}>
-              <b>{a.level === "urgent" ? L("ज़रूरी", "Urgent", "Urgent") : L("एक कॉल करने लायक", "Worth a call", "Ek call karne layak")}</b> · {a.reason} · {L("बताया जाएगा: ", "would tell ", "batayegi: ")}{a.to.join(L(" और ", " and ", " aur "))}
+              <b>{a.level === "urgent" ? L("ज़रूरी", "Urgent", "Urgent") : L("एक कॉल करने लायक", "Worth a call", "Ek call karne layak")}</b> · {reasonText(a.reason, S.lang)} · {L("बताया जाएगा: ", "would tell ", "batayegi: ")}{a.to.join(L(" और ", " and ", " aur "))}
               <br /><span className="fine">{new Date(a.ts).toLocaleString(locale)} · {L("सुना: ", "heard: ", "suna: ")}“{a.heard}”</span>
             </p>
           ))}

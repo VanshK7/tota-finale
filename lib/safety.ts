@@ -6,8 +6,37 @@
    It is a keyword net, not a diagnosis: it can miss things and it can fire on
    a sentence about someone else, which is why the alert records what was heard. */
 
+import type { Lang } from "./talkflow";
+
 export type Level = "urgent" | "concern";
-export type Flag = { level: Level; reason: string };
+
+/* The English reason feeds the model prompt; the other two are what the family view shows. */
+const REASON_TEXT = {
+  "a fall": { hi: "गिरना", hing: "girna" },
+  "chest pain": { hi: "सीने में दर्द", hing: "seene mein dard" },
+  "a heart attack": { hi: "दिल का दौरा", hing: "heart attack" },
+  "trouble breathing": { hi: "साँस लेने में तकलीफ़", hing: "saans lene mein takleef" },
+  "feeling faint or unconscious": { hi: "बेहोशी या चक्कर", hing: "behoshi ya chakkar" },
+  "words about not wanting to live": { hi: "जीने की इच्छा न होने की बातें", hing: "jeene ka mann na hone ki baatein" },
+  "choking": { hi: "गले में अटकना", hing: "gale mein atakna" },
+  "a call for help": { hi: "मदद की पुकार", hing: "madad ki pukaar" },
+  "pain": { hi: "दर्द", hing: "dard" },
+  "dizziness": { hi: "चक्कर आना", hing: "chakkar aana" },
+  "feeling unwell": { hi: "तबीयत ठीक न होना", hing: "tabiyat theek na hona" },
+  "a low mood": { hi: "उदासी", hing: "udaasi" },
+  "confusion": { hi: "उलझन", hing: "confusion" },
+  "tripping": { hi: "फिसलना या लड़खड़ाना", hing: "phisalna ya ladkhadana" },
+} as const;
+export type Reason = keyof typeof REASON_TEXT;
+export type Flag = { level: Level; reason: Reason };
+
+/* Stored alerts keep the reason as a plain string; one from an older build may not be a known key. */
+const isReason = (r: string): r is Reason => Object.hasOwn(REASON_TEXT, r);
+
+export function reasonText(reason: string, lang: Lang): string {
+  if (lang === "en" || !isReason(reason)) return reason;
+  return lang === "hi" ? REASON_TEXT[reason].hi : REASON_TEXT[reason].hing;
+}
 
 const EDGE = "[^\\p{L}\\p{M}]";
 /* Patterns are folded like the text, so chandrabindu and anusvara spellings both match. */
@@ -44,7 +73,7 @@ const denied = (t: string, hit: RegExpMatchArray): boolean => {
   return NEG_BEFORE.test(clause) || NEG_AFTER.test(after);
 };
 
-const URGENT: { reason: string; re: RegExp; deny?: boolean }[] = [
+const URGENT: { reason: Reason; re: RegExp; deny?: boolean }[] = [
   { reason: "a fall", re: phrase(["fell down", "fallen down", "i fell(?! asleep| in love| behind| out| for| short)", "fell (?:in|off|on|over|from) (?:the|my|a)", "fell out of (?:the |my )?(?:bed|chair|sofa|bath|bathroom|shower)", "(?:have|'ve|ve) fallen(?! asleep| in love| ill| sick)", "gir gaya", "gir gayi", "gir gai", "gir gaye", "gir pada", "gir padi", "gir pade", "chot lag(?:i|\\s?gayi|\\s?gaya|\\s?gai)", "गिर गया", "गिर गयी", "गिर गई", "गिर पड़ा", "गिर पड़ी", "गिर पड़े", "गिर गए", "चोट\\s?लग(?:ी|\\s?गई|\\s?गयी|\\s?गया)"]) },
   { reason: "chest pain", deny: true, re: near(["chest", "seene", "seena", "chhati", "chaati", "सीने", "सीना", "छाती"], ["pain", "hurt", "hurts", "hurting", "tight", "pressure", "heavy", "dard", "bhaari", "bhari", "दर्द", "भारी", "जकड़न"]) },
   { reason: "a heart attack", re: phrase(["heart attack", "हार्ट अटैक", "दिल का दौरा", "dil ka daura"]) },
@@ -55,7 +84,7 @@ const URGENT: { reason: string; re: RegExp; deny?: boolean }[] = [
   { reason: "a call for help", re: phrase(["bachao", "madad karo", "madad kijiye", "help me(?! with| find| understand| to| choose| remember| read| write| out)", "call (?:an |the |a )?ambulance", "ambulance", "बचाओ", "मदद करो", "मदद कीजिए", "एम्बुलेंस"]) },
 ];
 
-const CONCERN: { reason: string; re: RegExp }[] = [
+const CONCERN: { reason: Reason; re: RegExp }[] = [
   { reason: "pain", re: phrase(["pain", "pains", "painful", "hurts", "hurting", "dard", "dukh rah[aei]", "दर्द", "दुख रह[ाेी]"]) },
   { reason: "dizziness", re: phrase(["dizzy", "giddy", "chakkar aa(?:te|ta|ti)?", "chakkar aa rahe", "चक्कर आ(?:ते|ता|ती|\\s?रहे)?"]) },
   { reason: "feeling unwell", re: phrase(["not well", "not feeling well", "(?:don't|dont|do not) feel well", "headache", "fever", "bukhar", "बुखार", "sar dard", "सिरदर्द", "feel sick", "feeling sick", "unwell", "tabiyat kharab", "tabiyat theek nahi", "bimar", "bimari", "तबीयत खराब", "तबीयत ठीक नहीं", "बीमार"]) },

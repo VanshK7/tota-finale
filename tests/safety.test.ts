@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { detectFlag, makeAlert, whoToTell } from "../lib/safety";
+import { detectFlag, makeAlert, reasonText, whoToTell } from "../lib/safety";
 
 describe("detectFlag", () => {
   test.each([
@@ -119,4 +119,17 @@ describe("review fixes: phrases that used to slip past", () => {
   for (const t of concern) test("concern: " + t, () => expect(detectFlag(t)).not.toBeNull());
   const fine = ["I fell out with my brother years ago", "I fell asleep early", "can you help me with my phone", "no chest pain today", "koi dard nahi hai", "I have fallen in love with this song", "don't have any pain"];
   for (const t of fine) test("not flagged: " + t, () => expect(detectFlag(t)).toBeNull());
+});
+
+describe("reasonText", () => {
+  test("shows every detected reason in Hindi and Hinglish, and keeps English as the prompt text", () => {
+    const f = detectFlag("main gir gaya");
+    expect(f?.reason).toBe("a fall");
+    expect(reasonText("a fall", "hi")).toBe("गिरना");
+    expect(reasonText("a fall", "hinglish")).toBe("girna");
+    expect(reasonText("a fall", "en")).toBe("a fall");
+  });
+  test("passes an unknown stored reason through unchanged", () => {
+    expect(reasonText("toString", "hi")).toBe("toString");
+  });
 });
