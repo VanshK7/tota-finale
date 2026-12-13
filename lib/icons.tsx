@@ -17,6 +17,7 @@ export const IC: Record<string, string> = {
   leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z"/><path d="M5 19c3-5 7-9 11-11"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2.5"/>',
   wave: '<path d="M2.5 12c2.2-5.5 4.4-5.5 6.6 0s4.4 5.5 6.6 0 3.3-4 5.8-2.2"/>',
+  restart: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
   bowl: '<path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M10 9V6.2M14 9V6.2"/>',
 };
 

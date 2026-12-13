@@ -1021,10 +1021,11 @@ button{touch-action:manipulation}
 .mic{min-width:96px;min-height:96px}
 .mic:focus-visible,.skipbtn:focus-visible,.btn:focus-visible,.back:focus-visible{outline:3px solid var(--green);outline-offset:3px}
 
-.resetrow{text-align:center;margin:18px 0 8px}
-.resetbtn{background:none;border:0;color:var(--ink2);opacity:.55;font:inherit;font-size:14px;min-height:44px;padding:8px 16px;border-radius:999px;transition:opacity 160ms cubic-bezier(.23,1,.32,1),background-color 160ms cubic-bezier(.23,1,.32,1),color 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
+.resetrow{text-align:center;margin:28px 0 12px}
+.resetbtn{display:inline-flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:2px solid var(--ink3);font:inherit;font-weight:700;font-size:17px;min-height:56px;padding:12px 28px;border-radius:999px;box-shadow:var(--shadow-sm);transition:background-color 160ms cubic-bezier(.23,1,.32,1),border-color 160ms cubic-bezier(.23,1,.32,1),color 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
 .resetbtn:active{transform:scale(.97)}
-.resetbtn.armed{opacity:1;color:#b3261e;background:rgba(179,38,30,.08)}
+@media (hover:hover){.resetbtn:hover{border-color:var(--ink2)}}
+.resetbtn.armed{color:#fff;background:#b3261e;border-color:#b3261e}
 @media (hover:hover) and (pointer:fine){.resetbtn:hover{opacity:1}}
 
 .movetext{font-size:22px;line-height:1.45;font-weight:600;margin:12px 4px 8px;animation:movein .22s cubic-bezier(.23,1,.32,1)}

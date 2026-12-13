@@ -117,6 +117,7 @@ export default function Today() {
       </div>
       <p className="resetrow">
         <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
+          <Ic n="restart" s={20} />
           {armed ? L("फिर से दबाइए, सब मिट जाएगा", "Tap again to erase everything and restart", "Phir se dabaiye, sab mit jayega") : L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}
         </button>
       </p>
