@@ -5,6 +5,7 @@ import { go } from "@/lib/actions";
 import { getMic, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
+import { pitchOf, pitchSpan } from "@/lib/vocal";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
@@ -12,27 +13,6 @@ import { useEffect, useRef, useState } from "react";
 /* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!
    Say "ooo" and slide your voice from low to high, like a little siren.
    Toto rides the ladder with your voice. 3 glides, semitone range is the score. */
-
-function pitchOf(buf: Float32Array, sr: number): number | null {
-  let rms = 0;
-  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-  rms = Math.sqrt(rms / buf.length);
-  if (rms < 0.015) return null;
-  const r = (d: number) => { let s = 0; for (let i = 0; i < buf.length - d; i++) s += buf[i] * buf[i + d]; return s; };
-  const r0 = r(0);
-  if (r0 <= 0) return null;
-  const minD = Math.floor(sr / 400), maxD = Math.min(Math.floor(sr / 70), buf.length >> 1);
-  let prev = r(minD) / r0, best = -1, bestV = 0;
-  for (let d = minD + 1; d < maxD; d++) {
-    const v = r(d) / r0, nxt = r(d + 1) / r0;
-    if (v > prev && v >= nxt) {
-      if (v > 0.55) return sr / d; // first strong peak wins (avoids harmonics)
-      if (v > bestV) { bestV = v; best = d; }
-    }
-    prev = v;
-  }
-  return best > 0 && bestV > 0.4 ? sr / best : null;
-}
 
 const GLIDES = 3, GLIDE_MS = 5000;
 
@@ -62,7 +42,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       const buf = new Float32Array(an.fftSize);
       for (let g = 0; g < GLIDES; g++) {
         setRound(g + 1);
-        let lo = Infinity, hi = 0;
+        const heard: (number | null)[] = [];
         const t0 = Date.now();
         await new Promise<void>((done) => {
           const iv = setInterval(() => {
@@ -71,15 +51,15 @@ export default function Melody({ confetti }: { confetti: () => void }) {
             const rms = Math.sqrt(s / buf.length);
             document.documentElement.style.setProperty("--l", clamp(rms * 28, 0, 1).toFixed(3));
             const f = pitchOf(buf, ctx.sampleRate);
+            heard.push(f);
             if (f) {
-              lo = Math.min(lo, f); hi = Math.max(hi, f);
               setPos(clamp((Math.log2(f / 70) / Math.log2(400 / 70)), 0.05, 1));
             }
             if (!aliveRef.current || Date.now() - t0 > GLIDE_MS) { clearInterval(iv); done(); }
           }, 66);
         });
         if (!aliveRef.current) break;
-        if (lo < Infinity && hi > lo) total += Math.round(12 * Math.log2(hi / lo));
+        total += Math.round(pitchSpan(heard, 0.05, 0.95, 6));
         if (g < GLIDES - 1) { setMsg(L("और एक बार", "And once more", "Aur ek baar")); await new Promise((r) => setTimeout(r, 1200)); }
       }
       try { src.disconnect(); } catch { /* already disconnected */ }

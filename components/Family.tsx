@@ -116,10 +116,12 @@ export default function Family() {
       <div className="card">
         <h3>Daily exercises</h3>
         <p>Turn one on and Toto adds it to today&#39;s goals as a game.</p>
-        {ex("wind", "Sustained \"aaah\" 10 sec", "phonation time, breath support", "aaah")}
+        {ex("heart", "Mouth warm-up", "tongue, jaw and lips (oromotor)", "oromotor")}
+        {ex("wind", "Sustained \"aaah\" 10 sec", "maximum phonation duration", "aaah")}
         {ex("note", "Strong Voice practice", "speaking up, loud and clear", "loud")}
         {ex("wave", "Melody Voice glides", "voice range, low to high", "melody")}
         {ex("book", "Read sentences aloud", "for loudness and clarity", "read")}
+        {ex("wave", "Voice movement", "pitch and loudness moving over a sentence (prosody)", "prosody")}
         {ex("tag", "Word fluency", "thinking and speaking together", "fluency")}
         {ex("leaf", "Calm breathing", "slow breath, steady voice", "breath")}
       </div>
@@ -129,7 +131,7 @@ export default function Family() {
         {row("Voice strength", "how loudly they speak", "loud", "#2FA85A", "/100")}
         {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
         {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}
-        {row("Longest aaah", "breath support, seconds", "aaah", "#7A4FD6", " s", 1)}
+        {row("Longest aaah", "maximum phonation duration, seconds", "aaah", "#7A4FD6", " s", 1)}
         <p className="fine">This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.</p>
       </div>
       <div className="card">

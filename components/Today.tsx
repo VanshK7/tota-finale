@@ -36,7 +36,7 @@ export default function Today() {
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
-  const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;
+  const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody || S.rx.oromotor || S.rx.prosody;
   const label = S.lang === "hi"
     ? [({ listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" } as Record<string, string>)[ui.phase] || "टैप कीजिए और बोलिए"]
     : (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
@@ -110,7 +110,7 @@ export default function Today() {
           </div>
           {rxLine && (
             <div style={{ textAlign: "center", marginTop: 10 }}>
-              <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides")].filter(Boolean).join(" · ")}</span>
+              <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides"), S.rx.oromotor && L("मुँह की कसरत", "mouth warm-up"), S.rx.prosody && L("आवाज़ की चाल", "voice movement")].filter(Boolean).join(" · ")}</span>
             </div>
           )}
         </div>

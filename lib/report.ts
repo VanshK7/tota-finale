@@ -59,6 +59,7 @@ export function buildReportHtml(): string {
   const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.oromotor && "Mouth Warm-up", t.fluency && "Name Things", t.prosody && "Voice Movement", t.loud && "Strong Voice", t.melody && "Melody Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
   const lastOf = (src: string) => [...S.sessions].reverse().find((x) => x.src === src && !x.sample);
   const lastBreath = lastOf("breath"), lastMelody = lastOf("melody"), lastProsody = lastOf("prosody");
+  const lastSteady = [...S.sessions].reverse().find((x) => x.aaahSteady != null && !x.sample);
   const weekActive = activeDaysThisWeek(S.days);
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -92,9 +93,10 @@ export function buildReportHtml(): string {
   <div class="row"><b>Days active</b><span>${weekActive} of 7</span></div>
   <div class="row"><b>Conversations</b><span>${t.turns} today</span></div>
   <div class="row"><b>Exercises today</b><span>${esc(exDone)}</span></div>
-  <div class="row"><b>Longest aaah</b><span>${S.aaahBest}s best</span></div>
+  <div class="row"><b>Longest aaah (maximum phonation duration)</b><span>${S.aaahBest}s best</span></div>
   <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>
   <div class="row"><b>Melody best</b><span>${S.melodyBest ? S.melodyBest + " semitones of glide" : "not played yet"}</span></div>
+  <div class="row"><b>Loudness steadiness (approximate)</b><span>${lastSteady ? `loudness varied by about ${lastSteady.aaahSteady} dB while holding aaah (smaller is steadier)` : "no hold long enough to judge yet"}</span></div>
   <div class="row"><b>Calm Breathing (approximate)</b><span>${lastBreath ? `${lastBreath.breathHeard} of 5 breaths out heard, longest ${lastBreath.breathLongest}s` : "no mic reading yet"}</span></div>
   <div class="row"><b>Melody pitch range (approximate)</b><span>${lastMelody && lastMelody.melody != null ? `about ${lastMelody.melody} semitones over 3 glides` : "not played yet"}</span></div>
   <div class="row"><b>Voice Movement (approximate)</b><span>${lastProsody && lastProsody.prosodySemi != null ? `pitch moved ${lastProsody.prosodySemi} semitones, loudness moved ${lastProsody.prosodyDb} dB over one sentence` : "not played yet"}</span></div>
@@ -102,7 +104,7 @@ export function buildReportHtml(): string {
   <div class="trend"><div><b>Voice strength</b><small>average ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
   <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
-  <div class="trend"><div><b>Breath support (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
+  <div class="trend"><div><b>Maximum phonation duration (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
   <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
   </body></html>`;
   return html;

@@ -4,6 +4,7 @@ import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
+import { steadinessDb } from "@/lib/vocal";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
@@ -33,12 +34,13 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setMsg(L("आआआ… बोलते रहिए", "Aaaaah… keep it going", "Aaaaah… bolte rahiye"));
     let ticks = 0;
+    const held: number[] = [];
     try {
       const r = await record({
         noSpeechMs: 15000, maxMs: 30000,
         onStop: (c) => { stopRef.current = c; },
-        onLevel: (_l, _t, v) => {
-          if (v) ticks++;
+        onLevel: (l, _t, v) => {
+          if (v) { ticks++; held.push(l); }
           const sec = ticks * 0.05;
           setTime(sec);
           if (birdRef.current) {
@@ -55,7 +57,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
-        S.sessions.push({ d: dayKey(), aaah: sec, loud: m ? m.loud : null, sample: false });
+        S.sessions.push({ d: dayKey(), aaah: sec, aaahSteady: steadinessDb(held), loud: m ? m.loud : null, sample: false });
         persist(); checkDone();
         setRes(sec.toFixed(1) + "s");
         setMsg(sec >= TARGET ? <b style={{ fontSize: 22 }}>Wide awake! {sec.toFixed(1)} seconds</b>

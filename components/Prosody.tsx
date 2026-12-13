@@ -6,6 +6,7 @@ import { go, checkDone } from "@/lib/actions";
 import { record, unlockAudio } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
+import { trackFrames, pitchSpan, loudnessSpanDb } from "@/lib/vocal";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
 
@@ -22,38 +23,8 @@ async function analyse(blob: Blob): Promise<Measure> {
   const ac = new AudioContext();
   const buf = await ac.decodeAudioData(await blob.arrayBuffer());
   await ac.close();
-  const data = buf.getChannelData(0), sr = buf.sampleRate;
-  const frame = Math.round(sr * 0.04), hop = Math.round(sr * 0.05);
-  const minLag = Math.floor(sr / 400), maxLag = Math.floor(sr / 60);
-  /* A frame carries its loudness and, when the autocorrelation is strong enough to
-     trust, its pitch. Silence and noise must not enter either span, so frames are
-     gated against the loudest part of the utterance, not the median. */
-  const frames: { r: number; f: number | null }[] = [];
-  for (let i = 0; i + frame < data.length; i += hop) {
-    let e = 0;
-    for (let j = 0; j < frame; j++) e += data[i + j] * data[i + j];
-    const r = Math.sqrt(e / frame);
-    let best = 0, bestLag = 0;
-    for (let lag = minLag; lag <= maxLag; lag++) {
-      let s = 0;
-      for (let j = 0; j < frame - lag; j++) s += data[i + j] * data[i + j + lag];
-      const norm = s / (frame - lag);
-      if (norm > best) { best = norm; bestLag = lag; }
-    }
-    const corr = e > 0 ? best / (e / frame) : 0;
-    frames.push({ r, f: bestLag && corr > 0.35 ? sr / bestLag : null });
-  }
-  const pct = (xs: number[], p: number) => {
-    if (!xs.length) return 0;
-    const s = [...xs].sort((a, b) => a - b);
-    return s[Math.min(s.length - 1, Math.max(0, Math.round((s.length - 1) * p)))];
-  };
-  const gate = Math.max(pct(frames.map((x) => x.r), 0.95) * 0.12, 0.002);
-  const loud = frames.filter((x) => x.r > gate).map((x) => x.r);
-  const f0 = frames.filter((x) => x.r > gate && x.f != null && x.f >= 60 && x.f <= 400).map((x) => x.f as number);
-  const semi = f0.length >= 8 ? 12 * Math.log2(pct(f0, 0.9) / Math.max(1e-6, pct(f0, 0.1))) : 0;
-  const db = loud.length >= 4 ? 20 * Math.log10(pct(loud, 0.9) / Math.max(1e-6, pct(loud, 0.1))) : 0;
-  return { semi: Math.round(semi * 10) / 10, db: Math.round(db * 10) / 10 };
+  const frames = trackFrames(buf.getChannelData(0), buf.sampleRate);
+  return { semi: pitchSpan(frames.map((x) => x.f0)), db: loudnessSpanDb(frames) };
 }
 
 export default function Prosody({ confetti }: { confetti: () => void }) {
