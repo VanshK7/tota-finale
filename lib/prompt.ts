@@ -98,6 +98,22 @@ Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"
 "topic" = what they talked about, a 1-3 word lowercase English noun phrase, or null. "reaction" = how they sounded about it: flat, engaged or lit up. "memory" = ONLY lasting facts about their life that they stated plainly: people in their family and their names, pets, where they grew up, favourite foods, songs or hobbies, long-standing routines. NOT what they did or ate today, NOT how they feel, NOT health or pain. Short English third-person sentence. "quote" must be their exact words from this turn. "about" = the names of people or places in it. Most turns have none: use an empty array. Never invent a fact.`;
 }
 
+/* Earlier turns reach the model as one transcript inside a single user message.
+   Sent as separate chat turns, Toto's earlier lines are plain text, and the
+   model copies them: it answers in plain text instead of JSON, which loses the
+   Devanagari voice line, the memory and the mood. In a test with a real
+   history this happened on 6 of 12 Hinglish turns, and on none as a transcript. */
+export function chatMessages(chat: { role: string; text: string }[], name: string, heard: string): { role: "user"; content: string }[] {
+  const turns = chat.slice(-8);
+  const lastIsUser = turns.length > 0 && turns[turns.length - 1].role === "user";
+  const last = lastIsUser ? turns[turns.length - 1].text : heard || "[continue]";
+  const earlier = lastIsUser ? turns.slice(0, -1) : turns;
+  if (!earlier.length) return [{ role: "user", content: last }];
+  const who = clean(name, 40) || "Them";
+  const lines = earlier.map((m) => `${m.role === "assistant" ? "Toto" : who}: ${m.text.replace(/\s+/g, " ").trim()}`);
+  return [{ role: "user", content: `The conversation so far, oldest first:\n${lines.join("\n")}\n\nTheir last message: ${last}` }];
+}
+
 export type Reply = {
   reply: string;
   speak: string;
