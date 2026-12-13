@@ -86,11 +86,11 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       <div className="sub">{L(GAME_TEXT.aaah.hi, GAME_TEXT.aaah.en, GAME_TEXT.aaah.hinglish)}</div>
       <div ref={stageRef} className="wakestage" style={{ position: "relative", height: STAGE_PX, flexShrink: 0, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "28%", borderTop: "2px dashed #B9D9F5" }} />
-        <div style={{ position: "absolute", left: 20, top: "28%", marginTop: -20, fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
+        <div className="wakelabel">{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
         <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -BIRD_PX / 2, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: BIRD_PX }}>
           <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={BIRD_PX} />
         </div>
-        <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
+        <div className="waketime">{res ? res : time.toFixed(1) + "s"}</div>
       </div>
       <div className="center">
         <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start wake Toto">
