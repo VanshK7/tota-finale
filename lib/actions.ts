@@ -490,13 +490,8 @@ export async function begin(name: string) {
 export function pickLang(l: "hi" | "hinglish" | "en") {
   const st = getStore(); st.S.lang = l; if (!st.S.onboarded) st.ui.wstep = 2; persist(); flowRefresh();
 }
-export function langCycle() {
-  const st = getStore();
-  st.S.lang = ({ hi: "hinglish", hinglish: "en", en: "hi" } as const)[st.S.lang] || "hinglish";
-  persist(); flowRefresh();
-  toast(({ hi: "हिन्दी", hinglish: "Hinglish", en: "English" } as const)[st.S.lang]);
-}
 
+export function openSettingsSheet() { const st = getStore(); st.ui.sheet = { kind: "settings" }; emit(); }
 export function openStreakSheet() { const st = getStore(); react("chirp"); buzz(8); st.ui.sheet = { kind: "streak" }; emit(); }
 export function closeSheet(nav?: boolean) {
   const st = getStore(); st.ui.sheet = null; emit();

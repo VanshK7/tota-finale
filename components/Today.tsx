@@ -1,17 +1,15 @@
 "use client";
-import { useToto, streak, resetDemo } from "@/lib/store";
-import { go, talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
+import { useToto, streak } from "@/lib/store";
+import { go, talk, openSettingsSheet, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L, exName } from "@/lib/helpers";
 import { partOfDay } from "@/lib/talkflow";
 import { Ic, MicSvg } from "@/lib/icons";
 import { warmPool } from "@/lib/audio";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
   const { S, ui } = useToto();
-  const [armed, setArmed] = useState(false);
-  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (S.onboarded && (ui.flow.step === "idle" || !ui.say)) startTalk(); }, []);
@@ -57,7 +55,7 @@ export default function Today() {
       <div className="top">
         <div className="hello">{g}<b>{S.name}</b></div>
         <div className="topright">
-          <button className="langdot" onClick={langCycle} aria-label={L("भाषा बदलिए", "Change language", "Language badliye")}>{S.lang === "hi" ? "अ" : S.lang === "hinglish" ? "Aa" : "EN"}</button>
+          <button className="setbtn" onClick={openSettingsSheet} aria-label={L("सेटिंग्स", "Settings", "Settings")}><Ic n="gear" s={22} /></button>
           <button className="streak" id="streak" data-act="streaksheet" onClick={openStreakSheet} aria-label={L("अपनी लगातार दिनों की गिनती देखिए", "See your streak", "Apni streak dekhiye")}>
             <span className="fl"><Ic n="flame" s={19} /></span>{streak()}
             <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink2)" }}>{L("दिन", streak() === 1 ? "day" : "days", streak() === 1 ? "day" : "days")}</span>
@@ -117,12 +115,6 @@ export default function Today() {
           )}
         </div>
       </div>
-      <p className="resetrow">
-        <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
-          <Ic n="restart" s={20} />
-          {armed ? L("फिर से दबाइए, सब मिट जाएगा", "Tap again to erase everything and restart", "Phir se dabaiye, sab mit jayega") : L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}
-        </button>
-      </p>
     </>
   );
 }

@@ -8,7 +8,7 @@ export type Session = { d: string; loud?: number | null; pace?: number | null; p
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { alts: [string, string] } | null;
-export type Sheet = { kind: "streak" | "celebrate" } | null;
+export type Sheet = { kind: "streak" | "celebrate" | "settings" } | null;
 export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
 export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; oromotor: boolean; prosody: boolean; celebrated: boolean };

@@ -39,9 +39,10 @@ export default function Journey() {
                 <b>{name}</b>
                 {n.done && <span className="jdone">✓ {L("आज हो गया", "Done today", "Aaj ho gaya")}</span>}
               </div>
-              <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={name}>
+              <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.rx && !n.done ? name + L(", डॉक्टर के प्लान से", ", from your doctor's plan", ", doctor ke plan se") : name}>
                 {cur && <img className="jbird" src="/tota_flying.png" alt={L("तोतो यहाँ इंतज़ार कर रही है", "Toto is waiting here", "Toto yahan wait kar rahi hai")} />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
+                {n.rx && !n.done && <span className="jrx" aria-hidden="true"><Ic n="clip" s={16} /></span>}
               </button>
               <div className="jside">{cur && <span className="jnow">{L("अभी यहाँ", "You are here", "Aap yahan hain")}</span>}</div>
             </div>

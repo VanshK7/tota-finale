@@ -83,9 +83,9 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   #tabs button:hover:not(.on),.seg button:hover:not(.on):not(:disabled){background:var(--greensoft);color:var(--green2)}
   #tabs button.navpill:hover{background:var(--greensoft);color:var(--green2);border-color:rgba(0,113,227,.25)}
   .langs button:hover:not(.on){border-color:var(--green);color:var(--green2);background:#fff}
-  .streak:hover,.langdot:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+  .streak:hover,.setbtn:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
 }
-.langdot:active,.streak:active{transform:scale(.95)}
+.setbtn:active,.streak:active{transform:scale(.95)}
 
 /* toggle: .tog (44px hit area, compact visual) */
 .tog{position:relative}
@@ -465,7 +465,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .winput{font:inherit;font-size:22px;padding:16px 20px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);outline:none;width:min(320px,100%);text-align:center;margin:6px 0 18px}
 .winput:focus{border-color:var(--green)}
 .topright{display:flex;gap:10px;align-items:center}
-.langdot{width:46px;height:46px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:16px;color:var(--green);box-shadow:var(--shadow-sm);display:grid;place-items:center}
+.setbtn{width:46px;height:46px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink2);box-shadow:var(--shadow-sm);display:grid;place-items:center}
 .jhead{margin:4px 0 16px}
 .jpath{position:relative;display:flex;flex-direction:column;gap:30px;padding:10px 0 6px;max-width:600px;margin:0 auto;width:100%}
 .jpath:before{content:"";position:absolute;left:50%;top:34px;bottom:34px;width:4px;margin-left:-2px;border-radius:4px;background:repeating-linear-gradient(to bottom,var(--line) 0 10px,transparent 10px 21px)}
@@ -495,7 +495,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 
 /* ---- craft pass 1: Apple-level restraint, depth, type, motion ---- */
 #phone{background:radial-gradient(120% 90% at 50% -10%, #FBF8F0 0%, var(--bg) 60%)}
-.card,.tleft,.gtile,.goal,.mem,.say,.wa,.jnode,.seg,.streak,.langdot,.weekcard{border:none}
+.card,.tleft,.gtile,.goal,.mem,.say,.wa,.jnode,.seg,.streak,.setbtn,.weekcard{border:none}
 .card,.tleft,.gtile,.mem{box-shadow:0 1px 2px rgba(30,24,17,.04),0 14px 34px rgba(30,24,17,.07)}
 .say{box-shadow:0 1px 2px rgba(30,24,17,.04),0 10px 26px rgba(30,24,17,.07);border-radius:24px 24px 24px 8px;line-height:1.5}
 .say small{letter-spacing:.12em;font-weight:700}
@@ -506,7 +506,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .mic.rec{box-shadow:0 1px 2px rgba(120,30,20,.3),0 18px 38px rgba(150,50,30,.28),inset 0 2px 3px rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.13)}
 .btn{border-radius:16px}
 .btn.ghost{box-shadow:none}
-.streak,.langdot{box-shadow:var(--shadow-sm)}
+.streak,.setbtn{box-shadow:var(--shadow-sm)}
 .jnode{border:none;box-shadow:0 1px 2px rgba(30,24,17,.05),0 10px 24px rgba(30,24,17,.08)}
 .jnode.cur{border:none;outline:3px solid var(--green);outline-offset:3px}
 .jnode.done{box-shadow:0 10px 24px rgba(31,107,74,.28)}
@@ -571,7 +571,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .card,.tleft,.gtile{border-radius:24px}
 .say{border-radius:26px 26px 26px 10px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 28px rgba(0,0,0,.07)}
 .say small{color:var(--green);font-weight:800}
-.streak,.langdot,.pill{box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
+.streak,.setbtn,.pill{box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
 
 /* home hero: centered greeting stack, big bird in cool glow */
 @media(max-width:959px){
@@ -609,6 +609,8 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .jdone{color:var(--green2)}
 .jrxnote{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink2);margin:2px 0 10px 2px}
 .jrxnote .icn{width:14px;height:14px;color:#8a5c10}
+.jrx{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;background:#FFE1B0;color:#6E4508;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.08)}
+.jrx .icn{width:16px;height:16px}
 @keyframes jpulse{0%,100%{box-shadow:0 0 0 6px rgba(0,113,227,.10)}50%{box-shadow:0 0 0 14px rgba(0,113,227,.16)}}
 .jpath:before{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 10px,transparent 10px 21px)}
 
@@ -1063,7 +1065,9 @@ input:focus{border-color:var(--green)!important}
 .skipbtn{min-height:60px;padding:0 28px;border-radius:999px;font-size:17px;font-weight:600;}
 .mic{min-width:96px;min-height:96px}
 
-.resetrow{text-align:center;margin:28px 0 12px}
+.setrow{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.setrow .resetbtn{justify-content:center}
+.setrow .fine{text-align:center;margin:0}
 .resetbtn{min-height:56px}
 
 .movetext{font-size:22px;line-height:1.45;font-weight:600;margin:12px 4px 8px;animation:movein .22s cubic-bezier(.23,1,.32,1)}

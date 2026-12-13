@@ -1,5 +1,5 @@
 "use client";
-import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
+import { useToto, streak, dayKey, addDays, persist, toast } from "@/lib/store";
 import { L, dayLetter } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
 import { peopleGraph } from "@/lib/memory";
@@ -67,7 +67,6 @@ export default function Family() {
           ))}
         </div>
       )}
-      <p className="fine center"><button className="typebtn" onClick={resetDemo}>⟳ {L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}</button></p>
     </>
   );
 }
