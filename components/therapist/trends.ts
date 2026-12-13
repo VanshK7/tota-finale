@@ -1,5 +1,6 @@
 import type { Session } from "@/lib/store";
 import type { PatientSnapshot } from "@/lib/careTypes";
+import { dayKeyOf } from "@/lib/days";
 
 export type Metric = "loud" | "pace" | "pause" | "aaah";
 
@@ -56,6 +57,28 @@ export function sparkPaths(points: DayPoint[], w = 240, h = 56, pad = 6): SparkP
 export function lastValue(points: DayPoint[]): number | null {
   for (let i = points.length - 1; i >= 0; i--) if (points[i].value != null) return points[i].value;
   return null;
+}
+
+export type WeekCompare = { thisWeek: number | null; lastWeek: number | null };
+
+/* The patient's own sessions only, split into the last 7 days (today included) and the 7 before.
+   Loudness is averaged, the longest aaah is the best of the week. */
+export function weekCompare(sessions: Session[], metric: Metric, now: Date): WeekCompare {
+  const start = new Date(now);
+  start.setDate(start.getDate() - 6);
+  const prev = new Date(start);
+  prev.setDate(prev.getDate() - 7);
+  const [thisFrom, lastFrom] = [dayKeyOf(start), dayKeyOf(prev)];
+  const points = dailySeries(sessions.filter((x) => !x.sample), metric).filter((p) => p.value != null);
+  const fold = (xs: DayPoint[]): number | null => {
+    const vals = xs.flatMap((p) => (p.value == null ? [] : [p.value]));
+    if (!vals.length) return null;
+    return metric === "aaah" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+  return {
+    thisWeek: fold(points.filter((p) => p.d >= thisFrom && p.d <= dayKeyOf(now))),
+    lastWeek: fold(points.filter((p) => p.d >= lastFrom && p.d < thisFrom)),
+  };
 }
 
 export const hasSample = (sessions: Session[]): boolean => sessions.some((s) => s.sample);

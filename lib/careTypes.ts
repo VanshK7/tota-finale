@@ -7,6 +7,8 @@ export const DEFAULT_RETENTION_DAYS = 90;
 export const MAX_SNAPSHOT_SESSIONS = 1500;
 export const PATIENT_ID_HEADER = "x-care-id";
 export const THERAPIST_COOKIE = "care_session";
+/* localStorage key under which a patient phone keeps its care identity. */
+export const IDENTITY_KEY = "tota.care.v1";
 export const FAMILY_COOKIE = "care_family";
 
 export type CareRole = "therapist" | "family";

@@ -23,4 +23,3 @@ const EX_NAMES: Record<ExId, [string, string, string]> = {
   breath: ["शांत साँस", "Calm breathing", "Shaant saans"],
 };
 export const exNameIn = (lang: Lang, id: ExId): string => t(lang, ...EX_NAMES[id]);
-export const isExId = (k: string): k is ExId => Object.hasOwn(EX_NAMES, k);
