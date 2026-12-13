@@ -15,6 +15,8 @@ import ReadAloud from "./ReadAloud";
 import Melody from "./Melody";
 import Loud from "./Loud";
 import Breath from "./Breath";
+import Oromotor from "./Oromotor";
+import Prosody from "./Prosody";
 import Fluency from "./Fluency";
 import Sheets from "./Sheets";
 
@@ -104,7 +106,7 @@ export default function App() {
     </div>
   );
 
-  const theme = ["aaah","read","fluency","loud","breath","melody"].includes(ui.sub || "") ? "play" : ui.sub || ui.tab;
+  const theme = ["aaah","read","fluency","loud","breath","melody","oromotor","prosody"].includes(ui.sub || "") ? "play" : ui.sub || ui.tab;
   const cur = TABS.find((t) => t.id === (ui.sub ? "play" : ui.tab)) || TABS[0];
   const listeningCls = ui.phase === "listening" || ui.phase === "thinking" || ui.phase === "speaking-wait" || ui.phase === "speaking";
   const v = ui.sub || ui.tab;
@@ -120,6 +122,8 @@ export default function App() {
           : v === "aaah" ? <Aaah confetti={confetti} />
           : v === "read" ? <ReadAloud confetti={confetti} />
           : v === "loud" ? <Loud confetti={confetti} />
+          : v === "oromotor" ? <Oromotor confetti={confetti} />
+          : v === "prosody" ? <Prosody confetti={confetti} />
           : v === "breath" ? <Breath confetti={confetti} />
           : v === "melody" ? <Melody confetti={confetti} />
           : <Fluency confetti={confetti} />}

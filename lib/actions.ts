@@ -331,7 +331,7 @@ export function go(t: string) {
   const st = getStore();
   ensureToday();
   cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
-  const isExercise = ["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t);
+  const isExercise = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "breath", "melody"].includes(t);
   if (isExercise) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }
   buzz(6); emit();

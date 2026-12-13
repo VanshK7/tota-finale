@@ -2,7 +2,7 @@
 import { go } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 
-const ORDER = ["aaah", "read", "fluency", "loud", "melody", "breath"] as const;
+const ORDER = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "melody", "breath"] as const;
 
 /* Every exercise ends with a way out that never reads as failing: it moves on
    to the next exercise and records nothing for the one left behind. */

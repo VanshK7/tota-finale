@@ -4,15 +4,15 @@ import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
 export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
-export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; sample: boolean; src?: string };
+export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
 export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
-export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; celebrated: boolean };
-export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false });
+export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; oromotor: boolean; prosody: boolean; celebrated: boolean };
+export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, oromotor: false, prosody: false, celebrated: false });
 
 export type S = {
   name: string; onboarded: boolean; lang: "hi" | "hinglish" | "en";

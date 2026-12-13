@@ -1026,3 +1026,7 @@ button{touch-action:manipulation}
 .resetbtn:active{transform:scale(.97)}
 .resetbtn.armed{opacity:1;color:#b3261e;background:rgba(179,38,30,.08)}
 @media (hover:hover) and (pointer:fine){.resetbtn:hover{opacity:1}}
+
+.movetext{font-size:22px;line-height:1.45;font-weight:600;margin:12px 4px 8px;animation:movein .22s cubic-bezier(.23,1,.32,1)}
+@keyframes movein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.movetext{animation:none}}
