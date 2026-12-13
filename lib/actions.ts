@@ -222,10 +222,15 @@ export function flowGame(kind: "loud" | "breath") {
 
 /* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
-  const s = getStore().ui.flow.step;
+  const st = getStore();
+  const s = st.ui.flow.step;
   cancelConversation();
-  if (s !== "ask" && s !== "offer") return;
-  stopSpeaking(); setPhase("idle");
+  if (s === "ask" || s === "offer") { stopSpeaking(); setPhase("idle"); }
+  /* The line already on screen is in the old language. Toto says it again in the new one. */
+  if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) {
+    stopSpeaking();
+    void converse("", { prompt: "[The person just changed the app language. Say what you were just saying again, in the new language, in one or two short sentences.]" });
+  }
 }
 
 /* Toto opens the exercise out loud, then reads the prompt the screen is showing.
