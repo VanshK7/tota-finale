@@ -87,18 +87,18 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
+      <button className="back g-read" onClick={() => go("play")}>← Back</button>
       <div className="sec">Read aloud</div>
       <div className="sub">{GAME_TEXT.read.en}</div>
-      <div className="card center">
+      <div className="card center g-read-card">
         <div className="mascot-sm"><BirdArt width={96} /></div>
         <div className="sent" id="sent">
           {words.map((w, i) => (<span key={i} className={marks[i] || ""}>{w} </span>))}
         </div>
-        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="rmic" ref={micRef} style={{ margin: "10px auto 0" }} onClick={play}>
+        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="rmic" ref={micRef} onClick={play} aria-label={rec ? "Stop reading" : "Start reading"}>
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="rmsg" style={{ marginTop: 8 }}>{shown}</div>
+        <div className="miclabel" id="rmsg" aria-live="polite">{shown}</div>
         <div id="rres">
           {res && (
             <>
@@ -107,7 +107,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
           )}
         </div>
       </div>
-      <div className="center" style={{ marginTop: 12 }}>
+      <div className="center g-read-next">
         <button className="btn ghost" onClick={() => { S.readIdx++; persist(); setMarks([]); setRes(null); setMsg(null); }}>Next sentence →</button>
       </div>
       <Skip from="read" done={!!res} />

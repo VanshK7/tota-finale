@@ -10,7 +10,7 @@ export default function Landing() {
   const [name, setName] = useState("");
   if (ui.wstep !== 2) {
     return (
-      <div className="welcome">
+      <div className="welcome s-landing">
         <div className="wbird"><Stage pose="proud" /></div>
         <div className="wcopy">
           <div className="brand">Toto</div>
@@ -29,12 +29,11 @@ export default function Landing() {
     );
   }
   return (
-    <div className="welcome">
+    <div className="welcome s-landing">
       <div className="wbird"><Stage pose="proud" /></div>
       <div className="wcopy">
         <div className="brand">Toto</div>
         <h1>Your name?</h1>
-        
         <input
           className="winput"
           placeholder="e.g. Ramesh ji"
@@ -43,10 +42,10 @@ export default function Landing() {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button className="btn green big" data-act="begin" style={{ minWidth: 230 }} onClick={() => begin(name)}>
+        <button className="btn green big wbegin" data-act="begin" onClick={() => begin(name)}>
           Begin &rarr;
         </button>
-        <p className="fine" style={{ maxWidth: 320 }}>{careStatus() === null ? "Your voice is sent to be understood." : careStatus() ? "Your voice is sent to be understood. Your recordings are kept so your therapist can listen to them." : "Your voice is sent to be understood. Toto keeps short notes, not recordings."}</p>
+        <p className="fine wfine">{careStatus() === null ? "Your voice is sent to be understood." : careStatus() ? "Your voice is sent to be understood. Your recordings are kept so your therapist can listen to them." : "Your voice is sent to be understood. Toto keeps short notes, not recordings."}</p>
       </div>
     </div>
   );

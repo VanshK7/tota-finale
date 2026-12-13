@@ -123,43 +123,43 @@ export default function Breath({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>← Back</button>
+      <button className="back g-breath" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>← Back</button>
       <div className="sec">Calm breathing</div>
       <div className="sub">{GAME_TEXT.breath.en}</div>
-      <div className="card center">
+      <div className="card center g-breath-card">
         <div className="breathstage">
-          <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "hold" ? 0.3 : label === "in" ? 4 : 6}s ease-in-out` }}>
+          <div className={"breathcircle" + (running ? " live" : "")} style={{ transform: `scale(${scale})`, transition: `transform ${label === "hold" ? 0.3 : label === "in" ? 4 : 6}s ease-in-out` }}>
             <BirdArt pose={done ? "proud" : "sleeping"} state={done ? "happy" : "sleeping"} width={120} />
           </div>
         </div>
-        <div className="breathlabel" id="blabel">{stepLabel(label)}{count ? ` · ${count}` : ""}</div>
+        <div className="breathlabel" id="blabel"><span aria-live="polite">{stepLabel(label)}</span>{count ? <span aria-hidden="true">{` · ${count}`}</span> : null}</div>
         {micState === "listening" && (
           <>
-            <div className="loudmeter" style={{ marginTop: 10 }} aria-hidden="true">
-              <div className="loudmeter-fill" style={{ width: pct + "%", background: pct >= HEAR_P * 100 ? "#34C759" : "#0A84FF" }} />
+            <div className="loudmeter" aria-hidden="true">
+              <div className={"loudmeter-fill" + (pct >= HEAR_P * 100 ? " heard" : "")} style={{ transform: `scaleX(${pct / 100})` }} />
               <i className="loudmeter-zone" style={{ left: HEAR_P * 100 + "%" }} />
             </div>
             <div className="fine">your breath, live - past the green mark counts as heard</div>
           </>
         )}
         {micState === "blocked" && (
-          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>Mic is blocked or unavailable - follow the circle; Toto is not listening.</div>
+          <div className="fine g-note" role="alert">Mic is blocked or unavailable - follow the circle; Toto is not listening.</div>
         )}
-        <div className="dots7" style={{ justifyContent: "center", marginTop: 10 }}>
+        <div className="dots7 g-dots">
           {Array.from({ length: CYCLES }).map((_, i) => (
             <span key={i} className={"d7" + (i < cycles ? " on" : "") + (heard[i] ? " heard" : "")} />
           ))}
         </div>
         {!running && !done && (
           <>
-            <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => run(true)}>Begin</button>
-            <button className="typebtn" style={{ marginTop: 8 }} onClick={() => run(false)}>No mic? Begin without it</button>
+            <button className="btn green big g-cta" onClick={() => run(true)}>Begin</button>
+            <button className="typebtn g-alt" onClick={() => run(false)}>No mic? Begin without it</button>
           </>
         )}
-        {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; stopRecording(); }}>Stop</button>}
-        {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>Done</button>}
+        {running && <button className="typebtn g-alt" onClick={() => { stopRef.current = true; stopRecording(); }}>Stop</button>}
+        {done && <button className="btn green big g-cta" onClick={() => go("play")}>Done</button>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Steady breath supports a steady speaking voice.</div>
+      <div className="fine g-foot">Steady breath supports a steady speaking voice.</div>
       <Skip from="breath" done={done} />
     </>
   );

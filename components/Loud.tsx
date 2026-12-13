@@ -72,10 +72,10 @@ export default function Loud({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
+      <button className="back g-loud" onClick={() => go("play")}>← Back</button>
       <div className="sec">Strong voice</div>
       <div className="sub">{GAME_TEXT.loud.en}</div>
-      <div className="card center">
+      <div className="card center g-loud-card">
         <div className="loudstage">
           <svg className="loudarc" viewBox="0 0 220 220" aria-hidden="true">
             <circle cx="110" cy="110" r="100" fill="none" stroke="var(--line)" strokeWidth="10" />
@@ -85,17 +85,17 @@ export default function Loud({ confetti }: { confetti: () => void }) {
           <div className={"loudbird" + (pct >= ZONE ? " strong" : "")}><BirdArt pose="proud" width={150} /></div>
         </div>
         <div className="loudmeter" aria-hidden="true">
-          <div className="loudmeter-fill" style={{ width: pct + "%" }} />
+          <div className="loudmeter-fill" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
         <div className="fine">{rec ? "your voice, live" : "the louder you go, the more it fills"}</div>
         <div className="loudtime" id="ltime">{res ? `${res.secs}s strong` : rec ? time : "15s"}</div>
         <div className="miclabel" id="lmsg">{msg ?? "Tap, then speak up"}</div>
-        <button className={"mic" + (rec ? " rec" : "")} id="lmic" style={{ margin: "10px auto 0" }} onClick={play} aria-label="Start strong voice">
+        <button className={"mic" + (rec ? " rec" : "")} id="lmic" onClick={play} aria-label="Start strong voice">
           <span className="lvl"></span><MicSvg />
         </button>
-        {blocked && <div className="fine" style={{ marginTop: 6 }}>No sound came through. Check the browser&#39;s mic permission for this site.</div>}
+        {blocked && <div className="fine g-note" role="alert">No sound came through. Check the browser&#39;s mic permission for this site.</div>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Voice practice inspired by LSVT LOUD.</div>
+      <div className="fine g-foot">Voice practice inspired by LSVT LOUD.</div>
       <Skip from="loud" done={!!res} />
     </>
   );

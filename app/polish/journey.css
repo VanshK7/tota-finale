@@ -1,1 +1,84 @@
 /* journey polish layer: loaded after globals.css */
+
+.s-journey,.s-memories{display:contents}
+
+/* ---------- Journey ---------- */
+.s-journey .jhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 4px}
+.s-journey .jhead .sec{margin:0;text-wrap:balance}
+.s-journey .jcount{margin:3px 0 0;font-size:.9375rem;color:var(--ink2);font-variant-numeric:tabular-nums}
+.s-journey .jcount b{color:var(--ink);font-weight:700}
+.s-journey .jrxnote{padding:7px 12px 7px 10px;border-radius:999px;background:var(--ambersoft);color:#7A4E0B;margin:4px 0 12px;text-wrap:balance}
+.s-journey .jrxnote .icn{color:#7A4E0B}
+
+.s-journey .jpath:before{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.12) 0 8px,transparent 8px 18px);border-radius:3px}
+
+.s-journey .jmeta b{font-size:1.1875rem;font-weight:700;line-height:1.2;letter-spacing:-.012em;text-wrap:balance;overflow-wrap:anywhere}
+.s-journey .jdone{display:inline-flex;align-items:center;gap:4px;background:var(--greensoft);color:var(--green2);border-radius:999px;padding:3px 10px;font-size:.8125rem;font-weight:700;letter-spacing:.01em}
+.s-journey .jnow{display:inline-flex;align-items:center;background:var(--green);color:#fff;border-radius:999px;padding:4px 11px;font-size:.8125rem;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 10px rgba(0,113,227,.26)}
+
+.s-journey .jnode{border-radius:32px;overflow:visible;transition:transform var(--dur-press) var(--ease-out),box-shadow var(--dur-hover) var(--ease-out),background-color var(--dur-hover) var(--ease-out)}
+.s-journey .jnode.todo{opacity:1;background:var(--card);color:color-mix(in srgb,var(--green) 78%,var(--card));box-shadow:0 1px 1px rgba(0,0,0,.03),0 4px 12px rgba(0,0,0,.05),0 14px 28px rgba(0,20,60,.06)}
+.s-journey .jnode.done{box-shadow:0 1px 1px rgba(0,60,140,.12),0 6px 16px rgba(0,113,227,.24),0 14px 28px rgba(0,113,227,.18)}
+.s-journey .jnode.cur{animation:none;border:none;outline:3px solid var(--green);outline-offset:4px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 30px rgba(0,113,227,.22)}
+.s-journey .jnode.cur::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid var(--green);opacity:0;pointer-events:none;animation:jring 2.4s var(--ease-out) infinite}
+.s-journey .jnode.cur:focus-visible{outline-color:var(--focus);outline-offset:8px}
+.s-journey .jnode:focus-visible{outline:3px solid var(--focus);outline-offset:5px}
+.s-journey .jcheck{font-size:2.125rem;line-height:1}
+.s-journey .jbird{filter:drop-shadow(0 8px 8px rgba(0,30,80,.16))}
+.s-journey .jrx{box-shadow:0 0 0 3px var(--bg),0 3px 8px rgba(0,0,0,.1)}
+
+@media(hover:hover) and (pointer:fine){
+  .s-journey .jnode.todo:hover:not(:disabled){box-shadow:0 1px 1px rgba(0,0,0,.03),0 8px 18px rgba(0,0,0,.07),0 20px 36px rgba(0,60,140,.1)}
+}
+.s-journey .jnode:active:not(:disabled){transform:scale(.96)}
+
+@keyframes jring{0%{transform:scale(1);opacity:.4}70%,100%{transform:scale(1.22);opacity:0}}
+
+/* ---------- Memories ---------- */
+.s-memories>.sec{text-wrap:balance}
+.s-memories>.sec,.s-memories>.memhero,.s-memories>.memempty{grid-column:1/-1}
+
+.s-memories .memhero{gap:14px;margin:14px 0 2px;padding:14px 18px 14px 14px;background:var(--card);border-radius:24px;box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 16px rgba(0,0,0,.045),0 18px 36px rgba(0,20,60,.05)}
+.s-memories .memhero .mascot-xs{width:72px;flex:none}
+.s-memories .memhero p{color:var(--ink2);font-size:1rem;line-height:1.4;text-wrap:pretty}
+.s-memories .memhero p b{color:var(--ink);font-variant-numeric:tabular-nums}
+.s-memories .memhero:has(+ .memempty){flex-direction:column;text-align:center;padding:22px 20px 20px;gap:8px}
+.s-memories .memhero:has(+ .memempty) .mascot-xs{width:104px}
+.s-memories .memhero:has(+ .memempty) p{font-size:1.0625rem;max-width:26ch;text-wrap:balance}
+
+.s-memories .memempty{display:grid;gap:10px;margin-top:14px}
+.s-memories .memempty i{display:block;height:62px;border-radius:20px;border:1.5px dashed rgba(0,0,0,.18)}
+.s-memories .memempty i:nth-child(2){opacity:.65}
+.s-memories .memempty i:nth-child(3){opacity:.35}
+
+.s-memories .memgroup{margin-top:22px;min-width:0}
+.s-memories .memghead{gap:10px;padding:0 4px;font-size:1rem;font-weight:700;letter-spacing:-.01em}
+.s-memories .memgic{width:32px;height:32px;border-radius:11px}
+.s-memories .memn{margin-left:auto;min-width:24px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.055);color:var(--ink2);font-size:.8125rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+
+.s-memories .memlist{margin-top:10px;background:var(--card);border-radius:24px;box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 16px rgba(0,0,0,.045),0 18px 36px rgba(0,20,60,.05);overflow:clip}
+.s-memories .mem{margin:0;padding:14px 12px 14px 18px;border:0;border-radius:0;background:none;box-shadow:none;border-bottom:1px solid var(--line);gap:8px;align-items:center;animation:memin 240ms var(--ease-out) both}
+.s-memories .mem:last-child{border-bottom:0}
+.s-memories .mem.new{margin:0;padding:14px 12px 14px 18px;background:linear-gradient(90deg,var(--greensoft),transparent 85%);box-shadow:inset 3px 0 0 var(--green)}
+.s-memories .mem>div:first-child{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.s-memories .mem div b{flex:1 1 100%;font-size:1.0625rem;font-weight:600;line-height:1.35;letter-spacing:-.005em;overflow-wrap:anywhere;text-wrap:pretty}
+.s-memories .chip{margin:0;padding:3px 10px;border-radius:13px;font-size:.78125rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.s-memories .chip.sample{background:var(--clay-soft);color:var(--clay-ink)}
+.s-memories .typebtn.memrm{min-width:44px;min-height:44px;padding:0 12px;border-radius:12px;font-size:.9375rem}
+.s-memories .mem:first-child{animation-delay:0ms}
+.s-memories .mem:nth-child(2){animation-delay:30ms}
+.s-memories .mem:nth-child(3){animation-delay:60ms}
+.s-memories .mem:nth-child(n+4){animation-delay:90ms}
+
+@keyframes memin{from{opacity:0;transform:translateY(6px)}}
+
+@media(min-width:960px){
+  .s-memories .memhero:has(+ .memempty){max-width:520px;margin-left:auto;margin-right:auto;width:100%}
+  .s-memories .memempty{max-width:520px;margin-left:auto;margin-right:auto;width:100%}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .s-journey .jnode.cur::after{animation:none}
+  .s-journey .jbird{animation:none}
+  .s-memories .mem{animation:none}
+}

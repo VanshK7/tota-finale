@@ -25,7 +25,7 @@ function SettingsSheet() {
           </button>
           <p className="fine">This clears progress and memories on this device. You then choose the language again.</p>
         </div>
-        <button className="btn green big" style={{ width: "100%", marginTop: 18 }} autoFocus onClick={() => closeSheet(false)}>Done</button>
+        <button className="btn green big sheet-cta" autoFocus onClick={() => closeSheet(false)}>Done</button>
       </div>
     </div>
   );
@@ -41,19 +41,19 @@ export default function Sheets() {
     return (
       <div id="sheet">
         <div className="in center">
-          <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" style={{ width: 150 }} />
+          <img className="mascot-sm sheet-mascot" src="/tota_flying.png" alt="Toto flying with joy" />
           <div className="bignum">{n}</div>
           <div className="bigsub">days together</div>
-          <div className="dots7" style={{ maxWidth: 340, margin: "18px auto 0" }}>
+          <div className="dots7 sheet-week">
             {week.map((w) => (<div key={w.k}><i className={S.days[w.k] ? "on" : ""}>{S.days[w.k] ? "✓" : ""}</i>{w.d}</div>))}
           </div>
-          <p className="center" style={{ fontSize: 19, color: "var(--ink2)", margin: "18px 0 0" }}>
+          <p className="center sheet-note">
             {n > 0
               ? `Wonderful, ${first} ji! Every day you show up matters.`
               : "Let us begin today."}
             {" "}Rest days are always fine.
           </p>
-          <button className="btn green big" style={{ width: "100%", marginTop: 18 }} onClick={() => closeSheet(false)}>Continue</button>
+          <button className="btn green big sheet-cta" onClick={() => closeSheet(false)}>Continue</button>
         </div>
       </div>
     );
@@ -63,7 +63,7 @@ export default function Sheets() {
       <div className="in">
         <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" />
         <h2>{`Well done, ${first}!`}</h2>
-        <p className="center" style={{ fontSize: 18, color: "var(--ink2)", margin: "6px 0 14px" }}>
+        <p className="center sheet-note">
           All of today&#39;s goals are done. <b>{n} days</b> in a row.
         </p>
         <div className="wa">
@@ -71,7 +71,7 @@ export default function Sheets() {
           {`Toto: ${first} finished all of today's goals and is on a ${n}-day streak. Today they talked about ${lastTalkedAbout()}. A short message from you would make their day.`}
         </div>
         <p className="fine">Preview only. In the real app this goes to the family&#39;s WhatsApp. Nothing was sent in this demo.</p>
-        <button className="btn green big" style={{ width: "100%", marginTop: 14 }} onClick={() => closeSheet(true)}>Continue</button>
+        <button className="btn green big sheet-cta" onClick={() => closeSheet(true)}>Continue</button>
       </div>
     </div>
   );

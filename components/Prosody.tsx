@@ -41,13 +41,14 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
   const [busy, setBusy] = useState(false);
   const [happy, setHappy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [bad, setBad] = useState(false);
   const runRef = useRef(false);
   const aliveRef = useRef(true);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
   const play = async () => {
     if (runRef.current) return;
-    runRef.current = true; setBusy(true); setRec(true); setHappy(false); unlockAudio(); buzz();
+    runRef.current = true; setBusy(true); setRec(true); setHappy(false); setBad(false); unlockAudio(); buzz();
     setMsg("Speak… the way you usually do.");
     try {
       const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000, tag: { kind: "prosody" } });
@@ -74,7 +75,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
     } catch (e) {
       console.warn("voice movement failed", e);
       if (!aliveRef.current) return;
-      setRec(false);
+      setRec(false); setBad(true);
       setMsg(isMicDenied(e)
         ? "The mic is not working. Allow the microphone, then tap again."
         : "I could not read that recording. Please try once more.");
@@ -86,13 +87,13 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Voice movement</div>
       <div className="sub">{GAME_TEXT.prosody.en}</div>
-      <div className="card center">
+      <div className={"card center g-prosody" + (rec ? " is-rec" : "") + (happy ? " is-done" : "")}>
         <BirdArt pose={happy ? "proud" : rec ? "flying" : "stretching"} state={happy ? "happy" : undefined} width={110} />
         <div className="movetext">{SENTENCE[S.lang]}</div>
-        <div className="miclabel" style={{ marginBottom: 14 }}>
+        <div className={"miclabel" + (bad ? " bad" : "")} role="status" aria-live="polite">
           {msg ?? "Tap, then say it. Or any sentence of your own."}
         </div>
-        <button className={"mic" + (rec ? " rec" : busy ? " busy" : "")} style={{ margin: "0 auto" }} onClick={play} disabled={busy} aria-label="Start speaking">
+        <button className={"mic" + (rec ? " rec" : busy ? " busy" : "")} onClick={play} disabled={busy} aria-label="Start speaking">
           <span className="lvl"></span><MicSvg />
         </button>
       </div>

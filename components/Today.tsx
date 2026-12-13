@@ -52,23 +52,23 @@ export default function Today() {
 
   return (
     <>
-      <div className="top">
+      <div className="top s-today">
         <div className="hello">{g}<b>{S.name}</b></div>
         <div className="topright">
           <button className="setbtn" onClick={openSettingsSheet} aria-label="Settings"><Ic n="gear" s={22} /></button>
           <button className="streak" id="streak" data-act="streaksheet" onClick={openStreakSheet} aria-label="See your streak">
             <span className="fl"><Ic n="flame" s={19} /></span>{streak()}
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink2)" }}>{streak() === 1 ? "day" : "days"}</span>
+            <span className="streak-unit">{streak() === 1 ? "day" : "days"}</span>
           </button>
         </div>
       </div>
-      <div className="tgrid">
+      <div className="tgrid s-today">
         <div className="tleft">
           <Stage />
           {/* The person's line sits above Toto's newest line, so the two bubbles
               always read in the order they were spoken. */}
           <div className="mesec" id="me">{ui.me && <div className="me"><small>You said</small>{ui.me}</div>}</div>
-          <div className="say" id="say" key={ui.say}><small>Toto{ui.scripted && <span className="chip sample" style={{ marginLeft: 10, textTransform: "none", letterSpacing: 0 }} title="Live AI or voice is unavailable, so Toto is running on the fallback script">Fallback{ui.scriptWhy ? ` · ${ui.scriptWhy}` : ""}</span>}</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto{ui.scripted && <span className="chip sample fallback" title="Live AI or voice is unavailable, so Toto is running on the fallback script">Fallback{ui.scriptWhy ? ` · ${ui.scriptWhy}` : ""}</span>}</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">
@@ -109,7 +109,7 @@ export default function Today() {
             {goal(t.read ? "done" : "", "book", exName("read"), null, "read")}
           </div>
           {rxLine && (
-            <div style={{ textAlign: "center", marginTop: 10 }}>
+            <div className="rxwrap">
               <span className="rx"><Ic n="clip" s={15} /> {"Today's plan from Dr. Mehta: "}{[S.rx.aaah && "Aaah for 10 seconds", S.rx.loud && "Strong voice once", S.rx.read && "read one sentence", S.rx.breath && "5 calm breaths", S.rx.melody && "melody glides", S.rx.oromotor && "mouth warm-up", S.rx.prosody && "voice movement"].filter(Boolean).join(" · ")}</span>
             </div>
           )}
