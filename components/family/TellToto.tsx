@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { Ic } from "@/lib/icons";
 import { MAX_FAMILY_NOTES, MAX_FAMILY_NOTE_CHARS, MAX_FAMILY_WHO_CHARS } from "@/lib/careTypes";
@@ -28,7 +28,7 @@ type Props = {
   nowMs: number;
   notes: PlanNote[];
   index: number;
-  onPlan: (plan: CarePlan) => void;
+  onPlan: (id: string, plan: CarePlan) => void;
   onExpired: () => void;
 };
 
@@ -39,6 +39,7 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const inFlight = useRef(false);
 
   const name = first || t(lang, "उनके", "their", "unke");
   const full = notes.length >= MAX_FAMILY_NOTES;
@@ -52,18 +53,20 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
 
   async function send(e?: FormEvent) {
     e?.preventDefault();
-    if (!trimmed || sending || full) return;
+    if (!trimmed || inFlight.current || full) return;
+    inFlight.current = true;
     setSending(true);
     setError(null);
     try {
       const who = from.trim();
-      onPlan(await addFamilyNote(patientId, who ? { text: trimmed, who } : { text: trimmed }));
+      onPlan(patientId, await addFamilyNote(patientId, who ? { text: trimmed, who } : { text: trimmed }));
       rememberFrom(who);
       setText("");
       setSent(true);
     } catch (err) {
       fail(err, t(lang, "नोट नहीं भेजा जा सका।", "The note was not sent.", "Note nahi bheja ja saka."));
     } finally {
+      inFlight.current = false;
       setSending(false);
     }
   }
@@ -71,8 +74,9 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
   async function remove(id: string) {
     setRemoving(id);
     setError(null);
+    setSent(false);
     try {
-      onPlan(await removeFamilyNote(patientId, id));
+      onPlan(patientId, await removeFamilyNote(patientId, id));
     } catch (err) {
       fail(err, t(lang, "नोट हटाया नहीं जा सका।", "The note was not removed.", "Note hataya nahi ja saka."));
     } finally {

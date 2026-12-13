@@ -879,7 +879,8 @@ export function createCareHandler(config: CareConfig): CareHandler {
     const cleanText = clean(text, MAX_FAMILY_NOTE_CHARS);
     if (cleanText === "") return "text must hold some words.";
     if (v.who === undefined) return { text: cleanText };
-    if (typeof v.who !== "string" || v.who.trim().length > MAX_FAMILY_WHO_CHARS) return `who must be at most ${MAX_FAMILY_WHO_CHARS} characters.`;
+    if (typeof v.who !== "string") return "who must be a string.";
+    if (v.who.trim().length > MAX_FAMILY_WHO_CHARS) return `who must be at most ${MAX_FAMILY_WHO_CHARS} characters.`;
     const who = clean(v.who, MAX_FAMILY_WHO_CHARS);
     return who === "" ? { text: cleanText } : { text: cleanText, who };
   }

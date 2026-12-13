@@ -136,10 +136,10 @@ function Home({ onExpired, onSignedOut, onOff }: { onExpired: () => void; onSign
 
   useEffect(() => { void load(); }, [load, now]);
 
-  const setPlan = useCallback((plan: CarePlan) => {
-    latest.current++;
-    setData((d) => (d && d.view ? { ...d, view: { ...d.view, plan } } : d));
-  }, []);
+  const setPlan = useCallback((id: string, plan: CarePlan) => {
+    setData((d) => (d?.view?.id === id ? { ...d, view: { ...d.view, plan } } : d));
+    void load();
+  }, [load]);
 
   async function signOut() {
     try { await familyLogout(); } catch (e) {
@@ -195,7 +195,7 @@ function Empty({ lang, title, body }: { lang: Lang; title: string; body: string 
 
 const ARROW: Record<Direction, string> = { up: "▲", same: "●", down: "▼" };
 
-type DashboardProps = { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number; onPlan: (plan: CarePlan) => void; onExpired: () => void };
+type DashboardProps = { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number; onPlan: (id: string, plan: CarePlan) => void; onExpired: () => void };
 
 function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProps) {
   const now = new Date(nowMs);
