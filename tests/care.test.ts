@@ -89,6 +89,7 @@ describe("feature switch and config", () => {
     for (const h of [handler, off]) {
       expect(await h(new Request("http://toto.test/api/talk"))).toBeNull();
       expect(await h(new Request("http://toto.test/careful"))).toBeNull();
+      expect(await h(new Request("http://toto.test/care"))).toBeNull();
     }
   });
 
@@ -103,8 +104,11 @@ describe("feature switch and config", () => {
     expect(() => loadCareConfig({ TOTA_RETENTION_DAYS: "0" })).toThrow();
   });
 
-  test("a generated session secret is persisted in the data dir", () => {
+  test("a generated session secret is persisted in the data dir; a short one is refused", () => {
     expect(readFileSync(path.join(dir, "session-secret"), "utf8").length).toBeGreaterThanOrEqual(32);
+    writeFileSync(path.join(dir, "session-secret"), "");
+    expect(() => createCareHandler(config())).toThrow();
+    expect(() => createCareHandler(config({ sessionSecret: "short" }))).toThrow();
   });
 });
 
@@ -398,7 +402,7 @@ describe("erasure, retention and restart", () => {
     clock.t += 100 * DAY;
     const lines: string[] = [];
     createCareHandler(config({ log: (l) => lines.push(l) }));
-    await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 200 && !lines.some((l) => l.includes("purged")); i++) await new Promise((r) => setTimeout(r, 25));
     expect(lines.some((l) => l.includes("purged 1"))).toBe(true);
     expect(readdirSync(path.join(dir, "patients", ID_A, "rec"))).toEqual([]);
   });

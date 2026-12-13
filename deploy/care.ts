@@ -399,7 +399,6 @@ export async function purgeExpired(config: Pick<CareConfig, "dataDir" | "retenti
 
 function relPath(req: Request): string | null {
   const p = new URL(req.url).pathname;
-  if (p === "/care") return "/";
   return p.startsWith("/care/") ? p.slice("/care".length) : null;
 }
 
@@ -413,11 +412,18 @@ function offHandler(log: (line: string) => void): CareHandler {
   };
 }
 
+const MIN_SECRET = 32;
+
+function checkSecret(secret: string, where: string): string {
+  if (secret.length < MIN_SECRET) throw new Error(`${where} must be at least ${MIN_SECRET} characters`);
+  return secret;
+}
+
 function resolveSecret(config: CareConfig, dataDir: string): string {
-  if (config.sessionSecret !== null) return config.sessionSecret;
+  if (config.sessionSecret !== null) return checkSecret(config.sessionSecret, "TOTA_SESSION_SECRET");
   const file = path.join(dataDir, "session-secret");
   try {
-    return readFileSync(file, "utf8").trim();
+    return checkSecret(readFileSync(file, "utf8").trim(), file);
   } catch (e) {
     if (!(e instanceof Error) || !isMissing(e)) throw e;
   }
@@ -426,7 +432,7 @@ function resolveSecret(config: CareConfig, dataDir: string): string {
     writeFileSync(file, fresh, { flag: "wx", mode: 0o600 });
     return fresh;
   } catch (e) {
-    if (e instanceof Error && "code" in e && e.code === "EEXIST") return readFileSync(file, "utf8").trim();
+    if (e instanceof Error && "code" in e && e.code === "EEXIST") return checkSecret(readFileSync(file, "utf8").trim(), file);
     throw e;
   }
 }
