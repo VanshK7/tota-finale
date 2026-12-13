@@ -8,7 +8,7 @@ import { record, measures, saveSession, speak, unlockAudio, getMic, player, stop
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
 import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./planner";
-import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, STYLE_WHY, BadReply, type PromptIn, type Reply } from "./prompt";
+import { chatMessages, systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, STYLE_WHY, BadReply, type PromptIn, type Reply } from "./prompt";
 import { detectFlag, makeAlert, whoToTell, URGENT_LINES, CARE_LINES, type Flag } from "./safety";
 import { candidates, fromChat } from "./memory";
 
@@ -96,8 +96,7 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
     name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, flag, family: careNames().family,
     recent: fresh ? [] : S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
   };
-  const msgs = fresh ? [] : S.chat.slice(-8).map((m) => ({ role: m.role, content: m.text }));
-  if (!msgs.length || msgs[msgs.length - 1].role !== "user") msgs.push({ role: "user", content: heard || "[continue]" });
+  const msgs = chatMessages(fresh ? [] : S.chat, S.name, heard);
   const timer = setTimeout(() => ctl.abort(), AI_TIMEOUT_MS);
   try {
     let why: string | null = null;
