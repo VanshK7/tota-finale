@@ -107,7 +107,6 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       setCycles((x) => x + 1);
     }
     stepRef.current = "idle";
-    /* A round that ran to the end stops the recording as finished, so it reaches the therapist; Stop and Back cancel it. */
     if (!stopRef.current) finishRecRef.current?.();
     finishRecRef.current = null;
     stopRecording();

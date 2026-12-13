@@ -13,7 +13,6 @@ export const METRICS: { key: Metric; title: string; sub: string; color: string; 
   { key: "aaah", title: "Longest aaah", sub: "maximum phonation duration", color: "#7A4FD6", unit: " s", dec: 1, better: "up" },
 ];
 
-/* One point per day, the last fourteen days that have sessions. aaah takes the best of the day, the rest the mean. */
 export function dailySeries(sessions: Session[], metric: Metric): DayPoint[] {
   const byDay = new Map<string, Session[]>();
   for (const s of sessions) byDay.set(s.d, [...(byDay.get(s.d) ?? []), s]);
@@ -27,7 +26,6 @@ export function dailySeries(sessions: Session[], metric: Metric): DayPoint[] {
 
 export type Change = { delta: number; tone: "good" | "watch" | "flat" };
 
-/* Latest value against the one before it. Under half a percent is called flat. */
 export function changeOf(points: DayPoint[], better: "up" | "down" | "none"): Change | null {
   const vals = points.filter((p) => p.value != null);
   if (vals.length < 2) return null;
@@ -41,7 +39,6 @@ export function changeOf(points: DayPoint[], better: "up" | "down" | "none"): Ch
 
 export type SparkPaths = { real: string; sample: string; last: { x: number; y: number } | null; w: number; h: number };
 
-/* Sample days draw as a separate faded path so the therapist never mistakes demo history for the patient's own. */
 export function sparkPaths(points: DayPoint[], w = 240, h = 56, pad = 6): SparkPaths {
   const vals = points.flatMap((p) => (p.value == null ? [] : [p.value]));
   if (vals.length < 2) return { real: "", sample: "", last: null, w, h };

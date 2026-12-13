@@ -22,7 +22,6 @@ export type S = {
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string;
   ledger: Ledger; alerts: CareAlert[];
-  /* Last therapist plan revision applied here. Lives in S so Restart demo clears it. */
   carePlanRev?: number;
 };
 export type Ui = {
@@ -136,7 +135,6 @@ function loadS(): S {
 }
 
 let resetting = false;
-/* The care link registers here to hear about every save. Store never imports it. */
 let persisted: (() => void) | null = null;
 export const onPersist = (cb: () => void) => { persisted = cb; };
 export const save = () => {
@@ -179,8 +177,23 @@ export const toast = (msg: string) => {
   setTimeout(() => { store.toasts = store.toasts.filter((t) => t.id !== id); emit(); }, 2600);
 };
 export const buzz = (p: number | number[] = 12) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } };
-export const resetDemo = () => {
+let eraseRemote: (() => Promise<boolean>) | null = null;
+export const onReset = (cb: () => Promise<boolean>) => { eraseRemote = cb; };
+const ERASE_WAIT_MS = 4000;
+const ERASE_FAILED = {
+  hi: "थेरेपिस्ट के सर्वर से मिटाया नहीं जा सका। इंटरनेट देखकर फिर कोशिश करें।",
+  en: "Could not erase it from the therapist's server. Check the internet and try again.",
+  hinglish: "Therapist ke server se mita nahi paaye. Internet dekhkar phir try karein.",
+};
+export const resetDemo = async () => {
   resetting = true;
+  const never = new Promise<boolean>((r) => setTimeout(() => r(false), ERASE_WAIT_MS));
+  const erased = await Promise.race([eraseRemote ? eraseRemote() : Promise.resolve(true), never]).catch(() => false);
+  if (!erased) {
+    resetting = false;
+    toast(ERASE_FAILED[store.S.lang]);
+    return;
+  }
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   window.location.reload();
 };
@@ -194,5 +207,4 @@ export function useToto(): Store {
   return store;
 }
 
-/* Start the therapist link in the browser. A dynamic import keeps store free of a static dependency on it. */
-if (typeof window !== "undefined") import("./care").then((m) => m.startCare()).catch((e) => console.warn("care link not started", e));
+if (typeof window !== "undefined" && !window.location.pathname.startsWith("/therapist")) import("./care").then((m) => m.startCare()).catch((e) => console.warn("care link not started", e));

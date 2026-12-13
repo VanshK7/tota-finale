@@ -1,6 +1,3 @@
-/* Therapist care server. Runs inside the edge process and answers everything under /care/.
-   Storage is plain files under TOTA_DATA_DIR; there is no database. Routes and types are
-   the contract in lib/careTypes.ts. */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, open, readdir, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
@@ -8,6 +5,7 @@ import path from "node:path";
 import {
   DEFAULT_RETENTION_DAYS,
   MAX_AUDIO_BYTES,
+  MAX_SNAPSHOT_SESSIONS,
   PATIENT_ID_HEADER,
   REC_KINDS,
   THERAPIST_COOKIE,
@@ -32,6 +30,7 @@ export type CareConfig = {
   therapistPassword: string | null;
   sessionSecret: string | null;
   retentionDays: number;
+  maxTotalBytes?: number;
   now?: () => number;
   log?: (line: string) => void;
 };
@@ -47,6 +46,9 @@ const LANGS = ["hi", "hinglish", "en"];
 const MAX_RECORDINGS = 500;
 const MAX_PATIENT_BYTES = 2 * 1024 * 1024 * 1024;
 const MAX_PATIENTS = 1000;
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024 * 1024;
+const MAX_UPLOADS_AT_ONCE = 4;
+const MIN_PASSWORD = 12;
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 const MAX_JSON_BYTES = 16 * 1024;
 const MAX_LOGIN_BYTES = 4 * 1024;
@@ -61,6 +63,10 @@ const MAX_TOKEN = 512;
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
+const LOGIN_MAX_FAILURES_ALL = 100;
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const REGISTER_MAX_PER_IP = 20;
+const REGISTER_MAX_ALL = 200;
 const LAST_SEEN_STEP_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_TMP_MS = 60 * 60 * 1000;
@@ -82,8 +88,6 @@ export function loadCareConfig(env: Readonly<Record<string, string | undefined>>
     retentionDays,
   };
 }
-
-/* ---------- small helpers ---------- */
 
 function json(status: number, body: object, headers?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -179,8 +183,6 @@ async function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/* ---------- validation ---------- */
-
 const isStr = (v: Json | undefined, max: number): v is string => typeof v === "string" && v.length <= max;
 
 function isSession(v: Json): boolean {
@@ -199,7 +201,7 @@ function isAlert(v: Json): boolean {
 function isSnapshot(v: Json | undefined): v is Json & PatientSnapshot {
   if (!isObj(v)) return false;
   if (!isStr(v.name, 200) || typeof v.lang !== "string" || !LANGS.includes(v.lang) || !isNum(v.ts)) return false;
-  if (!Array.isArray(v.sessions) || !v.sessions.every(isSession)) return false;
+  if (!Array.isArray(v.sessions) || v.sessions.length > MAX_SNAPSHOT_SESSIONS || !v.sessions.every(isSession)) return false;
   if (!isObj(v.days) || !Object.values(v.days).every((d) => typeof d === "boolean")) return false;
   if (!Array.isArray(v.alerts) || !v.alerts.every(isAlert)) return false;
   const t = v.today;
@@ -270,16 +272,45 @@ function chooseRange(header: string | null, size: number): RangeChoice {
   return { kind: "partial", start, end: m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1) };
 }
 
-/* ---------- storage ---------- */
-
-type Profile = { tokenHash: string; createdAt: number; lastSeen: number };
+type Profile = { tokenHash: string; createdAt: number; lastSeen: number; name?: string };
 
 function isProfile(v: Json | null): v is Json & Profile {
-  return isObj(v) && typeof v.tokenHash === "string" && isNum(v.createdAt) && isNum(v.lastSeen);
+  return isObj(v) && typeof v.tokenHash === "string" && isNum(v.createdAt) && isNum(v.lastSeen) && (v.name === undefined || typeof v.name === "string");
 }
 
 function isPlan(v: Json | null): v is Json & CarePlan {
   return isObj(v) && isNum(v.rev) && isObj(v.rx) && Object.values(v.rx).every((x) => typeof x === "boolean") && Array.isArray(v.notes) && v.notes.every((n) => isObj(n) && typeof n.id === "string" && isNum(n.ts) && typeof n.text === "string");
+}
+
+function windowLimiter(windowMs: number, perKey: number, global: number, now: () => number) {
+  const byKey = new Map<string, number[]>();
+  let all: number[] = [];
+  const live = (list: number[]) => {
+    const t = now();
+    return list.filter((x) => t - x < windowMs);
+  };
+  return {
+    retryAfterMs(key: string): number {
+      const t = now();
+      all = live(all);
+      const mine = live(byKey.get(key) ?? []);
+      if (mine.length === 0) byKey.delete(key);
+      else byKey.set(key, mine);
+      const waits = [0];
+      if (mine.length >= perKey) waits.push((mine[0] ?? t) + windowMs - t);
+      if (all.length >= global) waits.push((all[0] ?? t) + windowMs - t);
+      return Math.max(...waits);
+    },
+    record(key: string): void {
+      const t = now();
+      if (byKey.size > 1000) for (const [k, v] of byKey) if (live(v).length === 0) byKey.delete(k);
+      byKey.set(key, [...live(byKey.get(key) ?? []), t]);
+      all.push(t);
+    },
+    clear(key: string): void {
+      byKey.delete(key);
+    },
+  };
 }
 
 function createStore(dataDir: string) {
@@ -388,14 +419,17 @@ export async function purgeExpired(config: Pick<CareConfig, "dataDir" | "retenti
         const st = await stat(file).catch(() => null);
         if (st && t - st.mtimeMs > STALE_TMP_MS) await unlink(file).catch(() => undefined);
       }
+      const profile = await store.readProfile(id).catch((e: Error) => {
+        (config.log ?? console.log)(`care: skipped patient ${id.slice(0, 4)}…: ${e.message}`);
+        return null;
+      });
+      if (profile !== null && profile.lastSeen < cutoff && known.size === 0) await rm(store.dirOf(id), { recursive: true, force: true });
       return n;
     });
   }
   (config.log ?? console.log)(`care: purged ${purged} recording(s) older than ${config.retentionDays} days`);
   return purged;
 }
-
-/* ---------- handler ---------- */
 
 function relPath(req: Request): string | null {
   const p = new URL(req.url).pathname;
@@ -437,24 +471,39 @@ function resolveSecret(config: CareConfig, dataDir: string): string {
   }
 }
 
+export function createCareHandlerFromEnv(env: Readonly<Record<string, string | undefined>>, log: (line: string) => void = (line) => console.error(line)): CareHandler {
+  try {
+    return createCareHandler({ ...loadCareConfig(env), log });
+  } catch (e) {
+    log(`care: NOT STARTED, the therapist link is off: ${e instanceof Error ? e.message : "unknown error"}`);
+    return offHandler(log);
+  }
+}
+
 export function createCareHandler(config: CareConfig): CareHandler {
   const { dataDir, therapistPassword } = config;
   const log = config.log ?? ((line: string) => console.log(line));
   if (dataDir === null || therapistPassword === null) return offHandler(log);
+  if (therapistPassword.length < MIN_PASSWORD) throw new Error(`TOTA_THERAPIST_PASSWORD must be at least ${MIN_PASSWORD} characters`);
 
   const now = config.now ?? Date.now;
   mkdirSync(path.join(path.resolve(dataDir), "patients"), { recursive: true, mode: 0o700 });
   const secret = resolveSecret(config, path.resolve(dataDir));
   const store = createStore(dataDir);
-  const failures = new Map<string, number[]>();
 
-  const purge = () => purgeExpired({ dataDir, retentionDays: config.retentionDays, now: config.now, log }).catch((e: Error) => log(`care: purge failed: ${e.message}`));
+  const totalLock = `${store.root}|total`;
+  let totalBytes: number | null = null;
+  const invalidateTotal = () =>
+    withLock(totalLock, async () => {
+      totalBytes = null;
+    });
+
+  const purge = () => purgeExpired({ dataDir, retentionDays: config.retentionDays, now: config.now, log }).then((n) => (n > 0 ? invalidateTotal() : undefined), (e: Error) => log(`care: purge failed: ${e.message}`));
   void purge();
   setInterval(purge, DAY_MS).unref();
 
-  /* ----- therapist session ----- */
-
-  const mac = (body: string) => createHmac("sha256", secret).update(`v1.${body}`).digest("base64url");
+  const passwordTag = sha256Hex(therapistPassword);
+  const mac = (body: string) => createHmac("sha256", secret).update(`v2.${passwordTag}.${body}`).digest("base64url");
 
   function sessionValid(req: Request): boolean {
     const raw = req.headers.get("cookie");
@@ -477,79 +526,135 @@ export function createCareHandler(config: CareConfig): CareHandler {
     return `${THERAPIST_COOKIE}=${value}; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Strict; Path=/care${isHttps(req) ? "; Secure" : ""}`;
   }
 
-  const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  /* The proxy in front appends the address it saw, so the last entry is the one a client cannot forge. */
+  const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
 
-  function retryAfterMs(ip: string): number {
-    const t = now();
-    const recent = (failures.get(ip) ?? []).filter((x) => t - x < LOGIN_WINDOW_MS);
-    if (recent.length === 0) failures.delete(ip);
-    else failures.set(ip, recent);
-    return recent.length >= LOGIN_MAX_FAILURES ? (recent[0] ?? t) + LOGIN_WINDOW_MS - t : 0;
-  }
-
-  function recordFailure(ip: string): void {
-    const t = now();
-    if (failures.size > 5000) for (const [k, v] of failures) if (v.every((x) => t - x >= LOGIN_WINDOW_MS)) failures.delete(k);
-    failures.set(ip, [...(failures.get(ip) ?? []), t]);
-  }
+  const logins = windowLimiter(LOGIN_WINDOW_MS, LOGIN_MAX_FAILURES, LOGIN_MAX_FAILURES_ALL, now);
+  const registrations = windowLimiter(REGISTER_WINDOW_MS, REGISTER_MAX_PER_IP, REGISTER_MAX_ALL, now);
 
   async function login(req: Request): Promise<Response> {
     const ip = clientIp(req);
-    const wait = retryAfterMs(ip);
+    const wait = logins.retryAfterMs(ip);
     if (wait > 0) return fail(429, "Too many wrong passwords. Try again later.", { "retry-after": String(Math.ceil(wait / 1000)) });
+    if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return fail(415, "Send application/json.");
     const body = await readBody(req, MAX_LOGIN_BYTES);
     if (body === null) return fail(413, "Request too large.");
     const v = parseJson(body.toString("utf8"));
     if (!isObj(v) || typeof v.password !== "string") return fail(400, "Send {\"password\": \"...\"}.");
     if (!safeEqual(v.password, therapistPassword ?? "")) {
-      recordFailure(ip);
+      logins.record(ip);
       return fail(401, "Wrong password.");
     }
-    failures.delete(ip);
+    logins.clear(ip);
     const exp = String(now() + SESSION_MS);
     return noContent({ "set-cookie": cookie(req, `${exp}.${mac(exp)}`, SESSION_MS / 1000) });
   }
 
-  /* ----- patient auth: trust on first use ----- */
+  const registerLock = `${store.root}|register`;
+  let uploadsRunning = 0;
 
-  async function authPatient(req: Request): Promise<string | Response> {
+  async function usedBytes(): Promise<number> {
+    if (totalBytes !== null) return totalBytes;
+    let sum = 0;
+    for (const id of await store.patientIds()) for (const m of await store.listRecordings(id)) sum += m.bytes;
+    totalBytes = sum;
+    return sum;
+  }
+
+  function credentials(req: Request): { id: string; hash: string } | Response {
     const id = req.headers.get(PATIENT_ID_HEADER);
     if (id === null || !ID_RE.test(id)) return fail(400, `${PATIENT_ID_HEADER} must be 16 to 64 letters, digits, - or _.`);
     const auth = req.headers.get("authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
     if (token.length < MIN_TOKEN || token.length > MAX_TOKEN) return fail(401, `Send "Authorization: Bearer <token>" with a token of at least ${MIN_TOKEN} characters.`);
-    const hash = sha256Hex(token);
-    return withLock(store.lockKey(id), async () => {
-      const t = now();
-      const profile = await store.readProfile(id);
-      if (profile === null) {
-        if ((await store.patientIds()).length >= MAX_PATIENTS) return fail(503, "This server has reached its patient limit.");
-        await mkdir(store.recDir(id), { recursive: true, mode: 0o700 });
-        await store.writeProfile(id, { tokenHash: hash, createdAt: t, lastSeen: t });
-        return id;
-      }
-      if (!safeEqual(profile.tokenHash, hash)) return fail(401, "This patient id is registered to a different device token.");
-      if (t - profile.lastSeen > LAST_SEEN_STEP_MS) await store.writeProfile(id, { ...profile, lastSeen: t });
-      return id;
+    return { id, hash: sha256Hex(token) };
+  }
+
+  async function verify(id: string, profile: Profile, hash: string): Promise<string | Response> {
+    if (!safeEqual(profile.tokenHash, hash)) return fail(401, "This patient id is registered to a different device token.");
+    const t = now();
+    if (t - profile.lastSeen > LAST_SEEN_STEP_MS) await store.writeProfile(id, { ...profile, lastSeen: t });
+    return id;
+  }
+
+  async function authPatient(req: Request): Promise<string | Response | null> {
+    const who = credentials(req);
+    if (who instanceof Response) return who;
+    return withLock(store.lockKey(who.id), async () => {
+      const profile = await store.readProfile(who.id);
+      return profile === null ? null : verify(who.id, profile, who.hash);
     });
   }
 
-  /* ----- patient routes ----- */
+  async function registrationClosed(req: Request): Promise<Response | null> {
+    if ((await store.patientIds()).length >= MAX_PATIENTS) return fail(503, "This server has reached its patient limit.");
+    const wait = registrations.retryAfterMs(clientIp(req));
+    return wait > 0 ? fail(429, "Too many new patients from this address. Try again later.", { "retry-after": String(Math.ceil(wait / 1000)) }) : null;
+  }
+
+  async function registerPatient(req: Request): Promise<string | Response> {
+    const who = credentials(req);
+    if (who instanceof Response) return who;
+    return withLock(store.lockKey(who.id), async () => {
+      const profile = await store.readProfile(who.id);
+      if (profile !== null) return verify(who.id, profile, who.hash);
+      return withLock(registerLock, async () => {
+        const closed = await registrationClosed(req);
+        if (closed !== null) return closed;
+        const t = now();
+        await mkdir(store.recDir(who.id), { recursive: true, mode: 0o700 });
+        try {
+          await store.writeProfile(who.id, { tokenHash: who.hash, createdAt: t, lastSeen: t });
+        } catch (e) {
+          await rm(store.dirOf(who.id), { recursive: true, force: true });
+          throw e;
+        }
+        registrations.record(clientIp(req));
+        return who.id;
+      });
+    });
+  }
 
   async function putSnapshot(req: Request): Promise<Response> {
-    const auth = await authPatient(req);
-    if (auth instanceof Response) return auth;
+    const known = await authPatient(req);
+    if (known instanceof Response) return known;
     const body = await readBody(req, MAX_SNAPSHOT_BYTES);
     if (body === null) return fail(413, "Snapshot is larger than 1 MB.");
-    const text = body.toString("utf8");
-    if (!isSnapshot(parseJson(text))) return fail(400, "Body is not a valid patient snapshot.");
-    await writeAtomic(path.join(store.dirOf(auth), "snapshot.json"), text);
-    return noContent();
+    const v = parseJson(body.toString("utf8"));
+    if (!isSnapshot(v)) return fail(400, "Body is not a valid patient snapshot.");
+    const id = known ?? (await registerPatient(req));
+    if (id instanceof Response) return id;
+    const clean: PatientSnapshot = {
+      name: v.name, lang: v.lang, ts: v.ts, sessions: v.sessions, days: v.days, alerts: v.alerts, today: v.today,
+      aaahBest: v.aaahBest, loudBest: v.loudBest, melodyBest: v.melodyBest,
+    };
+    return withLock(store.lockKey(id), async () => {
+      const profile = await store.readProfile(id);
+      if (profile === null) return fail(404, "No such patient.");
+      await writeAtomic(path.join(store.dirOf(id), "snapshot.json"), JSON.stringify(clean));
+      const name = clean.name.trim();
+      if (profile.name !== name) await store.writeProfile(id, { ...profile, name });
+      return noContent();
+    });
   }
 
   async function postRecording(req: Request): Promise<Response> {
-    const auth = await authPatient(req);
-    if (auth instanceof Response) return auth;
+    const known = await authPatient(req);
+    if (known instanceof Response) return known;
+    if (known === null) {
+      const closed = await registrationClosed(req);
+      if (closed !== null) return closed;
+    }
+    if (uploadsRunning >= MAX_UPLOADS_AT_ONCE) return fail(503, "Busy with other recordings. Try again in a moment.", { "retry-after": "5" });
+    uploadsRunning++;
+    try {
+      return await receiveRecording(req, known);
+    } finally {
+      uploadsRunning--;
+    }
+  }
+
+  async function receiveRecording(req: Request, known: string | null): Promise<Response> {
     const contentType = req.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data")) return fail(400, "Send multipart/form-data with fields audio and meta.");
     const body = await readBody(req, MAX_AUDIO_BYTES + MULTIPART_OVERHEAD);
@@ -573,17 +678,30 @@ export function createCareHandler(config: CareConfig): CareHandler {
     const mime = sniffAudio(bytes) ?? (ALLOWED_MIME.has(declared) ? declared : null);
     if (mime === null) return fail(415, `Not recognised as audio (declared "${declared || "none"}"). Accepted: ${[...ALLOWED_MIME].join(", ")}.`);
     const localDay = form.get("localDay");
-    const id = auth;
+    const id = known ?? (await registerPatient(req));
+    if (id instanceof Response) return id;
 
     return withLock(store.lockKey(id), async () => {
       const existing = await store.listRecordings(id);
       if (existing.length >= MAX_RECORDINGS) return fail(413, `Storage full: at most ${MAX_RECORDINGS} recordings per patient. Ask the therapist to delete some.`);
       if (existing.reduce((sum, m) => sum + m.bytes, 0) + bytes.byteLength > MAX_PATIENT_BYTES) return fail(413, "Storage full: this patient has used its 2 GB of recordings. Ask the therapist to delete some.");
+      if ((await store.readProfile(id)) === null) return fail(404, "No such patient.");
+      const reserved = await withLock(totalLock, async () => {
+        const used = await usedBytes();
+        if (used + bytes.byteLength > (config.maxTotalBytes ?? MAX_TOTAL_BYTES)) return false;
+        totalBytes = used + bytes.byteLength;
+        return true;
+      });
+      if (!reserved) return fail(507, "The server has run out of room for recordings.");
       const t = now();
       const meta: RecordingMeta = { ...upload, id: randomBytes(16).toString("base64url"), ts: t, day: pickDay(typeof localDay === "string" ? localDay : null, t), mime, bytes: bytes.byteLength };
-      await mkdir(store.recDir(id), { recursive: true, mode: 0o700 });
-      await writeAtomic(store.recFile(id, meta.id, "bin"), bytes);
-      await writeAtomic(store.recFile(id, meta.id, "json"), JSON.stringify(meta));
+      try {
+        await writeAtomic(store.recFile(id, meta.id, "bin"), bytes);
+        await writeAtomic(store.recFile(id, meta.id, "json"), JSON.stringify(meta));
+      } catch (e) {
+        await invalidateTotal();
+        throw e;
+      }
       return json(201, meta);
     });
   }
@@ -591,25 +709,26 @@ export function createCareHandler(config: CareConfig): CareHandler {
   async function getPlanForPatient(req: Request): Promise<Response> {
     const auth = await authPatient(req);
     if (auth instanceof Response) return auth;
-    return json(200, await store.readPlan(auth));
+    return json(200, auth === null ? { rev: 0, rx: {}, notes: [] } : await store.readPlan(auth));
   }
 
   async function deleteMe(req: Request): Promise<Response> {
     const auth = await authPatient(req);
     if (auth instanceof Response) return auth;
-    await withLock(store.lockKey(auth), () => rm(store.dirOf(auth), { recursive: true, force: true }));
+    if (auth !== null) {
+      await withLock(store.lockKey(auth), () => rm(store.dirOf(auth), { recursive: true, force: true }));
+      await invalidateTotal();
+    }
     return noContent();
   }
-
-  /* ----- therapist routes ----- */
 
   async function listPatients(): Promise<Response> {
     const out: PatientSummary[] = [];
     for (const id of await store.patientIds()) {
       const profile = await store.readProfile(id);
       if (profile === null) continue;
-      const snap = await store.readSnapshot(id);
-      out.push({ id, name: snap?.name.trim() || "Unnamed", lastSeen: profile.lastSeen, recordings: (await store.metaNames(id)).length });
+      const name = profile.name?.trim() || (await store.readSnapshot(id))?.name.trim() || "Unnamed";
+      out.push({ id, name, lastSeen: profile.lastSeen, recordings: (await store.metaNames(id)).length });
     }
     out.sort((a, b) => b.lastSeen - a.lastSeen);
     return json(200, out);
@@ -647,7 +766,11 @@ export function createCareHandler(config: CareConfig): CareHandler {
   async function deleteRecording(id: string, rid: string): Promise<Response> {
     return withLock(store.lockKey(id), async () => {
       if ((await store.readMeta(id, rid)) === null) return fail(404, "No such recording.");
-      await removeRecording(store, id, rid);
+      try {
+        await removeRecording(store, id, rid);
+      } finally {
+        await invalidateTotal();
+      }
       return noContent();
     });
   }
@@ -695,8 +818,6 @@ export function createCareHandler(config: CareConfig): CareHandler {
       return json(200, next);
     });
   }
-
-  /* ----- router ----- */
 
   async function route(req: Request, p: string): Promise<Response> {
     const parts = p.slice(1).split("/");

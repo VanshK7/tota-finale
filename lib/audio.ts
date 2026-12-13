@@ -8,7 +8,6 @@ import { api, CapError } from "./api";
 import { uploadRecording } from "./care";
 import type { RecExtra, RecTag } from "./care";
 
-/* annotate is present when the recording was queued for the therapist: call it with the note and transcript once known. */
 export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number; annotate?: (more: RecExtra) => void };
 const CARE_MIN_MS = 700;
 
@@ -57,7 +56,6 @@ export const meterLevel = (lv: number, ambient: number | null) => {
 
 export async function record(opts: {
   vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
-  /* Marks this recording for the therapist. Uploaded in the background when something was said. */
   tag?: RecTag;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;

@@ -63,7 +63,6 @@ export function clockTime(ts: number): string {
   return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? "am" : "pm"}`;
 }
 
-/* "7 s", "1 min 12 s": what a person says, for the row. */
 export function spokenDuration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   if (s < 60) return `${s} s`;
@@ -71,7 +70,6 @@ export function spokenDuration(ms: number): string {
   return s % 60 ? `${m} min ${s % 60} s` : `${m} min`;
 }
 
-/* "0:07", for the player clock. */
 export function clockDuration(seconds: number): string {
   const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(s / 60)}:${pad(s % 60)}`;
@@ -101,7 +99,6 @@ export function countByKind(recs: RecordingMeta[]): Record<RecKind, number> {
   return out;
 }
 
-/* Newest first, grouped by the day on the patient's phone. */
 export function groupByDay(recs: RecordingMeta[], now: Date): DayGroup[] {
   const sorted = [...recs].sort((a, b) => b.ts - a.ts);
   const groups: DayGroup[] = [];
@@ -134,7 +131,6 @@ export const nextSpeed = (s: number): number => speeds[(speeds.indexOf(s as (typ
 
 export const rxPatch = (key: string, on: boolean): PlanPatch => ({ rx: { [key]: on } });
 
-/* null when there is nothing to add; the text is trimmed and cut at the limit. */
 export function notePatch(text: string): PlanPatch | null {
   const t = text.trim().slice(0, NOTE_LIMIT);
   return t ? { addNote: t } : null;

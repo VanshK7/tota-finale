@@ -19,8 +19,14 @@ export const wdist = (a: string, b: string) => lev(a, b) / Math.max(a.length, b.
 export const stripEmoji = (s: string) =>
   (s || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
 
+let forcedLang: "hi" | "hinglish" | "en" | null = null;
+export function withLang<T>(lang: "hi" | "hinglish" | "en", fn: () => T): T {
+  const before = forcedLang;
+  forcedLang = lang;
+  try { return fn(); } finally { forcedLang = before; }
+}
 export const L = (hi: string, en: string, hing: string) => {
-  const l = getStore().S.lang;
+  const l = forcedLang ?? getStore().S.lang;
   return l === "hi" ? hi : l === "hinglish" ? hing : en;
 };
 export const dayLetter = (weekday: number) => L(["र", "सो", "मं", "बु", "गु", "शु", "श"][weekday], "SMTWTFS"[weekday], "SMTWTFS"[weekday]);

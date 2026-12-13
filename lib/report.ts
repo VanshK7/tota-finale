@@ -1,6 +1,6 @@
 import { getStore, dayKey, addDays, freshToday } from "./store";
 import type { Today, Session } from "./store";
-import { L, exName } from "./helpers";
+import { L, exName, withLang } from "./helpers";
 
 function esc(s: string) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -58,7 +58,6 @@ function trendWord(first: number[], second: number[], lowerBetter = false): Tren
 
 const tag = (t: Trend) => `<span class="tag ${t.tone}">${esc(t.label)}</span>`;
 
-/* What the report reads. The live store and a PatientSnapshot both fit; ts is set only on a snapshot. */
 export type ReportSource = {
   name: string; lang: "hi" | "hinglish" | "en"; sessions: Session[]; days: Record<string, boolean>; today: Today;
   aaahBest: number; loudBest: number; melodyBest: number; ts?: number;
@@ -66,6 +65,10 @@ export type ReportSource = {
 
 export function buildReportHtml(source?: ReportSource): string {
   const S: ReportSource = source ?? getStore().S;
+  return withLang(S.lang, () => renderReport(S));
+}
+
+function renderReport(S: ReportSource): string {
   const days = [...new Set(S.sessions.map((s) => s.d))].sort().slice(-14);
   const byDay = days.map((d) => {
     const ss = S.sessions.filter((x) => x.d === d);
@@ -108,7 +111,7 @@ export function buildReportHtml(source?: ReportSource): string {
     .trend b{display:inline;font-size:14.5px} .trend small{display:inline;margin-left:6px;font-size:12.5px}
     .trend svg{width:150px;height:30px}
     .tag{font-size:11.5px;padding:2px 7px;white-space:nowrap}
-    .row{font-size:14px;gap:10px} .row b{flex:0 0 auto} .row span{text-align:right}
+    .row{font-size:14px;gap:10px} .row b{flex:0 1 auto} .row span{text-align:right}
   }
   @media print{body{margin:0}}</style></head><body>
   <h1>${L("हफ़्ते की आवाज़ रिपोर्ट", "Weekly voice report", "Weekly voice report")}</h1>

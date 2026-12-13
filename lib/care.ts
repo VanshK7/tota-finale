@@ -1,20 +1,15 @@
-import { CARE_BASE, PATIENT_ID_HEADER } from "./careTypes";
+import { REQUEST_TIMEOUT_MS } from "./api";
+import { CARE_BASE, MAX_SNAPSHOT_SESSIONS, PATIENT_ID_HEADER } from "./careTypes";
 import type { CarePlan, PatientSnapshot, PlanNote, RecKind, RecordingUpload } from "./careTypes";
-import { dayKey, getStore, onPersist, persist } from "./store";
+import { dayKey, emit, getStore, onPersist, onReset, persist } from "./store";
 import type { Mem, S } from "./store";
-
-/* The patient's half of the therapist link: background upload of recordings, a stats
-   snapshot, and the therapist's plan coming back. The core is built from injected
-   pieces (fetch, storage, clock, timers) so tests run it without a browser. If the
-   server says it is off, or cannot be reached at start, the whole thing stays inert
-   for the session and the patient never sees an error. */
 
 export type RecTag = { kind: RecKind; prompt?: string };
 export type RecExtra = { note?: string; heard?: string };
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
-export type CareStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
+export type CareStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
 export type Timers = { set(fn: () => void, ms: number): number; clear(handle: number): void };
-export type CareHost = { state(): S; changed(): void };
+export type CareHost = { state(): S; changed(): void; ready?(): void };
 export type CareDeps = {
   fetch: Fetch;
   storage: CareStorage | null;
@@ -32,9 +27,8 @@ export const MAX_RETRIES = 4;
 export const MAX_PENDING = 30;
 export const SNAPSHOT_DEBOUNCE_MS = 4000;
 export const PLAN_POLL_MS = 5 * 60 * 1000;
-/* A talk turn or read-aloud waits for the transcript before it goes up, so its heard text rides along.
-   The speech call times out at 25 s; this is a little longer. */
-export const ANNOTATE_WINDOW_MS = 30000;
+const MIN_PULL_GAP_MS = 30 * 1000;
+export const ANNOTATE_WINDOW_MS = REQUEST_TIMEOUT_MS + 5000;
 const BASE_BACKOFF_MS = 1000;
 
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -42,8 +36,6 @@ const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const backoffMs = (failures: number) => BASE_BACKOFF_MS * 2 ** (failures - 1);
 const extFor = (mime: string) => (mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm");
-
-/* ---- plan ---- */
 
 export function parsePlan(raw: unknown): CarePlan | null {
   if (!isObj(raw) || typeof raw.rev !== "number" || !Number.isFinite(raw.rev) || !isObj(raw.rx) || !Array.isArray(raw.notes)) return null;
@@ -54,9 +46,6 @@ export function parsePlan(raw: unknown): CarePlan | null {
   return { rev: raw.rev, rx, notes };
 }
 
-/* Puts the therapist's plan into the patient's state. Returns false when this revision
-   was already applied. The applied revision lives in S, so Restart demo (which wipes S)
-   makes the next pull apply the plan again. */
 export function applyPlan(S: S, plan: CarePlan): boolean {
   if (plan.rev <= (S.carePlanRev ?? 0)) return false;
   for (const [k, v] of Object.entries(plan.rx)) S.rx[k] = v;
@@ -77,17 +66,12 @@ export function applyPlan(S: S, plan: CarePlan): boolean {
   return true;
 }
 
-/* ---- snapshot ---- */
-
-/* Numbers and notes only: no chat, no memory facts. */
 export function buildSnapshot(S: S, now: number): PatientSnapshot {
   return {
-    name: S.name, lang: S.lang, ts: now, sessions: S.sessions, days: S.days, alerts: S.alerts, today: S.today,
+    name: S.name, lang: S.lang, ts: now, sessions: S.sessions.slice(-MAX_SNAPSHOT_SESSIONS), days: S.days, alerts: S.alerts, today: S.today,
     aaahBest: S.aaahBest, loudBest: S.loudBest, melodyBest: S.melodyBest,
   };
 }
-
-/* ---- the link ---- */
 
 type Item = { blob: Blob; meta: RecordingUpload; localDay: string; failures: number; notBefore: number; sending: boolean; held: boolean; releaseTimer: number | null };
 
@@ -103,6 +87,15 @@ export function createCare(deps: CareDeps) {
   let snapFailed = false;
   let planSending = false;
   let identity: { id: string; token: string } | null = null;
+  let erasing = false;
+  const flights = new Set<Promise<unknown>>();
+  const net: Fetch = (url, init) => {
+    const p = deps.fetch(url, init);
+    const done = () => { flights.delete(p); };
+    flights.add(p);
+    p.then(done, done);
+    return p;
+  };
 
   const readIdentity = (): { id: string; token: string } => {
     if (identity) return identity;
@@ -110,7 +103,7 @@ export function createCare(deps: CareDeps) {
       const raw = deps.storage?.getItem(IDENTITY_KEY);
       const o: unknown = raw ? JSON.parse(raw) : null;
       if (isObj(o) && typeof o.id === "string" && typeof o.token === "string" && o.id && o.token) return (identity = { id: o.id, token: o.token });
-    } catch { /* unreadable: make a fresh one below */ }
+    } catch {}
     identity = { id: hex(deps.random(16)), token: b64url(deps.random(32)) };
     try { deps.storage?.setItem(IDENTITY_KEY, JSON.stringify(identity)); } catch { deps.warn("care: could not save the patient id; it lasts until the page closes"); }
     return identity;
@@ -120,8 +113,6 @@ export function createCare(deps: CareDeps) {
     return { [PATIENT_ID_HEADER]: id, authorization: "Bearer " + token };
   };
 
-  /* ---- upload queue ---- */
-
   const dropItem = (item: Item) => {
     if (item.releaseTimer !== null) timers.clear(item.releaseTimer);
     queue = queue.filter((i) => i !== item);
@@ -129,7 +120,7 @@ export function createCare(deps: CareDeps) {
 
   function pump() {
     if (wake !== null) { timers.clear(wake); wake = null; }
-    if (active !== true) return;
+    if (active !== true || erasing) return;
     const now = deps.now();
     for (;;) {
       if (sending >= MAX_CONCURRENT) return;
@@ -150,7 +141,7 @@ export function createCare(deps: CareDeps) {
       fd.append("audio", item.blob, "rec." + extFor(item.blob.type));
       fd.append("meta", JSON.stringify(item.meta));
       fd.append("localDay", item.localDay);
-      const res = await deps.fetch(CARE_BASE + "/p/recordings", { method: "POST", headers: headers(), body: fd });
+      const res = await net(CARE_BASE + "/p/recordings", { method: "POST", headers: headers(), body: fd });
       if (res.ok) dropItem(item);
       else if (res.status >= 500 || res.status === 408 || res.status === 429) { retry = true; why = "server answered " + res.status; }
       else { dropItem(item); deps.warn("care: recording not accepted (" + res.status + "), dropped"); }
@@ -164,9 +155,6 @@ export function createCare(deps: CareDeps) {
     pump();
   }
 
-  /* Queues a recording. The returned function adds the note and transcript once the
-     caller has them and releases the upload; if it is never called the upload goes
-     after ANNOTATE_WINDOW_MS. */
   function uploadRecording(rec: { blob: Blob; durMs: number }, tag: RecTag, extra: RecExtra = {}): (more: RecExtra) => void {
     if (active === false) return () => undefined;
     const S = host.state();
@@ -191,15 +179,13 @@ export function createCare(deps: CareDeps) {
     };
   }
 
-  /* ---- snapshot ---- */
-
   async function sendSnapshot() {
-    if (active !== true) return;
+    if (active !== true || erasing || !host.state().onboarded) return;
     if (snapSending) { snapDirty = true; return; }
     snapSending = true; snapFailed = false;
     try {
       const body = JSON.stringify(buildSnapshot(host.state(), deps.now()));
-      const res = await deps.fetch(CARE_BASE + "/p/snapshot", { method: "PUT", headers: { ...headers(), "content-type": "application/json" }, body });
+      const res = await net(CARE_BASE + "/p/snapshot", { method: "PUT", headers: { ...headers(), "content-type": "application/json" }, body });
       if (!res.ok) { snapFailed = res.status >= 500; deps.warn("care: snapshot answered " + res.status); }
     } catch (e) { snapFailed = true; deps.warn("care: snapshot failed: " + (e instanceof Error ? e.message : "network error")); }
     snapSending = false;
@@ -207,18 +193,16 @@ export function createCare(deps: CareDeps) {
   }
 
   function scheduleSnapshot() {
-    if (active === false) return;
+    if (active === false || erasing) return;
     if (snapTimer !== null) timers.clear(snapTimer);
     snapTimer = timers.set(() => { snapTimer = null; void sendSnapshot(); }, SNAPSHOT_DEBOUNCE_MS);
   }
-
-  /* ---- plan ---- */
 
   async function pullPlan() {
     if (active !== true || planSending) return;
     planSending = true;
     try {
-      const res = await deps.fetch(CARE_BASE + "/p/plan", { method: "GET", headers: headers() });
+      const res = await net(CARE_BASE + "/p/plan", { method: "GET", headers: headers() });
       if (!res.ok) { deps.warn("care: plan answered " + res.status); return; }
       const raw: unknown = await res.json();
       const plan = parsePlan(raw);
@@ -228,30 +212,50 @@ export function createCare(deps: CareDeps) {
     finally { planSending = false; }
   }
 
-  /* ---- lifecycle ---- */
-
   async function start(): Promise<boolean> {
     if (active !== null) return active === true;
     let enabled = false;
     try {
-      const res = await deps.fetch(CARE_BASE + "/status", { method: "GET", headers: headers() });
+      const res = await net(CARE_BASE + "/status", { method: "GET", headers: headers() });
       const raw: unknown = res.ok ? await res.json() : null;
       enabled = isObj(raw) && raw.enabled === true;
       if (!enabled) deps.warn(res.ok ? "care: therapist link is switched off on this server, doing nothing this session" : "care: status answered " + res.status + ", doing nothing this session");
     } catch (e) { deps.warn("care: status call failed (" + (e instanceof Error ? e.message : "network error") + "), doing nothing this session"); }
     active = enabled;
+    host.ready?.();
     if (!enabled) {
       for (const i of [...queue]) dropItem(i);
       if (snapTimer !== null) { timers.clear(snapTimer); snapTimer = null; }
       return false;
     }
+    if (erasing) return false;
     pump();
     scheduleSnapshot();
     await pullPlan();
     return true;
   }
 
-  /* Back online or the page came back: retry what is waiting now, and send a snapshot that failed. */
+  async function forget(): Promise<boolean> {
+    if (active === false) return true;
+    erasing = true;
+    for (const i of [...queue]) dropItem(i);
+    if (snapTimer !== null) { timers.clear(snapTimer); snapTimer = null; }
+    await Promise.allSettled([...flights]);
+    if (active !== true) return true;
+    try {
+      const res = await deps.fetch(CARE_BASE + "/p", { method: "DELETE", headers: headers(), keepalive: true });
+      if (!res.ok) { erasing = false; deps.warn("care: erase answered " + res.status + ", the server still holds this patient"); return false; }
+    } catch (e) {
+      erasing = false;
+      deps.warn("care: erase failed: " + (e instanceof Error ? e.message : "network error"));
+      return false;
+    }
+    active = false;
+    try { deps.storage?.removeItem(IDENTITY_KEY); } catch { deps.warn("care: could not forget the patient id"); }
+    identity = null;
+    return true;
+  }
+
   function flush() {
     if (active !== true) return;
     for (const i of queue) i.notBefore = 0;
@@ -260,14 +264,12 @@ export function createCare(deps: CareDeps) {
   }
 
   return {
-    start, uploadRecording, scheduleSnapshot, pullPlan, flush,
+    start, uploadRecording, scheduleSnapshot, pullPlan, flush, forget,
     isActive: () => active,
     pending: () => queue.length,
     identity: readIdentity,
   };
 }
-
-/* ---- the browser instance ---- */
 
 let instance: ReturnType<typeof createCare> | null = null;
 
@@ -284,10 +286,12 @@ function browserCare(): ReturnType<typeof createCare> | null {
     timers: { set: (fn, ms) => window.setTimeout(fn, ms), clear: (h) => window.clearTimeout(h) },
     day: () => dayKey(),
     warn: (m) => console.warn(m),
-    host: { state: () => getStore().S, changed: persist },
+    host: { state: () => getStore().S, changed: persist, ready: emit },
   });
   return instance;
 }
+
+export const careStatus = () => instance?.isActive() ?? null;
 
 let started = false;
 
@@ -296,19 +300,26 @@ export function startCare() {
   if (!care || started) return;
   started = true;
   onPersist(() => care.scheduleSnapshot());
+  onReset(() => care.forget());
   void care.start();
+  let lastPull = 0;
+  const pull = () => {
+    const t = Date.now();
+    if (t - lastPull < MIN_PULL_GAP_MS) return;
+    lastPull = t;
+    void care.pullPlan();
+  };
   window.addEventListener("online", () => care.flush());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     care.flush();
-    void care.pullPlan();
+    pull();
   });
-  window.setInterval(() => { if (document.visibilityState === "visible") void care.pullPlan(); }, PLAN_POLL_MS);
+  window.setInterval(() => { if (document.visibilityState === "visible") pull(); }, PLAN_POLL_MS);
 }
 
 const NOOP = () => undefined;
 
-/* Fire and forget. Never throws and never waits; returns a function to attach the note and transcript later. */
 export function uploadRecording(rec: { blob: Blob; durMs: number }, tag: RecTag, extra?: RecExtra): (more: RecExtra) => void {
   try { return browserCare()?.uploadRecording(rec, tag, extra) ?? NOOP; }
   catch (e) { console.warn("care: could not queue a recording", e); return NOOP; }

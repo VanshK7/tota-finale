@@ -1,13 +1,10 @@
 import type { Session, Today } from "./store";
 import type { CareAlert } from "./safety";
 
-/* The contract between the patient's phone, the therapist page and the VM server
-   (deploy/care.ts). Everything under /care is answered by the VM's edge process and
-   never forwarded to the speech upstream. */
-
 export const CARE_BASE = "/care";
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_RETENTION_DAYS = 90;
+export const MAX_SNAPSHOT_SESSIONS = 1500;
 export const PATIENT_ID_HEADER = "x-care-id";
 export const THERAPIST_COOKIE = "care_session";
 

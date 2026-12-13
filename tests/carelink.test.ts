@@ -4,6 +4,7 @@ import {
   applyPlan, buildSnapshot, createCare, parsePlan,
 } from "../lib/care";
 import type { CareStorage, Fetch } from "../lib/care";
+import { MAX_SNAPSHOT_SESSIONS } from "../lib/careTypes";
 import type { CarePlan, RecordingUpload } from "../lib/careTypes";
 import { seed } from "../lib/store";
 import type { S } from "../lib/store";
@@ -19,7 +20,7 @@ function rig(opts: { replies?: (call: Call, n: number) => Reply | Promise<Reply>
   const pending: { id: number; at: number; fn: () => void }[] = [];
   const calls: Call[] = [];
   const warns: string[] = [];
-  const state = opts.state ?? seed();
+  const state = opts.state ?? { ...seed(), onboarded: true };
   let changed = 0;
   let careRef: ReturnType<typeof createCare> | null = null;
   const fetch: Fetch = async (url, init) => {
@@ -71,7 +72,7 @@ const rec = (durMs = 3000) => ({ blob: blob(), durMs });
 describe("identity", () => {
   test("a random id and a 32-byte base64url token are made once and kept in their own key", async () => {
     const mem = new Map<string, string>();
-    const storage: CareStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, v); } };
+    const storage: CareStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, v); }, removeItem: (k) => { mem.delete(k); } };
     const a = rig({ storage }).care.identity();
     expect(a.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(a.id.length).toBeGreaterThanOrEqual(16);
@@ -380,5 +381,64 @@ describe("plan", () => {
     await r.care.start();
     expect(r.changedCount()).toBe(0);
     expect(r.warns.some((w) => w.includes("unexpected shape"))).toBe(true);
+  });
+});
+
+describe("registration and erase", () => {
+  const sentSnapshots = (calls: Call[]) => calls.filter((c) => c.url === "/care/p/snapshot");
+
+  test("nothing is sent for a patient who has not finished onboarding, so a visitor never takes a slot", async () => {
+    const r = rig({ state: { ...seed(), onboarded: false }, replies: serve(() => new Response(null, { status: 204 })) });
+    await r.care.start();
+    await r.advance(SNAPSHOT_DEBOUNCE_MS * 3);
+    expect(sentSnapshots(r.calls)).toHaveLength(0);
+    expect(r.calls.some((c) => c.method === "GET" && c.url === "/care/p/plan")).toBe(true);
+  });
+
+  test("a snapshot carries only the newest sessions", () => {
+    const S = seed();
+    S.sessions = Array.from({ length: MAX_SNAPSHOT_SESSIONS + 50 }, (_, i) => ({ d: "2026-01-01", sample: false, loud: i }));
+    const snap = buildSnapshot(S, 1);
+    expect(snap.sessions).toHaveLength(MAX_SNAPSHOT_SESSIONS);
+    expect(snap.sessions[0]?.loud).toBe(50);
+  });
+
+  test("forget erases the patient on the server and then drops the saved identity", async () => {
+    const mem = new Map<string, string>();
+    const storage: CareStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, v); }, removeItem: (k) => { mem.delete(k); } };
+    const r = rig({ storage, replies: serve(() => new Response(null, { status: 204 })) });
+    await r.care.start();
+    r.care.identity();
+    expect(mem.has(IDENTITY_KEY)).toBe(true);
+    expect(await r.care.forget()).toBe(true);
+    expect(r.calls.some((c) => c.method === "DELETE" && c.url === "/care/p")).toBe(true);
+    expect(mem.has(IDENTITY_KEY)).toBe(false);
+  });
+
+  test("if the erase fails the identity stays, so nothing is left behind unreachable", async () => {
+    const mem = new Map<string, string>();
+    const storage: CareStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { mem.set(k, v); }, removeItem: (k) => { mem.delete(k); } };
+    const r = rig({ storage, replies: serve((c) => (c.method === "DELETE" ? new Error("offline") : new Response(null, { status: 204 }))) });
+    await r.care.start();
+    expect(await r.care.forget()).toBe(false);
+    expect(mem.has(IDENTITY_KEY)).toBe(true);
+    expect(r.warns.some((w) => w.includes("erase failed"))).toBe(true);
+  });
+
+  test("an upload already on the wire finishes before the erase goes out, and nothing new is sent meanwhile", async () => {
+    const release: (() => void)[] = [];
+    const r = rig({ replies: serve((c) => (c.url === "/care/p/snapshot" ? new Promise<Reply>((res) => release.push(() => res(new Response(null, { status: 204 })))) : new Response(null, { status: 204 }))) });
+    await r.care.start();
+    await r.advance(SNAPSHOT_DEBOUNCE_MS);
+    expect(sentSnapshots(r.calls)).toHaveLength(1);
+    const erased = r.care.forget();
+    await r.advance(10);
+    expect(r.calls.some((c) => c.method === "DELETE")).toBe(false);
+    r.care.scheduleSnapshot();
+    await r.advance(SNAPSHOT_DEBOUNCE_MS);
+    expect(sentSnapshots(r.calls)).toHaveLength(1);
+    release[0]?.();
+    expect(await erased).toBe(true);
+    expect(r.calls.at(-1)?.method).toBe("DELETE");
   });
 });

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createCareHandler, loadCareConfig, purgeExpired } from "../deploy/care";
+import { createCareHandler, createCareHandlerFromEnv, loadCareConfig, purgeExpired } from "../deploy/care";
 import type { CareConfig, CareHandler } from "../deploy/care";
-import { MAX_AUDIO_BYTES } from "../lib/careTypes";
+import { MAX_AUDIO_BYTES, MAX_SNAPSHOT_SESSIONS } from "../lib/careTypes";
 import type { CarePlan, PatientDetail, PatientSummary, RecordingMeta } from "../lib/careTypes";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -30,7 +30,8 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 async function call(h: CareHandler, method: string, route: string, init: { headers?: Record<string, string>; body?: BodyInit } = {}): Promise<Response> {
-  const res = await h(new Request(`http://toto.test${route}`, { method, headers: init.headers, body: init.body }));
+  const headers = typeof init.body === "string" ? { "content-type": "application/json", ...init.headers } : init.headers;
+  const res = await h(new Request(`http://toto.test${route}`, { method, headers, body: init.body }));
   if (res === null) throw new Error(`${route} was not handled as a care route`);
   return res;
 }
@@ -63,6 +64,8 @@ function uploadForm(bytes: Uint8Array, opts: { mime?: string; meta?: object | st
 async function upload(bytes = sampleBytes(100), opts: Parameters<typeof uploadForm>[1] = {}, headers = patientHeaders()): Promise<Response> {
   return call(handler, "POST", "/care/p/recordings", { headers, body: uploadForm(bytes, opts) });
 }
+
+const register = (id = ID_A, token = TOKEN_A, name = "Sunita") => call(handler, "PUT", "/care/p/snapshot", { headers: patientHeaders(id, token), body: JSON.stringify(snapshot(name)) });
 
 const snapshot = (name = "Sunita") => ({
   name, lang: "hi", ts: 1, sessions: [{ d: "2026-11-30", loud: 60, aaah: 7.1, sample: false }], days: { "2026-11-30": true },
@@ -162,18 +165,15 @@ describe("therapist auth", () => {
 
 describe("patient auth", () => {
   test("first token registers the id; a second token is rejected", async () => {
-    expect((await call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_A, TOKEN_A) })).status).toBe(200);
+    expect((await register(ID_A, TOKEN_A)).status).toBe(204);
     expect((await call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_A, TOKEN_B) })).status).toBe(401);
     expect((await call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_A, TOKEN_A) })).status).toBe(200);
-    expect((await call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_B, TOKEN_B) })).status).toBe(200);
+    expect((await register(ID_B, TOKEN_B)).status).toBe(204);
   });
 
   test("two simultaneous first requests: exactly one token wins", async () => {
-    const [r1, r2] = await Promise.all([
-      call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_A, TOKEN_A) }),
-      call(handler, "GET", "/care/p/plan", { headers: patientHeaders(ID_A, TOKEN_B) }),
-    ]);
-    expect([r1.status, r2.status].sort()).toEqual([200, 401]);
+    const [r1, r2] = await Promise.all([register(ID_A, TOKEN_A), register(ID_A, TOKEN_B)]);
+    expect([r1.status, r2.status].sort()).toEqual([204, 401]);
   });
 
   test("missing, short or malformed credentials are refused", async () => {
@@ -183,7 +183,7 @@ describe("patient auth", () => {
   });
 
   test("the token itself is never stored", async () => {
-    await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() });
+    await register();
     const profile = readFileSync(path.join(dir, "patients", ID_A, "profile.json"), "utf8");
     expect(profile).not.toContain(TOKEN_A);
     expect(profile).toContain("tokenHash");
@@ -245,7 +245,7 @@ describe("recordings", () => {
   });
 
   test("the 500 recording quota and the 2 GB quota reject with a clear 413", async () => {
-    await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() });
+    await register();
     const rec = path.join(dir, "patients", ID_A, "rec");
     mkdirSync(rec, { recursive: true });
     for (let i = 0; i < 500; i++) {
@@ -336,6 +336,7 @@ describe("snapshot and plan", () => {
   });
 
   test("plan patches merge rx, add and remove notes, and bump rev; the patient sees them", async () => {
+    await register();
     const empty: CarePlan = await (await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() })).json();
     expect(empty).toEqual({ rev: 0, rx: {}, notes: [] });
     const cookie = await therapistCookie();
@@ -356,7 +357,7 @@ describe("snapshot and plan", () => {
   });
 
   test("concurrent plan patches are not lost", async () => {
-    await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() });
+    await register();
     const cookie = await therapistCookie();
     await Promise.all(Array.from({ length: 8 }, (_, i) => call(handler, "PUT", `/care/t/patients/${ID_A}/plan`, { headers: { cookie }, body: JSON.stringify({ addNote: `n${i}` }) })));
     const plan: CarePlan = await (await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() })).json();
@@ -404,7 +405,7 @@ describe("erasure, retention and restart", () => {
     createCareHandler(config({ log: (l) => lines.push(l) }));
     for (let i = 0; i < 200 && !lines.some((l) => l.includes("purged")); i++) await new Promise((r) => setTimeout(r, 25));
     expect(lines.some((l) => l.includes("purged 1"))).toBe(true);
-    expect(readdirSync(path.join(dir, "patients", ID_A, "rec"))).toEqual([]);
+    expect(existsSync(path.join(dir, "patients", ID_A))).toBe(false);
   });
 
   test("everything survives a restart: new handler, same dir, same secret", async () => {
@@ -428,5 +429,111 @@ describe("erasure, retention and restart", () => {
     await call(handler, "PUT", "/care/p/snapshot", { headers: patientHeaders(), body: JSON.stringify(snapshot()) });
     const all = [...readdirSync(path.join(dir, "patients", ID_A)), ...readdirSync(path.join(dir, "patients", ID_A, "rec"))];
     expect(all.filter((n) => n.endsWith(".tmp"))).toEqual([]);
+  });
+});
+
+describe("hardening", () => {
+  const login = (h: CareHandler, ip: string, password = "wrong-password-1") => call(h, "POST", "/care/t/login", { headers: { "x-forwarded-for": ip }, body: JSON.stringify({ password }) });
+  const patientDir = (id = ID_A) => path.join(dir, "patients", id);
+
+  test("asking for a plan never creates a patient", async () => {
+    const res = await call(handler, "GET", "/care/p/plan", { headers: patientHeaders() });
+    expect(await res.json()).toEqual({ rev: 0, rx: {}, notes: [] });
+    expect(existsSync(patientDir())).toBe(false);
+  });
+
+  test("a snapshot or recording that fails validation does not create a patient", async () => {
+    expect((await call(handler, "PUT", "/care/p/snapshot", { headers: patientHeaders(), body: JSON.stringify({ name: 1 }) })).status).toBe(400);
+    expect((await upload(sampleBytes(10), { meta: "{}" })).status).toBe(400);
+    expect(existsSync(patientDir())).toBe(false);
+  });
+
+  test("a snapshot with more than the allowed number of sessions is refused", async () => {
+    const big = { ...snapshot(), sessions: Array.from({ length: MAX_SNAPSHOT_SESSIONS + 1 }, () => ({ d: "2026-11-30", sample: false })) };
+    expect((await call(handler, "PUT", "/care/p/snapshot", { headers: patientHeaders(), body: JSON.stringify(big) })).status).toBe(400);
+  });
+
+  test("a snapshot keeps only the known fields and the list reads the name from the profile", async () => {
+    const res = await call(handler, "PUT", "/care/p/snapshot", { headers: patientHeaders(), body: JSON.stringify({ ...snapshot("Gita"), extra: "x".repeat(5000) }) });
+    expect(res.status).toBe(204);
+    expect(readFileSync(path.join(patientDir(), "snapshot.json"), "utf8")).not.toContain("xxxx");
+    const list: PatientSummary[] = await (await call(handler, "GET", "/care/t/patients", { headers: { cookie: await therapistCookie() } })).json();
+    expect(list[0]?.name).toBe("Gita");
+  });
+
+  test("one address may register 20 patients an hour, then waits; another address is unaffected", async () => {
+    const reg = (i: number, ip: string) => call(handler, "PUT", "/care/p/snapshot", { headers: { ...patientHeaders(`patient${String(i).padStart(10, "0")}`), "x-forwarded-for": ip }, body: JSON.stringify(snapshot()) });
+    for (let i = 0; i < 20; i++) expect((await reg(i, "5.5.5.5")).status).toBe(204);
+    const blocked = await reg(20, "5.5.5.5");
+    expect(blocked.status).toBe(429);
+    expect(existsSync(patientDir("patient0000000020"))).toBe(false);
+    expect((await reg(20, "6.6.6.6")).status).toBe(204);
+    clock.t += 61 * 60 * 1000;
+    expect((await reg(21, "5.5.5.5")).status).toBe(204);
+  });
+
+  test("the login limit follows the address the proxy appended, not one the client typed", async () => {
+    for (let i = 0; i < 5; i++) expect((await login(handler, `${i}.0.0.1, 1.1.1.1`)).status).toBe(401);
+    expect((await login(handler, "9.9.9.9, 1.1.1.1", PASSWORD)).status).toBe(429);
+  });
+
+  test("a flood of wrong passwords from many addresses locks every address out for ten minutes", async () => {
+    for (let i = 0; i < 100; i++) await login(handler, `10.0.${Math.floor(i / 200)}.${i}`);
+    expect((await login(handler, "77.7.7.7", PASSWORD)).status).toBe(429);
+    clock.t += 11 * 60 * 1000;
+    expect((await login(handler, "77.7.7.7", PASSWORD)).status).toBe(204);
+  });
+
+  test("login only takes application/json", async () => {
+    const res = await call(handler, "POST", "/care/t/login", { headers: { "content-type": "text/plain" }, body: JSON.stringify({ password: PASSWORD }) });
+    expect(res.status).toBe(415);
+  });
+
+  test("changing the password ends every earlier session", async () => {
+    const cookie = await therapistCookie();
+    const next = createCareHandler(config({ therapistPassword: "another-password" }));
+    expect((await call(next, "GET", "/care/t/me", { headers: { cookie } })).status).toBe(401);
+  });
+
+  test("a short therapist password stops the care server from starting", () => {
+    expect(() => createCareHandler(config({ therapistPassword: "short" }))).toThrow(/at least 12/);
+  });
+
+  test("a bad care setting is logged and leaves the patient app up with the link off", async () => {
+    const lines: string[] = [];
+    const h = createCareHandlerFromEnv({ TOTA_DATA_DIR: dir, TOTA_THERAPIST_PASSWORD: PASSWORD, TOTA_RETENTION_DAYS: "abc" }, (l) => lines.push(l));
+    expect(lines.some((l) => l.includes("NOT STARTED") && l.includes("TOTA_RETENTION_DAYS"))).toBe(true);
+    expect(await (await call(h, "GET", "/care/status")).json()).toEqual({ enabled: false });
+    const noSecret = createCareHandlerFromEnv({ TOTA_DATA_DIR: dir, TOTA_THERAPIST_PASSWORD: PASSWORD, TOTA_SESSION_SECRET: "short" }, () => undefined);
+    expect(await (await call(noSecret, "GET", "/care/status")).json()).toEqual({ enabled: false });
+  });
+
+  test("only four recordings are accepted at once; the rest are told to retry", async () => {
+    await register();
+    const results = await Promise.all(Array.from({ length: 8 }, () => upload(sampleBytes(50))));
+    const statuses = results.map((r) => r.status).sort();
+    expect(statuses).toEqual([201, 201, 201, 201, 503, 503, 503, 503]);
+    expect(results.find((r) => r.status === 503)?.headers.get("retry-after")).toBe("5");
+    expect((await upload(sampleBytes(50))).status).toBe(201);
+  });
+
+  test("a server-wide byte limit refuses new recordings until some are deleted", async () => {
+    const small = createCareHandler(config({ maxTotalBytes: 150 }));
+    const send = (bytes: Uint8Array) => call(small, "POST", "/care/p/recordings", { headers: patientHeaders(), body: uploadForm(bytes) });
+    const first: RecordingMeta = await (await send(sampleBytes(100))).json();
+    expect((await send(sampleBytes(100))).status).toBe(507);
+    const cookie = await therapistCookie(small);
+    expect((await call(small, "DELETE", `/care/t/patients/${ID_A}/recordings/${first.id}`, { headers: { cookie } })).status).toBe(204);
+    expect((await send(sampleBytes(100))).status).toBe(201);
+  });
+
+  test("a patient who has been silent for the retention period and has no recordings is removed", async () => {
+    await register(ID_A, TOKEN_A);
+    clock.t += 50 * DAY;
+    await register(ID_B, TOKEN_B);
+    clock.t += 50 * DAY;
+    await purgeExpired({ dataDir: dir, retentionDays: 90, now: () => clock.t, log: () => undefined });
+    expect(existsSync(patientDir(ID_A))).toBe(false);
+    expect(existsSync(patientDir(ID_B))).toBe(true);
   });
 });
