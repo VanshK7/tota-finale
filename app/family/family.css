@@ -46,7 +46,7 @@
 .fm-hero.active{background:linear-gradient(180deg,var(--greensoft),var(--card) 70%)}
 .fm-hero.urgent{background:linear-gradient(180deg,var(--clay-soft),var(--card) 75%);box-shadow:0 0 0 1.5px rgba(217,45,32,.28),var(--shadow-sm)}
 .fm-hero.urgent .fm-headline{color:var(--clay-ink)}
-.fm-hero.quiet .fm-headline{color:var(--ink2)}
+
 
 .fm-big{margin:0 0 14px;font-size:1.0625rem;color:var(--ink2);display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .fm-big b{font-size:2.25rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}

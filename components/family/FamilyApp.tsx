@@ -200,7 +200,7 @@ function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNul
             <img className="fm-mark" src="/tota_proud.png" alt="" width={48} height={48} />
             <div>
               <h1 id="fm-hero">{first || t(lang, "आपका अपना", "Your family member", "Aapka apna")}</h1>
-              <p className="fm-seen">{t(lang, `तोतो के साथ आख़िरी बार ${when}`, `Last with Toto ${when}`, `Toto ke saath last baar ${when}`)}</p>
+              <p className="fm-seen">{t(lang, `तोतो के साथ आख़िरी बार ${when}`, `Last with Toto ${when}`, `Toto ke saath aakhri baar ${when}`)}</p>
             </div>
           </div>
           <p className="fm-headline" role="status">{hero.tone === "urgent" ? <Ic n="alert" s={22} /> : null}{hero.headline}</p>
@@ -211,7 +211,7 @@ function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNul
         <section className="fm-card" style={{ "--i": 1 } as React.CSSProperties} aria-labelledby="fm-week">
           <h2 id="fm-week">{t(lang, "यह हफ़्ता", "This week", "Yeh week")}</h2>
           <p className="fm-big">
-            <b>{week.days}</b> {t(lang, "में से 7 दिन", "of 7 days", "/ 7 din")}
+            <b>{week.days}</b> {t(lang, "/ 7 दिन", "of 7 days", "/ 7 din")}
             {week.streak > 0 ? <span className="fm-streak"><Ic n="flame" s={16} />{t(lang, `${week.streak} दिन लगातार`, `${week.streak}-day streak`, `${week.streak} din lagatar`)}</span> : null}
           </p>
           <div className="fm-week" role="img" aria-label={t(lang, `7 में से ${week.days} दिन अभ्यास हुआ`, `Practised on ${week.days} of the last 7 days`, `Pichhle 7 mein se ${week.days} din practice hui`)}>
@@ -235,7 +235,7 @@ function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNul
         </section>
 
         <section className="fm-card" style={{ "--i": 3 } as React.CSSProperties} aria-labelledby="fm-plan">
-          <h2 id="fm-plan">{t(lang, "डॉक्टर की योजना", "The doctor's plan", "Doctor ki plan")}</h2>
+          <h2 id="fm-plan">{t(lang, "डॉक्टर की योजना", "The doctor's plan", "Doctor ka plan")}</h2>
           {plan.length ? (
             <ul className="fm-plan">
               {plan.map((p) => (
