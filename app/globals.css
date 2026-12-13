@@ -26,18 +26,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
   transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-hover) var(--ease-out),color var(--dur-hover) var(--ease-out),border-color var(--dur-hover) var(--ease-out),box-shadow var(--dur-hover) var(--ease-out),opacity var(--dur-hover) var(--ease-out),filter var(--dur-hover) var(--ease-out)}
 button:active:not(:disabled){transform:scale(.97)}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 
 /* primary: .btn, .mic */
 .btn{background:var(--green);color:#fff;border-radius:16px;padding:11px 18px;font-weight:700;font-size:15.5px;box-shadow:0 6px 16px rgba(0,0,0,.14)}
 .btn.green{box-shadow:0 8px 20px rgba(0,113,227,.3)}
 .btn.big{padding:13px 26px;font-size:17px;border-radius:999px;box-shadow:0 10px 26px rgba(0,113,227,.32)}
-.mic:active:not(:disabled){transform:scale(.94)}
 @media(hover:hover) and (pointer:fine){
   .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.07);box-shadow:0 12px 26px rgba(0,60,140,.28)}
   .mic:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
 }
 .btn:active:not(:disabled){transform:scale(.97);filter:brightness(.96)}
+.mic:active:not(:disabled){transform:scale(.94)}
 
 /* secondary / quiet: .typebtn .back .skipbtn .resetbtn .ghost .bigalt .quietlink */
 .typebtn,.back,.skipbtn,.resetbtn,.btn.ghost,.bigalt,.quietlink{color:var(--ink2)}
@@ -45,13 +45,13 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .typebtn{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:600;padding:10px 16px;border-radius:12px}
 .typebtn .icn{width:18px;height:18px;vertical-align:0}
 .typebtn.bigalt{background:transparent;color:var(--ink)}
-.back{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:17px;min-height:56px;padding:12px 18px 12px 12px;margin-left:-12px;border-radius:14px}
+.back{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-weight:700;font-size:17px;min-height:56px;padding:12px 18px 12px 12px;margin-left:-12px;border-radius:14px}
 .back .icn{width:18px;height:18px;vertical-align:0}
 .skipbtn{background:transparent;border:1.5px solid var(--line)}
 .resetbtn{display:inline-flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:2px solid var(--ink3);font-weight:700;font-size:17px;padding:12px 28px;border-radius:999px;box-shadow:var(--shadow-sm)}
 .resetbtn.armed{color:#fff;background:#b3261e;border-color:#b3261e}
 .quietlink{border:0;background:none;box-shadow:none;padding:6px 4px;min-height:0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.memrm{flex:none;align-self:center;margin-left:auto;min-width:44px;min-height:44px;padding:8px 14px;font-size:15px;font-weight:700;color:var(--clay-ink)}
+.typebtn.memrm{flex:none;align-self:center;margin-left:auto;min-width:44px;min-height:44px;padding:8px 14px;font-size:15px;font-weight:700;color:var(--clay-ink)}
 @media(hover:hover) and (pointer:fine){
   .typebtn:hover:not(:disabled),.back:hover:not(:disabled),.quietlink:hover:not(:disabled){background:var(--hover-tint);color:var(--ink)}
   .skipbtn:hover:not(:disabled){background:var(--greensoft);color:var(--ink);border-color:rgba(0,113,227,.25)}
@@ -343,8 +343,8 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .welcome .wcopy{animation-delay:.08s}
 /* reduced motion */
 @media(prefers-reduced-motion:reduce){
-  *,*:before,*:after{animation-duration:.001s!important;animation-iteration-count:1!important}
-  button,.tog:after{transition-property:background-color,color,border-color,opacity!important}
+  *,*:before,*:after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  button,.tog:after{transition-property:background-color,color,border-color,opacity!important;transition-duration:var(--dur-hover)!important}
   button:active:not(:disabled),button:hover{transform:none!important}
 }
 
@@ -699,6 +699,7 @@ input:focus{border-color:var(--green)!important}
 .jnode{border-radius:32px;width:96px;height:96px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 14px 30px rgba(0,20,60,.09)}
 .jnode.done{background:linear-gradient(180deg,#3B98FF,#0062C4);box-shadow:0 14px 30px rgba(0,113,227,.32)}
 .jnode.cur{outline:3.5px solid var(--green);outline-offset:4px}
+.jnode.cur:focus-visible{outline-color:var(--focus);outline-offset:8px}
 .jbird{top:-64px;width:64px}
 @media(max-width:959px){.jpath{padding-top:72px}}
 
@@ -820,7 +821,7 @@ input:focus{border-color:var(--green)!important}
 .bart.sleeping .ba-pup{opacity:0}
 .bart:active{transform:scale(.965)}
 .bart{transition:transform .18s ease-out;cursor:pointer}
-.bart:not(.listening):not(.speaking):not(.sleeping):hover{animation-play-state:paused;transform:scale(1.025) rotate(1.2deg)}
+@media(hover:hover) and (pointer:fine){.bart:not(.listening):not(.speaking):not(.sleeping):hover{animation-play-state:paused;transform:scale(1.025) rotate(1.2deg)}}
 .bart.react-hop{animation:ba-hop .5s cubic-bezier(.3,1.6,.5,1) 1}
 .bart.react-tilt{animation:ba-tilt .6s ease-in-out 1}
 .bart.react-flap{animation:ba-flap .55s ease-in-out 1}
@@ -1036,12 +1037,12 @@ input:focus{border-color:var(--green)!important}
 @media(max-width:959px){
   #app>.top{position:sticky;top:0;z-index:9;flex-direction:row;align-items:center;justify-content:space-between;
     gap:10px;text-align:left;
-    margin:calc(-1 * max(14px,env(safe-area-inset-top))) 0 4px;
-    padding:max(10px,env(safe-area-inset-top)) 0 12px;
+    margin:calc(-1 * max(14px,env(safe-area-inset-top))) -8px 4px;
+    padding:max(10px,env(safe-area-inset-top)) 8px 12px;
     background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 90%,transparent) 68%,transparent 100%);
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 82%,transparent 100%);
-    mask-image:linear-gradient(180deg,#000 0,#000 82%,transparent 100%)}
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 6px),transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 6px),transparent 100%)}
   #app>.top .hello{font-size:15px}
   #app>.top .hello b{font-size:27px}
   #app>.top .topright{position:static;top:auto;right:auto}
