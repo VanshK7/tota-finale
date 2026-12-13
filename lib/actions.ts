@@ -1,6 +1,6 @@
 "use client";
 import { getStore, emit, persist, save, toast, buzz, dayKey, ensureToday, Phase, Mem } from "./store";
-import { L, normT, sleep, clamp } from "./helpers";
+import { normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
 import { post, listen, listen2, readingOf, NoKeyError, CapError } from "./api";
 import { gather, judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
@@ -41,11 +41,7 @@ function armSleep() {
   }, 45000);
 }
 
-export const MIC_LABELS: Record<"hi" | "hinglish" | "en", Record<string, string>> = {
-  en: { listening: "Listening…", thinking: "Thinking…", "speaking-wait": "One moment…", speaking: "Toto is speaking…", idle: "Tap and talk" },
-  hi: { listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" },
-  hinglish: { listening: "Sun rahi hoon…", thinking: "Soch rahi hoon…", "speaking-wait": "Ek pal…", speaking: "Toto bol rahi hai…", idle: "Tap karke boliye" },
-};
+export const MIC_LABELS: Record<string, string> = { listening: "Listening…", thinking: "Thinking…", "speaking-wait": "One moment…", speaking: "Toto is speaking…", idle: "Tap and talk" };
 
 export function setSay(text: string) { const st = getStore(); st.ui.say = text; emit(); }
 
@@ -93,7 +89,7 @@ function raiseAlert(flag: Flag, heard: string) {
   S.alerts = [alert, ...S.alerts].slice(0, 20);
   save();
   const to = alert.to.join(" + ");
-  toast(L("डेमो अलर्ट: " + to + " (कुछ भेजा नहीं गया)", "Demo alert for " + to + ". Nothing is sent.", "Demo alert: " + to + " (kuch bheja nahi gaya)"));
+  toast("Demo alert for " + to + ". Nothing is sent.");
 }
 
 type Spoken = { text: string; speakText: string; voice: "hi" | "en"; mood: Reply["mood"]; reply: Reply | null };
@@ -190,7 +186,7 @@ async function converse(user: string, o: TurnOpts = {}) {
   catch (e) {
     console.error("conversation turn failed", e);
     if (gen !== convGen) return;
-    setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?", "Kuch gadbad ho gayi. Ek baar phir try kijiye?"));
+    setSay("Something went wrong. One more try?");
     setPhase("idle");
   }
 }
@@ -231,7 +227,7 @@ async function runTurn(user: string, o: TurnOpts, gen: number) {
     console.warn("AI reply failed, using the script", e);
     st.ui.scriptWhy = scriptWhyOf(e, ctl.signal.aborted);
     if (e instanceof CapError) toast(e.message);
-    else if (e instanceof NoKeyError) toast(L("AI सेवा बंद है, लिखी हुई स्क्रिप्ट चल रही है", "The AI service is off, using the written script", "AI service band hai, likhi hui script chal rahi hai"));
+    else if (e instanceof NoKeyError) toast("The AI service is off, using the written script");
     out = scriptedFor(beat, fact, said, turn);
   } finally { if (inflight === ctl) inflight = null; }
   if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
@@ -245,7 +241,7 @@ async function runTurn(user: string, o: TurnOpts, gen: number) {
   if (out.reply) {
     const added = o.checked ? fromChat(out.reply.memory, heard, S.mem, Date.now()) : [];
     added.forEach((m) => { S.mem.push(m as Mem); S.ledger[normT(m.fact)] = { day, n: 0 }; });
-    if (added.length) toast(L("तोतो ने याद रखा: ", "Toto noted: ", "Toto ne yaad rakha: ") + added[0].fact.slice(0, 40));
+    if (added.length) toast("Toto noted: " + added[0].fact.slice(0, 40));
     if (out.reply.topic) S.lastTopic = out.reply.topic;
   } else if (fact) S.lastTopic = fact.slice(0, 30);
   save(); setSay(out.text); checkDone();
@@ -262,6 +258,13 @@ export function startTalk() {
   void converse("");
 }
 
+/* What the person says when they decline the game offer, in the language they speak. */
+const KEEP_TALKING: Record<Lang, string> = {
+  hi: "नहीं, अभी बात करते हैं।",
+  hinglish: "Nahi, abhi baat karte hain.",
+  en: "No thanks, let's keep talking.",
+};
+
 export function flowChoose(k: "keep" | "game") {
   const st = getStore(); buzz();
   leaveTurn();
@@ -269,7 +272,7 @@ export function flowChoose(k: "keep" | "game") {
   if (k === "game") { st.ui.flow = { step: "game" }; emit(); return; }
   sitting = { ...sitting, declined: true };
   st.ui.flow = { step: "ask" }; emit();
-  void converse("", { prompt: L("नहीं, अभी बात करते हैं।", "No thanks, let's keep talking.", "Nahi, abhi baat karte hain.") });
+  void converse("", { prompt: KEEP_TALKING[langOf()] });
 }
 
 export function flowGame(kind: "loud" | "breath") {
@@ -431,7 +434,7 @@ export async function talk() {
     st.ui.stopCtl = null;
     if (rec.why === "cancel") { release(); if (gen === convGen) setPhase("idle"); return; }
     setPhase("thinking");
-    if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); release(); return; }
+    if (!rec.spoke || rec.durMs < 700) { setSay("I could not hear that. Once more, slowly?"); setPhase("idle"); release(); return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     const { v, late } = await hearBoth(rec);
@@ -448,7 +451,7 @@ export async function talk() {
     if (next.kind === "ask") {
       st.ui.confirm = { alts: next.alts };
       const hi = "मैंने दो तरह से सुना। आपने कौन सा कहा?", en = "I heard it two ways. Which did you say?";
-      setSay(L(hi, en, "Maine do tarah se suna. Aapne kaun sa kaha?"));
+      setSay(en);
       await speak(langOf() === "en" ? en : hi, voiceOf(), setPhase);
       return;
     }
@@ -459,10 +462,10 @@ export async function talk() {
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);
     else if (e instanceof NoKeyError)
-      setSay(L("आवाज़ और बातचीत अभी बंद है।", "Voice and chat are resting. The games still work.", "Voice aur chat abhi band hai. Games chalte rahenge."));
+      setSay("Voice and chat are resting. The games still work.");
     else if (isMicDenied(e))
-      setSay(L("माइक चालू कीजिए, फिर बात करते हैं।", "Please allow the mic, then we can talk.", "Mic on kijiye, phir baat karte hain."));
-    else setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?", "Kuch gadbad ho gayi. Ek baar phir try kijiye?"));
+      setSay("Please allow the mic, then we can talk.");
+    else setSay("Something went wrong. One more try?");
   }
   release();
 }

@@ -15,7 +15,7 @@ const fall = { ts: at(10, 42), level: "urgent" as const, reason: "a fall", heard
 
 describe("hero", () => {
   test("an urgent alert from today turns the hero red, names the reason and the time, and quotes the words", () => {
-    const h = heroOf("en", snap({ alerts: [fall] }), plan(), NOW);
+    const h = heroOf(snap({ alerts: [fall] }), plan(), NOW);
     expect(h.tone).toBe("urgent");
     expect(h.headline).toBe("Sunita mentioned a fall at 10:42 today. Please call them.");
     expect(h.quote).toBe("main gir gayi");
@@ -23,49 +23,42 @@ describe("hero", () => {
 
   test("an urgent alert older than 48 hours no longer takes over", () => {
     const old = { ...fall, ts: at(10, 42, -3) };
-    expect(heroOf("en", snap({ alerts: [old] }), plan(), NOW).tone).toBe("quiet");
+    expect(heroOf(snap({ alerts: [old] }), plan(), NOW).tone).toBe("quiet");
   });
 
   test("a concern from the last week adds a quieter line without changing the headline", () => {
     const c = { ...fall, level: "concern" as const, reason: "dizziness", ts: at(9, 0, -2) };
-    const h = heroOf("en", snap({ alerts: [c] }), plan(), NOW);
+    const h = heroOf(snap({ alerts: [c] }), plan(), NOW);
     expect(h.tone).toBe("quiet");
     expect(h.watch).toBe("Sunita mentioned dizziness 2 days ago. Worth a call.");
   });
 
   test("practice today counts talks and the plan's exercises", () => {
     const t = { ...today, turns: 4, aaah: true, read: true, loud: true };
-    const h = heroOf("en", snap({ today: t }), plan({ aaah: true, read: true, breath: true }), NOW);
+    const h = heroOf(snap({ today: t }), plan({ aaah: true, read: true, breath: true }), NOW);
     expect(h.tone).toBe("active");
     expect(h.headline).toBe("Sunita practised today: talked 4 times and finished 2 of 3 exercises from the plan.");
   });
 
   test("activity stamped with yesterday's date is not today's activity", () => {
     const stale = { ...today, d: key(-1), turns: 5, aaah: true };
-    const h = heroOf("en", snap({ today: stale, ts: NOW.getTime() - 26 * 3_600_000 }), plan({ aaah: true }), NOW);
+    const h = heroOf(snap({ today: stale, ts: NOW.getTime() - 26 * 3_600_000 }), plan({ aaah: true }), NOW);
     expect(h.tone).toBe("quiet");
     expect(h.headline).toBe("Sunita hasn't opened Toto today yet.");
   });
 
   test("a phone that synced today without any practice says Toto was opened", () => {
-    const h = heroOf("en", snap(), plan({ aaah: true }), NOW);
+    const h = heroOf(snap(), plan({ aaah: true }), NOW);
     expect(h.tone).toBe("quiet");
     expect(h.headline).toBe("Sunita opened Toto today but hasn't practised yet.");
   });
 
-  test("all three languages produce a sentence, Devanagari for Hindi and Roman for Hinglish", () => {
-    const a = snap({ alerts: [fall] });
-    expect(heroOf("hi", { ...a, lang: "hi" }, plan(), NOW).headline).toMatch(/[ऀ-ॿ]/);
-    const hing = heroOf("hinglish", { ...a, lang: "hinglish" }, plan(), NOW).headline;
-    expect(hing).not.toMatch(/[ऀ-ॿ]/);
-    expect(hing).toContain("girna");
-  });
 });
 
 describe("week", () => {
   test("counts active days and the streak, today on the right", () => {
     const days = { [key(0)]: true, [key(-1)]: true, [key(-2)]: true, [key(-4)]: true, [key(-6)]: true };
-    const w = weekOf("en", snap({ days }), NOW);
+    const w = weekOf(snap({ days }), NOW);
     expect(w.days).toBe(5);
     expect(w.streak).toBe(3);
     expect(w.cells[6]).toMatchObject({ key: key(0), today: true, on: true });
@@ -79,7 +72,7 @@ const sess = (offset: number, v: { aaah?: number; loud?: number; sample?: boolea
 describe("voice", () => {
   test("longest aaah this week against last week, in seconds", () => {
     const s = snap({ sessions: [sess(-9, { aaah: 8 }), sess(-8, { aaah: 9 }), sess(-2, { aaah: 10.6 }), sess(0, { aaah: 11.2 })] });
-    const r = aaahRow("en", s, NOW);
+    const r = aaahRow(s, NOW);
     expect(r.headline).toBe("Held a note for 11 seconds");
     expect(r.detail).toBe("2 seconds longer than last week");
     expect(r.direction).toBe("up");
@@ -87,24 +80,24 @@ describe("voice", () => {
 
   test("seeded sample sessions never make a trend", () => {
     const s = snap({ sessions: [sess(-9, { aaah: 3, sample: true }), sess(0, { aaah: 9, sample: true })] });
-    const r = aaahRow("en", s, NOW);
+    const r = aaahRow(s, NOW);
     expect(r.direction).toBeNull();
     expect(r.headline).toBe("No “aaah” practice this week yet");
     expect(r.detail).toBe("Not enough sessions yet to compare.");
   });
 
   test("with only this week's sessions it says there is nothing to compare, instead of inventing a trend", () => {
-    const r = aaahRow("en", snap({ sessions: [sess(0, { aaah: 7 })] }), NOW);
+    const r = aaahRow(snap({ sessions: [sess(0, { aaah: 7 })] }), NOW);
     expect(r.headline).toBe("Held a note for 7 seconds");
     expect(r.direction).toBeNull();
   });
 
   test("voice strength is only ever a direction", () => {
-    const louder = strengthRow("en", snap({ sessions: [sess(-8, { loud: 50 }), sess(-1, { loud: 62 })] }), NOW);
+    const louder = strengthRow(snap({ sessions: [sess(-8, { loud: 50 }), sess(-1, { loud: 62 })] }), NOW);
     expect(louder.detail).toBe("A little louder than last week");
-    const same = strengthRow("en", snap({ sessions: [sess(-8, { loud: 60 }), sess(-1, { loud: 61 })] }), NOW);
+    const same = strengthRow(snap({ sessions: [sess(-8, { loud: 60 }), sess(-1, { loud: 61 })] }), NOW);
     expect(same.detail).toBe("About the same as last week");
-    const softer = strengthRow("en", snap({ sessions: [sess(-8, { loud: 70 }), sess(-1, { loud: 55 })] }), NOW);
+    const softer = strengthRow(snap({ sessions: [sess(-8, { loud: 70 }), sess(-1, { loud: 55 })] }), NOW);
     expect(softer.detail).toBe("A little softer than last week");
     expect([louder, same, softer].some((r) => /dB|wpm|\d\/100/.test(r.detail))).toBe(false);
   });
@@ -113,17 +106,16 @@ describe("voice", () => {
 describe("plan", () => {
   test("lists only prescribed exercises with their real names and a tick for today's", () => {
     const t = { ...today, aaah: true };
-    const items = planItems("en", snap({ today: t }), plan({ aaah: true, read: true, breath: false }), NOW);
+    const items = planItems(snap({ today: t }), plan({ aaah: true, read: true, breath: false }), NOW);
     expect(items.map((i) => [i.name, i.done])).toEqual([["Wake Toto", true], ["Read aloud", false]]);
-    expect(planItems("hinglish", snap(), plan({ read: true }), NOW)[0].name).toBe("Padhkar sunaiye");
   });
 });
 
 describe("time words", () => {
   test("relative time reads naturally", () => {
-    expect(ago("en", NOW.getTime() - 25 * 60_000, NOW.getTime())).toBe("25 min ago");
-    expect(ago("en", NOW.getTime() - 3 * 3_600_000, NOW.getTime())).toBe("3 hours ago");
-    expect(ago("en", NOW.getTime() - 26 * 3_600_000, NOW.getTime())).toBe("yesterday");
-    expect(whenText("en", at(21, 5, -1), NOW)).toBe("at 21:05 yesterday");
+    expect(ago(NOW.getTime() - 25 * 60_000, NOW.getTime())).toBe("25 min ago");
+    expect(ago(NOW.getTime() - 3 * 3_600_000, NOW.getTime())).toBe("3 hours ago");
+    expect(ago(NOW.getTime() - 26 * 3_600_000, NOW.getTime())).toBe("yesterday");
+    expect(whenText(at(21, 5, -1), NOW)).toBe("at 21:05 yesterday");
   });
 });

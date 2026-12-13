@@ -4,7 +4,6 @@ import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, unlockAudio, isMicDenied } from "@/lib/audio";
-import { L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { trackFrames, pitchSpan, loudnessSpanDb } from "@/lib/vocal";
 import BirdArt from "./BirdArt";
@@ -28,6 +27,13 @@ async function analyse(blob: Blob): Promise<Measure> {
   return { semi: pitchSpan(frames.map((x) => x.f0)), db: loudnessSpanDb(frames) };
 }
 
+/* The sentence the person says aloud, so it follows their language. Everything around it is English. */
+const SENTENCE = {
+  hi: "“आज मौसम बहुत अच्छा है।”",
+  hinglish: "“Aaj mausam bahut achha hai.”",
+  en: "“The weather is lovely today.”",
+} as const;
+
 export default function Prosody({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
   const [msg, setMsg] = useState<string | null>(null);
@@ -42,13 +48,13 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; setBusy(true); setRec(true); setHappy(false); unlockAudio(); buzz();
-    setMsg(L("बोलिए… जैसे रोज़ बोलते हैं।", "Speak… the way you usually do.", "Boliye… jaise roz bolte hain."));
+    setMsg("Speak… the way you usually do.");
     try {
       const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000, tag: { kind: "prosody" } });
       if (r.why === "cancel" || !aliveRef.current) return;
       setRec(false);
       if (!r.spoke) {
-        setMsg(L("आवाज़ नहीं आई। एक बार फिर बोलिए।", "Nothing came through. Say it once more.", "Awaaz nahi aayi. Ek baar phir boliye."));
+        setMsg("Nothing came through. Say it once more.");
         return;
       }
       const m = await analyse(r.blob);
@@ -60,8 +66,8 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       r.annotate?.({ note: "Pitch moved " + m.semi.toFixed(1) + " semitones" });
       const moved = m.semi >= 3;
       setMsg(moved
-        ? L("वाह, आवाज़ ऊपर-नीचे चली।", "Lovely, your voice rose and fell.", "Wah, awaaz upar-neeche chali.")
-        : L("अच्छा प्रयास। इस बार ज़रा ऊपर-नीचे करके बोलिए।", "Nice try. This time let your voice rise and fall a little.", "Achha prayas. Is baar zara upar-neeche karke boliye."));
+        ? "Lovely, your voice rose and fell."
+        : "Nice try. This time let your voice rise and fall a little.");
       S.sessions.push({ d: dayKey(), loud: null, sample: false, src: "prosody", prosodySemi: m.semi, prosodyDb: m.db });
       S.today.prosody = true; persist(); checkDone(); setTried(true);
       if (moved) { setHappy(true); confetti(); }
@@ -70,27 +76,27 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       if (!aliveRef.current) return;
       setRec(false);
       setMsg(isMicDenied(e)
-        ? L("माइक नहीं चल रहा। माइक की अनुमति दीजिए, फिर दोबारा दबाइए।", "The mic is not working. Allow the microphone, then tap again.", "Mic nahi chal raha. Mic ki anumati dijiye, phir dobara dabaiye.")
-        : L("रिकॉर्डिंग समझ नहीं आई। एक बार फिर बोलिए।", "I could not read that recording. Please try once more.", "Recording samajh nahi aayi. Ek baar phir boliye."));
+        ? "The mic is not working. Allow the microphone, then tap again."
+        : "I could not read that recording. Please try once more.");
     } finally { if (aliveRef.current) setBusy(false); runRef.current = false; }
   };
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("आवाज़ की चाल", "Voice movement", "Awaaz ki chaal")}</div>
-      <div className="sub">{L(GAME_TEXT.prosody.hi, GAME_TEXT.prosody.en, GAME_TEXT.prosody.hinglish)}</div>
+      <button className="back" onClick={() => go("play")}>← Back</button>
+      <div className="sec">Voice movement</div>
+      <div className="sub">{GAME_TEXT.prosody.en}</div>
       <div className="card center">
         <BirdArt pose={happy ? "proud" : rec ? "flying" : "stretching"} state={happy ? "happy" : undefined} width={110} />
-        <div className="movetext">{L("“आज मौसम बहुत अच्छा है।”", "“The weather is lovely today.”", "“Aaj mausam bahut achha hai.”")}</div>
+        <div className="movetext">{SENTENCE[S.lang]}</div>
         <div className="miclabel" style={{ marginBottom: 14 }}>
-          {msg ?? L("टैप कीजिए, फिर यह वाक्य बोलिए। या अपना कोई वाक्य।", "Tap, then say it. Or any sentence of your own.", "Tap kijiye, phir yeh vakya boliye. Ya apna koi vakya.")}
+          {msg ?? "Tap, then say it. Or any sentence of your own."}
         </div>
-        <button className={"mic" + (rec ? " rec" : busy ? " busy" : "")} style={{ margin: "0 auto" }} onClick={play} disabled={busy} aria-label={L("बोलना शुरू कीजिए", "Start speaking", "Bolna shuru kijiye")}>
+        <button className={"mic" + (rec ? " rec" : busy ? " busy" : "")} style={{ margin: "0 auto" }} onClick={play} disabled={busy} aria-label="Start speaking">
           <span className="lvl"></span><MicSvg />
         </button>
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("बोलते समय आवाज़ का ऊपर-नीचे चलना बातचीत को जीवंत रखता है।", "A voice that rises and falls keeps speech lively and easy to follow.", "Bolte samay awaaz ka upar-neeche chalna baat ko jeevant rakhta hai.")}</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>A voice that rises and falls keeps speech lively and easy to follow.</div>
       <Skip from="prosody" done={tried} />
     </>
   );

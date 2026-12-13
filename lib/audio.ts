@@ -1,6 +1,6 @@
 "use client";
 import { getStore, emit, save, toast, dayKey } from "./store";
-import { clamp, stripEmoji, L } from "./helpers";
+import { clamp, stripEmoji } from "./helpers";
 import { demoLines } from "./demoLines";
 import type { Lang } from "./talkflow";
 import { VOICE } from "./voice";
@@ -260,8 +260,8 @@ export async function speak(
       player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch((e) => {
         console.warn("playback blocked", e);
         if (live()) toast(e instanceof DOMException && e.name === "NotAllowedError"
-          ? L("ब्राउज़र ने तोतो की आवाज़ रोक दी। पेज पर एक बार टैप करके फिर कोशिश कीजिए।", "Your browser blocked Toto's voice. Tap the page once, then try again.", "Browser ne Toto ki awaaz rok di. Page pe ek baar tap karke phir try kijiye.")
-          : L("तोतो की आवाज़ नहीं चल पाई। इस फ़ोन की आवाज़ देखिए।", "Toto's voice could not play. Check the sound on this device.", "Toto ki awaaz nahi chal paayi. Is device ka sound check kijiye."));
+          ? "Your browser blocked Toto's voice. Tap the page once, then try again."
+          : "Toto's voice could not play. Check the sound on this device.");
         fin();
       });
     });
@@ -270,7 +270,7 @@ export async function speak(
     console.warn("speak failed", e);
     if (!live()) return false;
     if (opts.onError) opts.onError();
-    else toast(e instanceof CapError ? e.message : L("तोतो अभी बोल नहीं पाई। बातचीत जारी रखिए।", "Toto couldn't speak just now. Keep going.", "Toto abhi bol nahi paayi. Baat jaari rakhiye."));
+    else toast(e instanceof CapError ? e.message : "Toto couldn't speak just now. Keep going.");
   }
   if (!live()) return false;
   endPhase = null;

@@ -5,7 +5,7 @@ import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
-import { clamp, normT, wdist, sleep, L } from "@/lib/helpers";
+import { clamp, normT, wdist, sleep } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
@@ -34,13 +34,13 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
   const pool = SENTENCES[lk];
   const sentence = pool[S.readIdx % pool.length];
   const words = sentence.split(" ");
-  const shown = msg ?? L("टैप कीजिए और पढ़िए", "Tap and read", "Tap kijiye aur padhiye");
+  const shown = msg ?? "Tap and read";
 
   const play = async () => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setBusyCls(false); setRes(null); setMarks([]);
-    setMsg(L("पढ़ रहे हैं…", "Reading…", "Padh rahe hain…"));
+    setMsg("Reading…");
     try {
       const r = await record({
         tag: { kind: "read", prompt: sentence },
@@ -50,8 +50,8 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       stopRef.current = null; setRec(false);
       if (r.why === "cancel") { runRef.current = false; return; }
       setBusyCls(true);
-      setMsg(L("सुन रहे हैं…", "Listening…", "Sun rahe hain…"));
-      if (!r.spoke) { setMsg(L("एक बार फिर, थोड़ा ज़ोर से", "Once more, a bit louder", "Ek baar phir, thoda zor se")); setBusyCls(false); runRef.current = false; return; }
+      setMsg("Listening…");
+      if (!r.spoke) { setMsg("Once more, a bit louder"); setBusyCls(false); runRef.current = false; return; }
       const out = await listen(r, lk === "en" ? "en-IN" : "hi-IN");
       if (!aliveRef.current) { runRef.current = false; return; }
       const heard = [...new Set([out.engines?.sarvam, out.engines?.gemini, out.text].filter(Boolean).flatMap((x: string) => normT(x).split(" ")))];
@@ -72,24 +72,24 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       await sleep(ref.length * 140 + 200);
       if (!aliveRef.current) { runRef.current = false; return; }
       setRes({ stars });
-      setMsg(L("फिर पढ़ने के लिए टैप कीजिए", "Tap to read again", "Phir padhne ke liye tap kijiye"));
+      setMsg("Tap to read again");
       setBusyCls(false);
       if (stars >= 2) { confetti(); buzz(20); }
       checkDone();
     } catch (e) {
       setRec(false); setBusyCls(false);
       setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError
-        ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai")
-        : L("कुछ गड़बड़ हुई, फिर टैप कीजिए", "Something went wrong, tap to retry", "Kuch gadbad hui, phir tap kijiye"));
+        ? "Voice is resting"
+        : "Something went wrong, tap to retry");
     }
     runRef.current = false;
   };
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("पढ़कर सुनाइए", "Read aloud", "Padhkar sunaiye")}</div>
-      <div className="sub">{L(GAME_TEXT.read.hi, GAME_TEXT.read.en, GAME_TEXT.read.hinglish)}</div>
+      <button className="back" onClick={() => go("play")}>← Back</button>
+      <div className="sec">Read aloud</div>
+      <div className="sub">{GAME_TEXT.read.en}</div>
       <div className="card center">
         <div className="mascot-sm"><BirdArt width={96} /></div>
         <div className="sent" id="sent">
@@ -102,13 +102,13 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         <div id="rres">
           {res && (
             <>
-              <div className="big">{L(["अच्छा प्रयास!", "बहुत अच्छा पढ़ा!", "शानदार!"][res.stars - 1], ["Good effort!", "Great reading!", "Wonderful!"][res.stars - 1], ["Achha prayas!", "Bahut achha padha!", "Shandar!"][res.stars - 1])}</div>
+              <div className="big">{["Good effort!", "Great reading!", "Wonderful!"][res.stars - 1]}</div>
             </>
           )}
         </div>
       </div>
       <div className="center" style={{ marginTop: 12 }}>
-        <button className="btn ghost" onClick={() => { S.readIdx++; persist(); setMarks([]); setRes(null); setMsg(null); }}>{L("अगला वाक्य →", "Next sentence →", "Agla vakya →")}</button>
+        <button className="btn ghost" onClick={() => { S.readIdx++; persist(); setMarks([]); setRes(null); setMsg(null); }}>Next sentence →</button>
       </div>
       <Skip from="read" done={!!res} />
     </>

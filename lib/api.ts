@@ -1,5 +1,4 @@
 "use client";
-import { L } from "./helpers";
 
 export const REQUEST_TIMEOUT_MS = 25000;
 
@@ -14,7 +13,7 @@ export class CapError extends Error {
 export const api = async (p: string, o: RequestInit = {}) => {
   const r = await fetch("/api/" + p, o);
   if (r.status === 429) {
-    let msg = L("तोतो अभी आराम कर रही है, बहुत लोग आए हैं। थोड़ी देर बाद आइए।", "Toto is resting now - too many visitors. Please come back a little later.", "Toto abhi rest kar rahi hai, bahut saare visitors hain. Thodi der baad aayiye.");
+    let msg = "Toto is resting now - too many visitors. Please come back a little later.";
     try { const j = await r.json(); if (j && j.error) msg = String(j.error); } catch { /* ignore */ }
     throw new CapError(msg);
   }

@@ -3,7 +3,6 @@ import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
 import { record, unlockAudio, meterLevel, cancelRecording } from "@/lib/audio";
-import { L } from "@/lib/helpers";
 import BirdArt, { react } from "./BirdArt";
 import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
@@ -19,13 +18,13 @@ const STEPS = [
   { k: "out", s: 6, scale: 1 },
 ] as const;
 const stepLabel = (k: Label) =>
-  k === "in" ? L("साँस लीजिए", "Breathe in", "Saans lijiye")
-  : k === "hold" ? L("रोकिए", "Hold", "Rokiye")
-  : k === "out" ? L("साँस छोड़िए", "Breathe out", "Saans chhodiye")
-  : k === "calibrate" ? L("कमरा सुन रहे हैं", "Listening to your room", "Kamra sun rahe hain")
-  : k === "done" ? L("शाबाश। पाँच शांत साँसें पूरी हुईं।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein poori hui.")
-  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
-  : L("शुरू करने के लिए टैप कीजिए", "Tap to begin", "Shuru karne ke liye tap kijiye");
+  k === "in" ? "Breathe in"
+  : k === "hold" ? "Hold"
+  : k === "out" ? "Breathe out"
+  : k === "calibrate" ? "Listening to your room"
+  : k === "done" ? "Well done. Five calm breaths."
+  : k === "doneQuiet" ? "Well done. Five calm breaths."
+  : "Tap to begin";
 const CYCLES = 5;
 const TOTAL_S = CYCLES * (4 + 2 + 6);
 const HEAR_P = 0.2;
@@ -124,9 +123,9 @@ export default function Breath({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("शांत साँस", "Calm breathing", "Shaant saans")}</div>
-      <div className="sub">{L(GAME_TEXT.breath.hi, GAME_TEXT.breath.en, GAME_TEXT.breath.hinglish)}</div>
+      <button className="back" onClick={() => { stopRef.current = true; stopRecording(); go("play"); }}>← Back</button>
+      <div className="sec">Calm breathing</div>
+      <div className="sub">{GAME_TEXT.breath.en}</div>
       <div className="card center">
         <div className="breathstage">
           <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "hold" ? 0.3 : label === "in" ? 4 : 6}s ease-in-out` }}>
@@ -140,11 +139,11 @@ export default function Breath({ confetti }: { confetti: () => void }) {
               <div className="loudmeter-fill" style={{ width: pct + "%", background: pct >= HEAR_P * 100 ? "#34C759" : "#0A84FF" }} />
               <i className="loudmeter-zone" style={{ left: HEAR_P * 100 + "%" }} />
             </div>
-            <div className="fine">{L("आपकी साँस, लाइव - हरे निशान के आगे सुनाई मानी जाएगी", "your breath, live - past the green mark counts as heard", "Aapki saans, live - hare nishan ke aage sunai maani jayegi")}</div>
+            <div className="fine">your breath, live - past the green mark counts as heard</div>
           </>
         )}
         {micState === "blocked" && (
-          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>{L("माइक बंद है - गोले के साथ चलिए; तोतो सुन नहीं रहे।", "Mic is blocked or unavailable - follow the circle; Toto is not listening.", "Mic band hai - gole ke saath chaliye; Toto sun nahi rahe.")}</div>
+          <div className="fine" style={{ marginTop: 8, color: "#B3261E" }}>Mic is blocked or unavailable - follow the circle; Toto is not listening.</div>
         )}
         <div className="dots7" style={{ justifyContent: "center", marginTop: 10 }}>
           {Array.from({ length: CYCLES }).map((_, i) => (
@@ -153,14 +152,14 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         </div>
         {!running && !done && (
           <>
-            <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => run(true)}>{L("शुरू कीजिए", "Begin", "Shuru kijiye")}</button>
-            <button className="typebtn" style={{ marginTop: 8 }} onClick={() => run(false)}>{L("माइक नहीं? बिना माइक शुरू कीजिए", "No mic? Begin without it", "Mic nahi? Bina mic shuru kijiye")}</button>
+            <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => run(true)}>Begin</button>
+            <button className="typebtn" style={{ marginTop: 8 }} onClick={() => run(false)}>No mic? Begin without it</button>
           </>
         )}
-        {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; stopRecording(); }}>{L("रोकिए", "Stop", "Rokiye")}</button>}
-        {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>{L("हो गया", "Done", "Ho gaya")}</button>}
+        {running && <button className="typebtn" style={{ marginTop: 14 }} onClick={() => { stopRef.current = true; stopRecording(); }}>Stop</button>}
+        {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>Done</button>}
       </div>
-      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("स्थिर साँस से आवाज़ स्थिर रहती है।", "Steady breath supports a steady speaking voice.", "Sthir saans se awaaz sthir rehti hai.")}</div>
+      <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>Steady breath supports a steady speaking voice.</div>
       <Skip from="breath" done={done} />
     </>
   );

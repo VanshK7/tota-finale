@@ -9,7 +9,7 @@ export default function ReportTab({ data }: { data: PatientData }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const { state } = data;
   const snap = state.phase === "ready" ? state.detail.snapshot : null;
-  const html = useMemo(() => (snap ? buildReportHtml({ ...snap, lang: "en" }) : ""), [snap]);
+  const html = useMemo(() => (snap ? buildReportHtml(snap) : ""), [snap]);
 
   useEffect(() => {
     const refit = () => {

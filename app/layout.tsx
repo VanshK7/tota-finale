@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./polish/shell.css";
+import "./polish/journey.css";
+import "./polish/games-a.css";
+import "./polish/games-b.css";
 
 export const metadata: Metadata = {
   title: "Toto",

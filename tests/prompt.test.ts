@@ -151,6 +151,16 @@ describe("prompt hardening", () => {
   test("banned phrases are caught in Hinglish and Hindi too", () => {
     expect(lintReply(parseReply({ reply: "Kya aapko yaad hai wo din?", speak: "क्या आपको याद है वो दिन?" }, "hinglish"), "hinglish")).toContain("banned");
   });
+  test("family and health are said in English, never parivaar or sehat", () => {
+    expect(lintReply(parseReply({ reply: "Aapke parivaar ka haal?", speak: "आपके फैमिली का हाल?" }, "hinglish"), "hinglish")).toContain("banned");
+    expect(lintReply(parseReply({ reply: "Aapki sehat kaisi hai?", speak: "आपकी हेल्थ कैसी है?" }, "hinglish"), "hinglish")).toContain("banned");
+    expect(lintReply(parseReply({ reply: "Aapki family kaisi hai?", speak: "आपकी फैमिली कैसी है?" }, "hinglish"), "hinglish")).toBeNull();
+    expect(lintReply(parseReply({ reply: "Mausam mein parivartan aa gaya hai.", speak: "मौसम में बदलाव आ गया है।" }, "hinglish"), "hinglish")).toBeNull();
+    expect(systemPrompt({ ...base, lang: "hinglish" })).toContain("never \"parivaar\"");
+  });
+  test("the flagged-for-family lines say family", () => {
+    for (const line of [...Object.values(CARE_LINES), ...Object.values(URGENT_LINES)]) expect(line).not.toMatch(/parivaar|परिवार/i);
+  });
   test("a Hinglish voice line must be Devanagari", () => {
     expect(lintReply(parseReply({ reply: "Aap kaise hain?", speak: "Aap kaise hain?" }, "hinglish"), "hinglish")).toBe("Hinglish voice line is not Devanagari");
     expect(lintReply(parseReply({ reply: "Aap kaise hain?", speak: "आप कैसे हैं?" }, "hinglish"), "hinglish")).toBeNull();

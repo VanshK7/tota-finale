@@ -3,7 +3,7 @@ import { useToto, dayKey, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio, isMicDenied } from "@/lib/audio";
-import { clamp, L } from "@/lib/helpers";
+import { clamp } from "@/lib/helpers";
 import { steadinessDb } from "@/lib/vocal";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
@@ -34,7 +34,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();
-    setRec(true); setRes(null); setMsg(L("आआआ… बोलते रहिए", "Aaaaah… keep it going", "Aaaaah… bolte rahiye"));
+    setRec(true); setRes(null); setMsg("Aaaaah… keep it going");
     let ticks = 0;
     setTime(0);
     if (birdRef.current) birdRef.current.style.bottom = REST_PX + "px";
@@ -59,7 +59,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
       r.annotate?.({ note: sec < 1 ? "Aaah under 1 s" : "Held aaah for " + sec.toFixed(1) + " s" });
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = REST_PX + "px"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी नींद में है। एक बार और?", "Toto is still sleepy. Once more?", "Toto abhi neend mein hai. Ek baar aur?")); }
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = REST_PX + "px"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more?"); }
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
@@ -72,8 +72,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       }
     } catch (e) {
       setRec(false);
-      setMsg(isMicDenied(e) ? L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")
-        : L("कुछ गड़बड़ हुई, फिर टैप कीजिए", "Something went wrong, tap to retry", "Kuch gadbad hui, phir tap kijiye"));
+      setMsg(isMicDenied(e) ? "Please allow the mic"
+        : "Something went wrong, tap to retry");
     }
     runRef.current = false;
   };
@@ -82,22 +82,22 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye")}</div>
-      <div className="sub">{L(GAME_TEXT.aaah.hi, GAME_TEXT.aaah.en, GAME_TEXT.aaah.hinglish)}</div>
+      <button className="back" onClick={() => go("play")}>← Back</button>
+      <div className="sec">Wake Toto</div>
+      <div className="sub">{GAME_TEXT.aaah.en}</div>
       <div ref={stageRef} className="wakestage" style={{ position: "relative", height: STAGE_PX, flexShrink: 0, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "28%", borderTop: "2px dashed #B9D9F5" }} />
-        <div className="wakelabel">{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
+        <div className="wakelabel">{TARGET}s · the daily goal</div>
         <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -BIRD_PX / 2, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: BIRD_PX }}>
           <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={BIRD_PX} />
         </div>
         <div className="waketime">{res ? res : time.toFixed(1) + "s"}</div>
       </div>
       <div className="center">
-        <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label={L("तोतो को जगाना शुरू कीजिए", "Start waking Toto", "Toto ko jagana shuru kijiye")}>
+        <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start waking Toto">
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>
+        <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? "Tap, then one long \"aaaah\""}</div>
       </div>
       <Skip from="aaah" done={!!res} />
     </>
