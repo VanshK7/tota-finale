@@ -2,8 +2,9 @@
 import { Ic } from "@/lib/icons";
 import type { CareAlert } from "@/lib/safety";
 import { activeDaysThisWeek } from "@/lib/report";
-import { clockTime, dayKeyOf, dayLabel } from "./helpers";
-import { changeOf, dailySeries, hasSample, lastValue, METRICS, sparkPaths, streakOf, todayDone, weekStrip } from "./trends";
+import { dayKeyOf, streakOf, weekStrip } from "@/lib/days";
+import { clockTime, dayLabel } from "./helpers";
+import { changeOf, dailySeries, hasSample, lastValue, METRICS, sparkPaths, todayDone } from "./trends";
 import type { Metric } from "./trends";
 import type { PatientData } from "./usePatientData";
 import { ErrorState } from "./RecordingsTab";

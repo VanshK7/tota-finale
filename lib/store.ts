@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { dayKeyOf, streakOf } from "./days";
 import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
@@ -33,8 +34,7 @@ export type Ui = {
   scripted: boolean; scriptWhy: string;
 };
 
-export const dayKey = (d = new Date()) =>
-  d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+export const dayKey = (d = new Date()) => dayKeyOf(d);
 export const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
 /* The planted sample memories, in Hindi and Hinglish. Keyed by their English text, so a
@@ -143,11 +143,7 @@ export const save = () => {
   persisted?.();
 };
 
-export const streak = () => {
-  let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
-  while (store.S.days[dayKey(addDays(-i))]) { n++; i++; }
-  return n;
-};
+export const streak = () => streakOf(store.S.days, new Date());
 
 type Store = { S: S; ui: Ui; toasts: { id: number; msg: string }[] };
 const listeners = new Set<() => void>();

@@ -1,6 +1,5 @@
 import type { Session } from "@/lib/store";
 import type { PatientSnapshot } from "@/lib/careTypes";
-import { dayKeyOf } from "./helpers";
 
 export type Metric = "loud" | "pace" | "pause" | "aaah";
 
@@ -60,23 +59,6 @@ export function lastValue(points: DayPoint[]): number | null {
 }
 
 export const hasSample = (sessions: Session[]): boolean => sessions.some((s) => s.sample);
-
-export function streakOf(days: Record<string, boolean>, now: Date): number {
-  let n = 0;
-  const d = new Date(now);
-  if (!days[dayKeyOf(d)]) d.setDate(d.getDate() - 1);
-  while (days[dayKeyOf(d)]) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
-
-export function weekStrip(days: Record<string, boolean>, now: Date): { key: string; letter: string; on: boolean }[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(d.getDate() - (6 - i));
-    const key = dayKeyOf(d);
-    return { key, letter: ["S", "M", "T", "W", "T", "F", "S"][d.getDay()], on: days[key] === true };
-  });
-}
 
 export const todayDone = (t: PatientSnapshot["today"]): string[] =>
   ([["aaah", "Long aaah"], ["read", "Reading"], ["oromotor", "Mouth warm-up"], ["fluency", "Word fluency"], ["prosody", "Voice movement"], ["loud", "Strong voice"], ["melody", "Melody voice"], ["breath", "Calm breathing"]] as const).filter(([k]) => t[k]).map(([, label]) => label);

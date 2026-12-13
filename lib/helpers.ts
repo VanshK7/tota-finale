@@ -1,5 +1,7 @@
 "use client";
 import { getStore } from "./store";
+import { exNameIn, t, weekdayLetter } from "./lang";
+import type { ExId } from "./lang";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -25,25 +27,10 @@ export function withLang<T>(lang: "hi" | "hinglish" | "en", fn: () => T): T {
   forcedLang = lang;
   try { return fn(); } finally { forcedLang = before; }
 }
-export const L = (hi: string, en: string, hing: string) => {
-  const l = forcedLang ?? getStore().S.lang;
-  return l === "hi" ? hi : l === "hinglish" ? hing : en;
-};
-export const dayLetter = (weekday: number) => L(["र", "सो", "मं", "बु", "गु", "शु", "श"][weekday], "SMTWTFS"[weekday], "SMTWTFS"[weekday]);
-export type ExId = "talk" | "oromotor" | "aaah" | "melody" | "read" | "fluency" | "prosody" | "loud" | "breath";
-/* One name per exercise, the same on the games list, the Today plan and each exercise screen. */
-const EX_NAMES: Record<ExId, [string, string, string]> = {
-  talk: ["बातचीत", "Talk", "Baat-cheet"],
-  oromotor: ["मुँह की कसरत", "Mouth warm-up", "Muh ki kasrat"],
-  aaah: ["तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye"],
-  melody: ["सुर वाली आवाज़", "Melody voice", "Sur wali awaaz"],
-  read: ["पढ़कर सुनाइए", "Read aloud", "Padhkar sunaiye"],
-  fluency: ["चीज़ों के नाम", "Name things", "Cheezon ke naam"],
-  prosody: ["आवाज़ की चाल", "Voice movement", "Awaaz ki chaal"],
-  loud: ["ज़ोर की आवाज़", "Strong voice", "Zor ki awaaz"],
-  breath: ["शांत साँस", "Calm breathing", "Shaant saans"],
-};
-export const exName = (id: ExId) => L(...EX_NAMES[id]);
+export const L = (hi: string, en: string, hing: string) => t(forcedLang ?? getStore().S.lang, hi, en, hing);
+export const dayLetter = (weekday: number) => weekdayLetter(forcedLang ?? getStore().S.lang, weekday);
+export type { ExId };
+export const exName = (id: ExId) => exNameIn(forcedLang ?? getStore().S.lang, id);
 export const hasDeva = (s: string) => /[\u0900-\u097F]/.test(s || "");
 
 export const lastTalkedAbout = (): string => getStore().S.lastTopic || L("अपने दिन", "their day", "apne din");
