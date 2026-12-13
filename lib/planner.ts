@@ -61,7 +61,7 @@ export const EVERYDAY: Topic[] = [
   t("recipe", "a dish they are known for in the family: ask them how they make it", ALL),
   t("schoolFriend", "a friend from their school days: ask them directly to tell you about one", ALL),
   t("collegeFriend", "a friend from their college days: ask them directly to tell you about one", ALL),
-  t("bestFriend", "who their best friend is: ask it directly, as \"who is your best friend?\"", ALL),
+  t("bestFriend", "who their best friend is: ask it directly, as \"who is your best friend\"", ALL),
   t("neighbours", "the small news around the house: ask what they have heard lately", ["morning", "afternoon", "evening"]),
   t("firstJob", "their first job: ask them to tell you about it", ALL),
   t("proud", "something they did that they are proud of: ask them to tell you about it", ALL),
