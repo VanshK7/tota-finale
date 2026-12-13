@@ -60,7 +60,7 @@ export default function Memories() {
                   {m.sensitive && <span className="chip sample">{L("संवेदनशील: तोतो खुद नहीं छेड़ेगा", "Sensitive: Toto will not bring it up", "Sensitive: Toto khud nahi chhedega")}</span>}
                 </div>
                 {m.src === "talk" && (
-                  <button className="typebtn" onClick={() => { const at = S.mem.indexOf(m); if (at >= 0) { S.mem.splice(at, 1); delete S.ledger[normT(m.fact)]; persist(); } }}>
+                  <button className="typebtn memrm" onClick={() => { const at = S.mem.indexOf(m); if (at >= 0) { S.mem.splice(at, 1); delete S.ledger[normT(m.fact)]; persist(); } }}>
                     {L("हटाएँ", "Remove", "Hataein")}
                   </button>
                 )}
