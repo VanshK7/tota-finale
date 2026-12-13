@@ -145,7 +145,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
   if (flag) raiseAlert(flag, heard);
   if (flag?.level === "urgent") {
     const lang = langOf(), text = URGENT_LINES[lang];
-    S.chat.push({ role: "assistant", text });
+    S.chat.push({ role: "assistant", text }); S.chat = S.chat.slice(-40);
     st.ui.scripted = false; st.ui.flow = { step: "ask" };
     save(); setSay(text);
     await speak(lang === "hinglish" ? URGENT_LINES.hi : text, voiceOf(), setPhase);
@@ -184,7 +184,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
     if (out.reply.topic) S.lastTopic = out.reply.topic;
   } else if (fact) S.lastTopic = fact.slice(0, 30);
   save(); setSay(out.text); checkDone();
-  if (out.mood === "happy") { setPhase("happy"); await sleep(900); if (gen !== convGen) return; }
+  if (out.mood === "happy" && beat.kind !== "care") { setPhase("happy"); await sleep(900); if (gen !== convGen) return; }
   await speak(out.speakText, out.voice, setPhase);
 }
 
@@ -215,8 +215,9 @@ export function flowGame(kind: "loud" | "breath") {
 /* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
   const s = getStore().ui.flow.step;
+  cancelConversation();
   if (s !== "ask" && s !== "offer") return;
-  cancelConversation(); stopSpeaking(); setPhase("idle");
+  stopSpeaking(); setPhase("idle");
 }
 
 /* Toto opens the exercise out loud, then reads the prompt the screen is showing.
@@ -269,6 +270,7 @@ export async function talk() {
     });
     st.ui.stopCtl = null;
     if (rec.why === "cancel") { busy = false; setPhase("idle"); return; }
+    const gen = convGen;
     setPhase("thinking");
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
@@ -283,9 +285,10 @@ export async function talk() {
       console.warn("listen failed, continuing the flow without a transcript", e);
       if (e instanceof CapError) toast(e.message);
     }
-    busy = false; setPhase("idle");
-    // The person may have left the talk screen while the transcript was coming back.
-    if (st.ui.tab !== "today" || st.ui.sub) return;
+    busy = false;
+    // The person may have left the screen, or started something else, while the transcript was coming back.
+    if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+    setPhase("idle");
     await flowAnswer(heard);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");

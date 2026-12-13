@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { askThisTurn, clean, lintReply, parseReply, systemPrompt, BadReply, type PromptIn } from "../lib/prompt";
 import { EVERYDAY } from "../lib/planner";
+import { CARE_LINES, URGENT_LINES } from "../lib/safety";
 
 const base: PromptIn = {
   name: "Ramesh ji", lang: "en", part: "morning",
@@ -152,8 +153,20 @@ describe("safety replies never claim a message was sent", () => {
     "Maine ye baat Aarav ko bata di hai.",
     "मैंने ये बात आरव को बता दी है।",
     "I am telling your doctor now.",
+    "I am letting Aarav know right now. Please rest.",
+    "I\u2019m calling your doctor now. Please rest.",
+    "I told Meena about this. Please rest.",
+    "I sent a message to Aarav. Please rest.",
+    "Aarav has been notified. Please rest.",
   ])("%s", (reply) => {
     expect(lintReply(parseReply({ reply, speak: reply }, /[\u0900-\u097F]/.test(reply) ? "hi" : "en"), /[\u0900-\u097F]/.test(reply) ? "hi" : "en", { safety: true })).toContain("claims");
+  });
+  test("the built-in care and urgent lines pass their own lint", () => {
+    for (const lang of ["en", "hi"] as const) {
+      expect(lintReply(parseReply({ reply: CARE_LINES[lang], speak: CARE_LINES[lang] }, lang), lang, { safety: true })).toBeNull();
+    }
+    expect(lintReply(parseReply({ reply: CARE_LINES.hinglish, speak: CARE_LINES.hi }, "hinglish"), "hinglish", { safety: true })).toBeNull();
+    expect(lintReply(parseReply({ reply: URGENT_LINES.en, speak: URGENT_LINES.en }, "en"), "en", { safety: true })).toBeNull();
   });
   test("saying it was flagged is fine", () => {
     const r = parseReply({ reply: "I am sorry, Ramesh ji. I have flagged it for Aarav. Please rest." }, "en");

@@ -134,7 +134,18 @@ const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 const BANNED_LOCAL = ["aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
 /* On a health reply Toto may say it flagged the matter, never that anyone was told: nothing is sent. */
-const SENT_CLAIM = /\b(?:i have|i've|i just|i am|i'm|i will|i'll) (?:told|informed|notified|called|messaged|texted|alerted|telling|informing|notifying|calling|messaging|alerting)\b|\b(?:told|informed|notified|alerted) (?:aarav|your|the|them|him|her|family|doctor)\b|\bbata di\b|\bbata diya\b|\bbata rahi\b|\bsoochit\b|\bbhej\b|बता दी|बता दिया|बता रही|सूचित|भेज/iu;
+const SENT_CLAIMS: RegExp[] = [
+  /\bi(?:'ve| have| just|'m| am|'ll| will)?\s+(?:told|informed|notified|alerted|messaged|texted|called|sent|telling|informing|notifying|alerting|messaging|texting|calling|sending)\b(?!\s+you\b)/iu,
+  /\b(?:let|lets|letting)\b[^.!?]{0,25}\bknow\b/iu,
+  /\bsent\b[^.!?]{0,20}\b(?:message|alert|word|note|text)\b/iu,
+  /\bhas been (?:told|informed|notified|alerted)\b/iu,
+  /\bbata (?:di|diya)\b|\bbataya\b|\bbata rahi\b|\bsoochit\b|\bbhej(?:a|di|diya)?\b/iu,
+  /बता\s?दी(?![\p{L}\p{M}])|बता\s?दिया|बता रही|बताया|सूचित|भेज/u,
+];
+const claimsSent = (text: string): boolean => {
+  const t = text.replace(/[\u2019\u2018]/g, "'");
+  return SENT_CLAIMS.some((re) => re.test(t));
+};
 const DOSE = /\b\d+\s?(?:mg|ml|mcg|tablets?|pills?|goli|goliyan|capsules?)\b|\b(?:paracetamol|crocin|ibuprofen|aspirin|levodopa|syndopa|dose|dosage)\b|गोली|खुराक/iu;
 
 /* Returns why a reply must not be spoken, or null when it is fine. */
@@ -150,6 +161,6 @@ export function lintReply(r: Reply, lang: Lang, o: { wordLimit?: number; safety?
   if (lang === "hi" && !DEVA.test(r.reply)) return "Hindi reply without Devanagari";
   if (wordCount(r.reply) > (o.wordLimit ?? 40) || wordCount(r.speak) > (o.wordLimit ?? 40) + 10) return "too long";
   if (o.safety && /[?？]/.test(r.reply + r.speak)) return "a question during a safety reply";
-  if (o.safety && SENT_CLAIM.test(text)) return "claims a message was sent";
+  if (o.safety && claimsSent(text)) return "claims a message was sent";
   return null;
 }

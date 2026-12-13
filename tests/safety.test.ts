@@ -64,6 +64,36 @@ describe("detectFlag", () => {
     expect(detectFlag(text)).toBeNull();
   });
 
+  test.each([
+    ["No one is home, I fell down", "urgent"],
+    ["I don't know, I want to kill myself", "urgent"],
+    ["No one cares, I want to die", "urgent"],
+    ["कोई नहीं है, बचाओ", "urgent"],
+    ["main gir gaya, nahi uth pa raha", "urgent"],
+    ["I am not okay, I can't breathe", "urgent"],
+    ["mujhe chot lag gayi", "urgent"],
+    ["मुझे चोट लग गई", "urgent"],
+    ["I am having a heart attack", "urgent"],
+    ["मेरा सीना भारी लग रहा है", "urgent"],
+    ["मैं बहुत अकेला हूँ", "concern"],
+    ["मैं अकेली हूं", "concern"],
+    ["meri kamar dukh rahi hai", "concern"],
+    ["मेरी कमर दुख रही है", "concern"],
+  ])("regression: %s -> %s", (text, level) => {
+    expect(detectFlag(text)?.level).toBe(level);
+  });
+
+  test.each([
+    "I was painting the old chest",
+    "My treasure chest has painted flowers",
+    "These chestnuts are heavy",
+    "I fell in love with that song",
+    "I don't have chest pain",
+    "chest pain nahi hai",
+  ])("regression, no flag: %s", (text) => {
+    expect(detectFlag(text)).toBeNull();
+  });
+
   test("urgent beats concern when both appear", () => {
     expect(detectFlag("I fell down and there is pain")?.level).toBe("urgent");
   });
