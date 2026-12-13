@@ -1,6 +1,6 @@
 "use client";
 import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/lib/store";
-import { daily, sparkGeom, L, exName } from "@/lib/helpers";
+import { daily, sparkGeom, L, exName, dayLetter } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
 import { peopleGraph } from "@/lib/memory";
@@ -14,7 +14,7 @@ export default function Family() {
   const first = S.name.split(" ")[0];
   const d = daily();
   const last = (k: "loud" | "pace" | "pause" | "aaah") => { const x = [...d].reverse().find((r) => r[k] != null); return x ? x[k] : null; };
-  const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), n: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
+  const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), n: dayLetter(dt.getDay()) }; });
   const people = peopleGraph(S.mem);
   const fam = (S.famMode || ui.famMode || "family") === "family";
   const setFam = (m: string) => { S.famMode = m; persist(); };

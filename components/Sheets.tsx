@@ -1,13 +1,13 @@
 "use client";
 import { useToto, streak, dayKey, addDays } from "@/lib/store";
 import { closeSheet } from "@/lib/actions";
-import { L, lastTalkedAbout } from "@/lib/helpers";
+import { L, dayLetter, lastTalkedAbout } from "@/lib/helpers";
 
 export default function Sheets() {
   const { S, ui } = useToto();
   if (!ui.sheet) return null;
   const n = streak(), first = S.name.split(" ")[0];
-  const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), d: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
+  const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), d: dayLetter(dt.getDay()) }; });
   if (ui.sheet.kind === "streak") {
     return (
       <div id="sheet">

@@ -23,6 +23,7 @@ export const L = (hi: string, en: string, hing: string) => {
   const l = getStore().S.lang;
   return l === "hi" ? hi : l === "hinglish" ? hing : en;
 };
+export const dayLetter = (weekday: number) => L(["र", "सो", "मं", "बु", "गु", "शु", "श"][weekday], "SMTWTFS"[weekday], "SMTWTFS"[weekday]);
 export type ExId = "talk" | "oromotor" | "aaah" | "melody" | "read" | "fluency" | "prosody" | "loud" | "breath";
 /* One name per exercise, the same on the games list, the Today plan and each exercise screen. */
 const EX_NAMES: Record<ExId, [string, string, string]> = {

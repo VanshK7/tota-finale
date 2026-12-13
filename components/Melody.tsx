@@ -102,7 +102,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
             <div className="meldots">{Array.from({ length: GLIDES }, (_, i) => <span key={i} className={"meld" + (res || round > i ? " on" : "")} />)}</div>
             <div className="miclabel">{msg ?? L("टैप कीजिए, फिर नीचे से ऊपर ले जाइए", "Tap, then glide low to high", "Tap kijiye, phir neeche se upar le jaiye")}</div>
             {res ? <div className="loudbest">{res.total} {L("सेमीटोन का ग्लाइड", "semitones of glide", "semitone ka glide")}</div> : null}
-            <button className={"mic" + (rec ? " rec" : "")} style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start melody voice">
+            <button className={"mic" + (rec ? " rec" : "")} style={{ margin: "14px auto 0" }} onClick={play} aria-label={L("सुर वाली आवाज़ शुरू कीजिए", "Start melody voice", "Melody voice shuru kijiye")}>
               <span className="lvl"></span><MicSvg />
             </button>
           </div>
