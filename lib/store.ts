@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { dayKeyOf, streakOf } from "./days";
 import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
@@ -20,21 +21,20 @@ export type S = {
   mem: Mem[]; chat: ChatMsg[];
   today: Today;
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
-  famMode?: string; lastTopic?: string;
+  lastTopic?: string;
   ledger: Ledger; alerts: CareAlert[];
   carePlanRev?: number;
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
-  confirm: Confirm; famMode: string; wstep: number;
+  confirm: Confirm; wstep: number;
   pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null;
   /* true while Toto is speaking from the offline script instead of the AI */
   scripted: boolean; scriptWhy: string;
 };
 
-export const dayKey = (d = new Date()) =>
-  d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+export const dayKey = (d = new Date()) => dayKeyOf(d);
 export const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
 /* The planted sample memories, in Hindi and Hinglish. Keyed by their English text, so a
@@ -143,11 +143,7 @@ export const save = () => {
   persisted?.();
 };
 
-export const streak = () => {
-  let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
-  while (store.S.days[dayKey(addDays(-i))]) { n++; i++; }
-  return n;
-};
+export const streak = () => streakOf(store.S.days, new Date());
 
 type Store = { S: S; ui: Ui; toasts: { id: number; msg: string }[] };
 const listeners = new Set<() => void>();
@@ -155,7 +151,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
+    wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
   },
   toasts: [],
 };

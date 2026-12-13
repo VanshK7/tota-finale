@@ -35,7 +35,6 @@ export const EXERCISES: { key: string; icon: string; title: string; sub: string 
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
-export const dayKeyOf = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

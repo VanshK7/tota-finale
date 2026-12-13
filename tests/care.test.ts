@@ -150,7 +150,7 @@ describe("therapist auth", () => {
     expect((await call(handler, "GET", "/care/t/me", { headers: { cookie: "care_session=1999999999999.bogus" } })).status).toBe(401);
     const cookie = await therapistCookie();
     expect((await call(handler, "GET", "/care/t/me", { headers: { cookie } })).status).toBe(204);
-    const tampered = cookie.replace(/=(\d)/, (_, d: string) => `=${d === "9" ? "8" : "9"}`);
+    const tampered = cookie.replace(/\.(\d)/, (_, d: string) => `.${d === "9" ? "8" : "9"}`);
     expect((await call(handler, "GET", "/care/t/me", { headers: { cookie: tampered } })).status).toBe(401);
     clock.t += 13 * 60 * 60 * 1000;
     expect((await call(handler, "GET", "/care/t/me", { headers: { cookie } })).status).toBe(401);

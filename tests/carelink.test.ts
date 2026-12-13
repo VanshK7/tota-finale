@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { IDENTITY_KEY } from "../lib/careTypes";
 import {
-  ANNOTATE_WINDOW_MS, IDENTITY_KEY, MAX_PENDING, SNAPSHOT_DEBOUNCE_MS,
+  ANNOTATE_WINDOW_MS, MAX_PENDING, SNAPSHOT_DEBOUNCE_MS,
   applyPlan, buildSnapshot, createCare, parsePlan,
 } from "../lib/care";
 import type { CareStorage, Fetch } from "../lib/care";

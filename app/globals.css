@@ -78,9 +78,9 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .goal:active:not(:disabled){transform:scale(.97)}
 .jnode:active:not(:disabled){transform:scale(.94)}
 
-/* nav: #tabs buttons, .navpill, .langs button, .seg button, header chips */
+/* nav: #tabs buttons, .navpill, .langs button, header chips */
 @media(hover:hover) and (pointer:fine){
-  #tabs button:hover:not(.on),.seg button:hover:not(.on):not(:disabled){background:var(--greensoft);color:var(--green2)}
+  #tabs :is(button,a):hover:not(.on){background:var(--greensoft);color:var(--green2)}
   #tabs button.navpill:hover{background:var(--greensoft);color:var(--green2);border-color:rgba(0,113,227,.25)}
   .langs button:hover:not(.on){border-color:var(--green);color:var(--green2);background:#fff}
   .streak:hover,.setbtn:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
@@ -97,13 +97,16 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .icn{vertical-align:-4px;flex:none}
 
 /* ---------- nav ---------- */
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:8px 10px max(10px,env(safe-area-inset-bottom))}
 #tabs[hidden]{display:none}
 #tabs .wordmark{display:none}
-#tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:14px;color:var(--ink2)}
+#tabs :is(button,a){display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:14px;color:var(--ink2)}
+#tabs a{text-decoration:none;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-hover) var(--ease-out),color var(--dur-hover) var(--ease-out)}
+#tabs a:active{transform:scale(.97)}
+#tabs a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 
-#tabs button .icn{width:23px;height:23px}
-#tabs button b{font-size:12.5px;font-weight:700;letter-spacing:.01em}
+#tabs :is(button,a) .icn{width:23px;height:23px}
+#tabs :is(button,a) b{font-size:12.5px;font-weight:700;letter-spacing:.01em}
 #tabs button.on{background:var(--greensoft);color:var(--green)}
 
 /* ---------- header ---------- */
@@ -231,13 +234,6 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .spark .l{flex:1;min-width:0}.spark .l b{display:block;font-size:15.5px}.spark .l span{font-size:14px;color:var(--ink2)}
 .spark svg{width:96px;height:40px;flex:none}
 .spark .v{font-variant-numeric:tabular-nums;font-family:var(--disp);font-size:22px;font-weight:600;min-width:60px;text-align:right}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:var(--shadow-sm);margin:12px 0 2px}
-.seg button,.seg a{flex:1;padding:8px;border-radius:10px;font-weight:700;font-size:14px;color:var(--ink2);text-align:center;text-decoration:none;cursor:pointer}
-.seg a{display:flex;align-items:center;justify-content:center}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.note{display:flex;gap:8px;margin-top:8px}
-.note input,.note textarea{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);outline:none;background:var(--card)}
-.note input:focus{border-color:var(--green)}
 .wa{background:#EAF6EC;border:1px solid rgba(31,107,74,.14);border-radius:16px 16px 16px 5px;padding:12px 14px;font-size:15px;line-height:1.45;margin-top:10px}
 .wa small{display:block;color:var(--green2);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
 .fine{font-size:15px;color:var(--ink2);opacity:1;margin-top:10px;line-height:1.45}
@@ -291,9 +287,9 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   #phone{flex-direction:column}
   #tabs{order:-1;display:flex;align-items:center;gap:4px;border-top:0;border-bottom:1px solid var(--line);padding:10px 44px;background:transparent}
   #tabs .wordmark{display:block;font-family:var(--disp);font-size:25px;font-weight:600;color:var(--ink);margin-right:auto;letter-spacing:-.01em}
-  #tabs button{flex-direction:row;gap:9px;padding:13px 22px;border-radius:999px;font-size:16px;min-height:52px;align-items:center}
-  #tabs button b{font-size:16px}
-  #tabs button .icn{width:22px;height:22px}
+  #tabs :is(button,a){flex-direction:row;gap:9px;padding:13px 22px;border-radius:999px;font-size:16px;min-height:52px;align-items:center}
+  #tabs :is(button,a) b{font-size:16px}
+  #tabs :is(button,a) .icn{width:22px;height:22px}
   /* today: two columns */
   .tgrid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:36px;align-items:start;margin-top:6px}
   .tleft{display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 26px;box-shadow:var(--shadow-sm)}
@@ -313,7 +309,6 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .micwrap{margin:12px 0 2px;gap:6px}
   .sec{font-size:32px}
   .tgrid{gap:28px}
-  #app>.seg{max-width:440px}
   .weekcard{display:block}
   /* welcome split */
   .welcome{flex-direction:row;gap:60px;justify-content:center;padding-top:0;text-align:left;align-items:center}
@@ -355,8 +350,8 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @keyframes petHop{30%{transform:translateY(-12px) rotate(-2deg) scale(1.03)}60%{transform:translateY(2px) scale(.99)}}
 .tota-wrap.pet{animation:petHop .5s var(--ease-out)}
 .goal.done{animation:pop .35s var(--ease-out)}
-#tabs button{min-height:52px}
-@media(min-width:960px){#tabs button{min-height:0}}
+#tabs :is(button,a){min-height:52px}
+@media(min-width:960px){#tabs :is(button,a){min-height:0}}
 .tog{min-width:46px;min-height:27px}
 
 /* round 2 critique fixes */
@@ -380,7 +375,6 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .goal b{font-size:17px}.goal s{font-size:14px}
   .goal{padding:16px 15px}
   .dots7 div{font-size:14px}
-  .seg button,.seg a{font-size:16px;padding:11px}
   .typebtn{min-height:48px;font-size:15.5px}
   .say{min-height:96px}
 }
@@ -401,7 +395,6 @@ button:disabled,.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .goal .icn{width:30px;height:30px}
   .dots7 div{font-size:15px}
   .miclabel{font-size:21px}
-  .seg button,.seg a{font-size:17px;padding:13px}
 }
 
 button.streak{border:0;cursor:pointer;font-family:inherit}
@@ -410,19 +403,14 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .bigsub{font-size:22px;font-weight:700;color:var(--ink);margin-top:2px}
 #app{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 @media(max-width:959px){
-  .seg button,.seg a{min-height:52px;font-size:16px}
-  .note{flex-direction:column;align-items:stretch}
-  .note .btn{min-height:52px;margin-top:10px}
   .micwrap{margin-top:20px}
 }
 
 .bigalt{min-height:56px;border:1.5px solid var(--line);border-radius:14px;padding:12px 22px;font-size:17px;font-weight:700;color:var(--ink);background:var(--card);box-shadow:var(--shadow-sm);margin-top:12px}
 .me{font-size:20px}
-#tabs button{min-height:56px}
+#tabs :is(button,a){min-height:56px}
 @media(min-width:960px){
   .me{font-size:22px}
-  .note .btn{min-height:52px;padding:12px 22px}
-  .seg{min-height:56px}
 }
 
 @media(min-width:960px) and (min-height:940px){
@@ -452,7 +440,6 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
   .say{padding:14px 17px;font-size:21px}
   .micwrap{margin:10px 0 4px;gap:6px}
   .fine{font-size:14px;margin-top:6px}
-  .seg{margin-top:8px}
   .stage{margin-top:2px}
   .choice{padding:9px;margin-top:10px}
   .choice .opt{padding:12px 14px;font-size:18px}
@@ -494,7 +481,7 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 
 /* ---- craft pass 1: Apple-level restraint, depth, type, motion ---- */
 #phone{background:radial-gradient(120% 90% at 50% -10%, #FBF8F0 0%, var(--bg) 60%)}
-.card,.tleft,.gtile,.goal,.mem,.say,.wa,.jnode,.seg,.streak,.setbtn,.weekcard{border:none}
+.card,.tleft,.gtile,.goal,.mem,.say,.wa,.jnode,.streak,.setbtn,.weekcard{border:none}
 .card,.tleft,.gtile,.mem{box-shadow:0 1px 2px rgba(30,24,17,.04),0 14px 34px rgba(30,24,17,.07)}
 .say{box-shadow:0 1px 2px rgba(30,24,17,.04),0 10px 26px rgba(30,24,17,.07);border-radius:24px 24px 24px 8px;line-height:1.5}
 .say small{letter-spacing:.12em;font-weight:700}
@@ -512,7 +499,6 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .rx{border:none;box-shadow:inset 0 0 0 1px rgba(232,163,61,.3)}
 .chip{border:none}
 .mem{border-radius:18px;padding:14px 16px;box-shadow:0 1px 2px rgba(30,24,17,.04),0 8px 20px rgba(30,24,17,.05)}
-.seg{box-shadow:var(--shadow-sm)}
 .tog{box-shadow:inset 0 0 0 1.5px var(--line)}
 @media(max-width:959px){
   .tright{display:none}
@@ -619,8 +605,6 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 .gtile .gi{border-radius:18px}
 
 /* segmented control: iOS style */
-.seg{background:rgba(0,0,0,.05);border:none;box-shadow:none;padding:3px}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 4px 12px rgba(0,0,0,.06);border-radius:11px}
 
 /* toggles, links, focus */
 .tog.on{background:var(--green)}
@@ -909,22 +893,6 @@ input:focus{border-color:var(--green)!important}
   #app:has(.memgroup){display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-items:start}
   #app:has(.memgroup)>.sec,#app:has(.memgroup)>.memhero{grid-column:1/-1}
   #app:has(.memgroup) .card{max-width:none}
-
-  /* Family view: cards in two columns */
-  #app:has(.wa){display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;align-items:start}
-  #app:has(.wa)>.sec,#app:has(.wa)>.sub,#app:has(.wa)>.seg,#app:has(.wa)>p.fine{grid-column:1/-1}
-  #app:has(.wa)>.card{max-width:none;margin-top:0}
-  #app:has(.wa)>.wa{margin-top:0}
-  #app:has(.wa)>.seg{margin:0 auto 8px}
-
-  /* Therapist view: cards in two columns */
-  #app:has(.ex){display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;align-items:start}
-  #app:has(.ex)>.sec,#app:has(.ex)>.sub,#app:has(.ex)>.seg{grid-column:1/-1}
-  #app:has(.ex)>.card{max-width:none;margin-top:0}
-  #app:has(.ex)>.seg{margin:0 auto 8px}
-}
-@media(min-width:960px){
-  #app:has(.wa)>.seg,#app:has(.ex)>.seg{width:max-content;margin-left:auto;margin-right:auto}
 }
 
 /* laptop game polish (Dec 9 round 2) */
@@ -957,7 +925,7 @@ input:focus{border-color:var(--green)!important}
 #tabs .navitems{display:none}
 #tabs.open{flex-wrap:wrap}
 #tabs.open .navpill{margin:0 auto}
-#tabs.open .navitems{display:grid;grid-template-columns:repeat(4,1fr);flex-basis:100%;order:3;gap:2px;padding-top:4px}
+#tabs.open .navitems{display:grid;grid-template-columns:repeat(5,1fr);flex-basis:100%;order:3;gap:2px;padding-top:4px}
 @media(min-width:960px){
   #tabs{justify-content:flex-start}
   #tabs .navpill{order:2;margin-left:auto}
@@ -1090,5 +1058,4 @@ input:focus{border-color:var(--green)!important}
   .jpath .jrow .jmeta,.jpath .jrow:nth-child(even) .jmeta{grid-column:2;grid-row:1;align-items:flex-start;text-align:left;align-self:end}
   .jpath .jrow .jside,.jpath .jrow:nth-child(even) .jside{grid-column:2;grid-row:2;justify-content:flex-start;align-self:start}
   .jpath .jbird{top:-34px;left:-8px;right:auto;transform:none;width:52px}
-  #app:has(.ex)>.card:has(.ex){grid-row:span 2}
 }

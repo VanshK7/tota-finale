@@ -7,6 +7,11 @@ export const DEFAULT_RETENTION_DAYS = 90;
 export const MAX_SNAPSHOT_SESSIONS = 1500;
 export const PATIENT_ID_HEADER = "x-care-id";
 export const THERAPIST_COOKIE = "care_session";
+export const IDENTITY_KEY = "tota.care.v1";
+export const FAMILY_COOKIE = "care_family";
+
+export type CareRole = "therapist" | "family";
+export const SESSION_COOKIES: Record<CareRole, string> = { therapist: THERAPIST_COOKIE, family: FAMILY_COOKIE };
 
 export const REC_KINDS = ["talk", "aaah", "loud", "read", "fluency", "breath", "prosody"] as const;
 export type RecKind = (typeof REC_KINDS)[number];
@@ -60,10 +65,12 @@ export type PlanPatch = { rx?: Record<string, boolean>; addNote?: string; remove
 
 export type PatientSummary = { id: string; name: string; lastSeen: number; recordings: number };
 
+export type FamilyView = { id: string; snapshot: PatientSnapshot | null; plan: CarePlan };
+
 export type PatientDetail = { id: string; snapshot: PatientSnapshot | null; plan: CarePlan; recordings: RecordingMeta[] };
 
 /* Routes. Patient routes carry x-care-id plus "authorization: Bearer <token>".
-   Therapist routes carry the care_session cookie. */
+   Therapist routes carry the care_session cookie, family routes the care_family cookie. */
 export const ROUTES = {
   status: "GET /care/status",                                  // -> { enabled: boolean }
   putSnapshot: "PUT /care/p/snapshot",                         // PatientSnapshot -> 204
@@ -78,4 +85,9 @@ export const ROUTES = {
   audio: "GET /care/t/patients/:id/recordings/:rid",           // audio bytes, honours Range
   deleteRecording: "DELETE /care/t/patients/:id/recordings/:rid", // -> 204
   patchPlan: "PUT /care/t/patients/:id/plan",                  // PlanPatch -> CarePlan
+  familyLogin: "POST /care/f/login",                           // { password } -> 204 + cookie | 401 | 429 | 503 when family sign-in is off
+  familyLogout: "POST /care/f/logout",                         // -> 204
+  familyMe: "GET /care/f/me",                                  // -> 204 | 401
+  familyPatients: "GET /care/f/patients",                      // -> PatientSummary[]
+  familyPatient: "GET /care/f/patients/:id",                   // -> FamilyView
 } as const;

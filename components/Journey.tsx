@@ -1,7 +1,8 @@
 "use client";
 import { useToto } from "@/lib/store";
 import { go } from "@/lib/actions";
-import { L, exName, type ExId } from "@/lib/helpers";
+import { L, exName } from "@/lib/helpers";
+import type { ExId } from "@/lib/lang";
 import { Ic } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 

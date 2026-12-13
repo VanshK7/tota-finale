@@ -4,7 +4,8 @@ import {
   clockDuration, clockTime, countByKind, dayLabel, downloadName, filterByKind, formatHash, groupByDay, kindLabel, nextSpeed,
   notePatch, NOTE_LIMIT, parseHash, relativeTime, retryAfterSeconds, rxPatch, spokenDuration,
 } from "../components/therapist/helpers";
-import { changeOf, dailySeries, sparkPaths, streakOf, weekStrip } from "../components/therapist/trends";
+import { changeOf, dailySeries, sparkPaths } from "../components/therapist/trends";
+import { streakOf, weekStrip } from "../lib/days";
 import type { Session } from "../lib/store";
 
 const NOW = new Date(2026, 11, 13, 10, 30);

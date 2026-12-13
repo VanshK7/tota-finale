@@ -1,5 +1,5 @@
 import { REQUEST_TIMEOUT_MS } from "./api";
-import { CARE_BASE, MAX_SNAPSHOT_SESSIONS, PATIENT_ID_HEADER } from "./careTypes";
+import { CARE_BASE, IDENTITY_KEY, MAX_SNAPSHOT_SESSIONS, PATIENT_ID_HEADER } from "./careTypes";
 import type { CarePlan, PatientSnapshot, PlanNote, RecKind, RecordingUpload } from "./careTypes";
 import { dayKey, emit, getStore, onPersist, onReset, persist } from "./store";
 import type { Mem, S } from "./store";
@@ -21,7 +21,6 @@ export type CareDeps = {
   host: CareHost;
 };
 
-export const IDENTITY_KEY = "tota.care.v1";
 export const MAX_CONCURRENT = 3;
 export const MAX_RETRIES = 4;
 export const MAX_PENDING = 30;

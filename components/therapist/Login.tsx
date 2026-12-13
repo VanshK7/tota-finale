@@ -3,10 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Ic } from "@/lib/icons";
 import { login } from "./api";
+import type { LoginResult } from "./api";
 
-type Props = { expired: boolean; onSignedIn: () => void };
+export type LoginCopy = { title: string; lede: string; expiredLede: string };
 
-export default function Login({ expired, onSignedIn }: Props) {
+const THERAPIST_COPY: LoginCopy = {
+  title: "Toto care",
+  lede: "Sign in to hear recordings and see how your patient is doing.",
+  expiredLede: "Your session ended. Sign in to carry on where you were.",
+};
+
+type Props = { expired: boolean; onSignedIn: () => void; signIn?: (password: string) => Promise<LoginResult>; copy?: LoginCopy };
+
+export default function Login({ expired, onSignedIn, signIn = login, copy = THERAPIST_COPY }: Props) {
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,7 +44,7 @@ export default function Login({ expired, onSignedIn }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const r = await login(password);
+      const r = await signIn(password);
       if (r.ok) { onSignedIn(); return; }
       if (r.reason === "wrong") {
         setError("That password is not right. Check it and try again.");
@@ -58,8 +67,8 @@ export default function Login({ expired, onSignedIn }: Props) {
     <main className="tp-login">
       <form className="tp-login-card" onSubmit={submit} noValidate>
         <img className="tp-login-toto" src="/tota_proud.png" alt="" width={132} height={132} />
-        <h1>Toto care</h1>
-        <p className="tp-lede">{expired ? "Your session ended. Sign in to carry on where you were." : "Sign in to hear recordings and see how your patient is doing."}</p>
+        <h1>{copy.title}</h1>
+        <p className="tp-lede">{expired ? copy.expiredLede : copy.lede}</p>
         <label className="tp-label" htmlFor="care-password">Password</label>
         <div className="tp-field">
           <input

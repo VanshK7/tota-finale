@@ -17,7 +17,7 @@ export class NetworkDown extends Error {
 
 const T = `${CARE_BASE}/t`;
 
-async function call(path: string, init: RequestInit = {}): Promise<Response> {
+export async function call(path: string, init: RequestInit = {}): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(path, { credentials: "same-origin", cache: "no-store", ...init });
@@ -30,7 +30,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   return res;
 }
 
-async function jsonOf<T>(res: Response): Promise<T> {
+export async function jsonOf<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
@@ -54,10 +54,10 @@ export async function fetchSignedIn(): Promise<boolean> {
 
 export type LoginResult = { ok: true } | { ok: false; reason: "wrong" } | { ok: false; reason: "limited"; retryAfter: number };
 
-export async function login(password: string): Promise<LoginResult> {
+export async function signIn(base: string, password: string): Promise<LoginResult> {
   let res: Response;
   try {
-    res = await fetch(`${T}/login`, {
+    res = await fetch(`${base}/login`, {
       method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }),
     });
   } catch {
@@ -68,6 +68,8 @@ export async function login(password: string): Promise<LoginResult> {
   if (res.status === 429) return { ok: false, reason: "limited", retryAfter: retryAfterSeconds(res.headers.get("retry-after")) };
   throw new CareHttpError(res.status, `The server answered ${res.status}.`);
 }
+
+export const login = (password: string): Promise<LoginResult> => signIn(T, password);
 
 export async function logout(): Promise<void> {
   await call(`${T}/logout`, { method: "POST" });
