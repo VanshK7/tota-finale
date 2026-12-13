@@ -4,7 +4,7 @@ import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
 export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
-export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; sample: boolean; src?: string };
+export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;

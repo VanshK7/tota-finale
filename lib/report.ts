@@ -57,6 +57,8 @@ export function buildReportHtml(): string {
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
   const t = S.today;
   const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.melody && "Melody Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
+  const lastOf = (src: string) => [...S.sessions].reverse().find((x) => x.src === src && !x.sample);
+  const lastBreath = lastOf("breath"), lastMelody = lastOf("melody");
   const weekActive = activeDaysThisWeek(S.days);
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -93,6 +95,8 @@ export function buildReportHtml(): string {
   <div class="row"><b>Longest aaah</b><span>${S.aaahBest}s best</span></div>
   <div class="row"><b>Strong Voice best</b><span>${S.loudBest ? S.loudBest + "s in the strong zone" : "not played yet"}</span></div>
   <div class="row"><b>Melody best</b><span>${S.melodyBest ? S.melodyBest + " semitones of glide" : "not played yet"}</span></div>
+  <div class="row"><b>Calm Breathing (approximate)</b><span>${lastBreath ? `${lastBreath.breathHeard} of 5 breaths out heard, longest ${lastBreath.breathLongest}s` : "no mic reading yet"}</span></div>
+  <div class="row"><b>Melody pitch range (approximate)</b><span>${lastMelody && lastMelody.melody != null ? `about ${lastMelody.melody} semitones over 3 glides` : "not played yet"}</span></div>
   <h2>Two-week trends</h2>
   <div class="trend"><div><b>Voice strength</b><small>average ${fmt(loud, "/100")}</small></div>${spark(byDay.map((r) => r.loud), "#2FA85A")}<span class="tag ${trendWord(lh1, lh2) === "improving" ? "good" : trendWord(lh1, lh2).includes("watch") ? "watch" : ""}">${trendWord(lh1, lh2)}</span></div>
   <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>

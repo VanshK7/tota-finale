@@ -1,5 +1,5 @@
 "use client";
-import { useToto, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
 import { record, unlockAudio, meterLevel } from "@/lib/audio";
@@ -47,6 +47,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const stepRef = useRef<Label>("idle");
   const micOkRef = useRef(false);
   const stopRecRef = useRef<(() => void) | null>(null);
+  const longestRef = useRef(0);
 
   const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; };
   useEffect(() => () => { stopRef.current = true; stopRecording(); }, []);
@@ -55,7 +56,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     if (running) return;
     stopRef.current = false; setRunning(true); setDone(false); setCycles(0); setHeard([]); setPct(0); buzz();
     unlockAudio();
-    ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false;
+    ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false; longestRef.current = 0;
     if (withMic) {
       setMicState("listening"); micOkRef.current = true;
       record({
@@ -87,6 +88,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           await new Promise((r) => setTimeout(r, 1000));
         }
       }
+      longestRef.current = Math.max(longestRef.current, hearRef.current);
       const wasHeard = hearRef.current >= 0.5;
       if (wasHeard) { heardCount++; react("hop"); buzz(12); }
       setHeard((h) => [...h, wasHeard]);
@@ -96,7 +98,9 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     stopRecording();
     setCount(""); setScale(1); setPct(0);
     if (!stopRef.current) {
-      S.today.breath = true; persist();
+      S.today.breath = true;
+      if (micOkRef.current) S.sessions.push({ d: dayKey(), loud: null, sample: false, src: "breath", breathHeard: heardCount, breathLongest: Math.round(longestRef.current * 10) / 10 });
+      persist();
       setDone(true);
       setLabel(micOkRef.current && heardCount === 0 ? "doneQuiet" : "done");
       confetti(); buzz(20);
