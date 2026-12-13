@@ -52,7 +52,9 @@ export const EVERYDAY: Topic[] = [
   t("bestPart", "the best small thing that happened today", ["evening", "night"]),
   t("tomorrow", "something they are looking forward to tomorrow", ["evening", "night"]),
   t("recipe", "a recipe or dish they are known for in the family", ALL),
-  t("friend", "a good friend, now or from long ago", ALL),
+  t("schoolFriend", "a friend from their school days: ask them directly to tell you about one", ALL),
+  t("collegeFriend", "a friend from their college or early working years: ask them directly to tell you about one", ALL),
+  t("bestFriend", "who their best friend is: ask it directly, as \"who is your best friend?\"", ALL),
   t("neighbours", "neighbours, the street and the small news around the house", ["morning", "afternoon", "evening"]),
   t("firstJob", "their first job or something they were proud to do in their working life", ALL),
 ];
