@@ -40,7 +40,7 @@ async function proxy(req: NextRequest, { params }: { params: { path?: string[] }
   if (ct) headers["content-type"] = ct;
   let r: Response;
   try {
-    r = await fetch(BACKEND + p, { method: req.method, headers, body, cache: "no-store" });
+    r = await fetch(BACKEND + p + req.nextUrl.search, { method: req.method, headers, body, cache: "no-store" });
   } catch {
     return NextResponse.json({ error: "Toto could not be reached. One more try in a moment?" }, { status: 502 });
   }
