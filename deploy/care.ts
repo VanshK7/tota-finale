@@ -507,15 +507,13 @@ export function createCareHandler(config: CareConfig): CareHandler {
   void purge();
   setInterval(purge, DAY_MS).unref();
 
+  const therapist: string = therapistPassword;
   const familyPassword = config.familyPassword ?? null;
-  const familyOn = familyPassword !== null && familyPassword.length >= MIN_FAMILY_PASSWORD;
-  if (familyPassword !== null && !familyOn) log(`care: family sign-in is off, TOTA_FAMILY_PASSWORD must be at least ${MIN_FAMILY_PASSWORD} characters`);
-  const passwords: Record<CareRole, string | null> = { therapist: therapistPassword, family: familyOn ? familyPassword : null };
-  const tags: Record<CareRole, string> = { therapist: sha256Hex(therapistPassword), family: familyOn ? sha256Hex(familyPassword) : "" };
-  const mac = (role: CareRole, body: string) => createHmac("sha256", secret).update(`v3.${role}.${tags[role]}.${body}`).digest("base64url");
+  const family = familyPassword !== null && familyPassword.length >= MIN_FAMILY_PASSWORD ? familyPassword : null;
+  if (familyPassword !== null && family === null) log(`care: family sign-in is off, TOTA_FAMILY_PASSWORD must be at least ${MIN_FAMILY_PASSWORD} characters`);
+  const mac = (role: CareRole, password: string, body: string) => createHmac("sha256", secret).update(`v3.${role}.${sha256Hex(password)}.${body}`).digest("base64url");
 
-  function sessionValid(req: Request, role: CareRole): boolean {
-    if (passwords[role] === null) return false;
+  function sessionValid(req: Request, role: CareRole, password: string): boolean {
     const raw = req.headers.get("cookie");
     if (!raw) return false;
     for (const part of raw.split(";")) {
@@ -526,7 +524,7 @@ export function createCareHandler(config: CareConfig): CareHandler {
       const body = value.slice(0, dot);
       const [tokenRole, exp] = body.split(".");
       if (dot < 0 || tokenRole !== role || !/^\d{10,16}$/.test(exp ?? "")) return false;
-      return safeEqual(value.slice(dot + 1), mac(role, body)) && Number(exp) > now();
+      return safeEqual(value.slice(dot + 1), mac(role, password, body)) && Number(exp) > now();
     }
     return false;
   }
@@ -546,9 +544,7 @@ export function createCareHandler(config: CareConfig): CareHandler {
   };
   const registrations = windowLimiter(REGISTER_WINDOW_MS, REGISTER_MAX_PER_IP, REGISTER_MAX_ALL, now);
 
-  async function login(req: Request, role: CareRole): Promise<Response> {
-    const password = passwords[role];
-    if (password === null) return fail(503, "Family sign-in is off on this server.");
+  async function login(req: Request, role: CareRole, password: string): Promise<Response> {
     const ip = clientIp(req);
     const wait = logins[role].retryAfterMs(ip);
     if (wait > 0) return fail(429, "Too many wrong passwords. Try again later.", { "retry-after": String(Math.ceil(wait / 1000)) });
@@ -563,7 +559,7 @@ export function createCareHandler(config: CareConfig): CareHandler {
     }
     logins[role].clear(ip);
     const exp = `${role}.${now() + SESSION_MS}`;
-    return noContent({ "set-cookie": cookie(req, role, `${exp}.${mac(role, exp)}`, SESSION_MS / 1000) });
+    return noContent({ "set-cookie": cookie(req, role, `${exp}.${mac(role, password, exp)}`, SESSION_MS / 1000) });
   }
 
   const registerLock = `${store.root}|register`;
@@ -859,9 +855,9 @@ export function createCareHandler(config: CareConfig): CareHandler {
     }
 
     if (a === "t") {
-      if (b === "login" && is(2)) return m === "POST" ? login(req, "therapist") : wrongMethod();
+      if (b === "login" && is(2)) return m === "POST" ? login(req, "therapist", therapist) : wrongMethod();
       if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "therapist", "", 0) }) : wrongMethod();
-      if (!sessionValid(req, "therapist")) return fail(401, "Sign in first.");
+      if (!sessionValid(req, "therapist", therapist)) return fail(401, "Sign in first.");
       if (b === "me" && is(2)) return m === "GET" ? noContent() : wrongMethod();
       if (b === "patients" && is(2)) return m === "GET" ? listPatients() : wrongMethod();
       if (b === "patients" && c !== undefined) {
@@ -877,10 +873,10 @@ export function createCareHandler(config: CareConfig): CareHandler {
     }
 
     if (a === "f") {
-      if (!familyOn) return fail(503, "Family sign-in is off on this server.");
-      if (b === "login" && is(2)) return m === "POST" ? login(req, "family") : wrongMethod();
+      if (family === null) return fail(503, "Family sign-in is off on this server.");
+      if (b === "login" && is(2)) return m === "POST" ? login(req, "family", family) : wrongMethod();
       if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "family", "", 0) }) : wrongMethod();
-      if (!sessionValid(req, "family")) return fail(401, "Sign in first.");
+      if (!sessionValid(req, "family", family)) return fail(401, "Sign in first.");
       if (b === "me" && is(2)) return m === "GET" ? noContent() : wrongMethod();
       if (b === "patients" && is(2)) return m === "GET" ? listPatients() : wrongMethod();
       if (b === "patients" && c !== undefined) {

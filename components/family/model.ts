@@ -52,7 +52,7 @@ export type PlanItem = { id: GameKey; name: string; done: boolean };
 export function planItems(lang: Lang, snap: PatientSnapshot | null, plan: CarePlan, now: Date): PlanItem[] {
   const fresh = snap !== null && snap.today.d === dayKeyOf(now);
   return Object.entries(plan.rx).flatMap(([key, on]): PlanItem[] =>
-    on && isGame(key) ? [{ id: key, name: exNameIn(lang, key), done: fresh && snap.today[key] } ] : []);
+    on && isGame(key) ? [{ id: key, name: exNameIn(lang, key), done: fresh && snap.today[key] }] : []);
 }
 
 export function heroOf(lang: Lang, snap: PatientSnapshot, plan: CarePlan, now: Date): Hero {
@@ -128,8 +128,7 @@ const directionOf = (delta: number, same: number): Direction => (Math.abs(delta)
 
 export function aaahRow(lang: Lang, snap: PatientSnapshot, now: Date): VoiceRow {
   const { thisWeek, lastWeek } = weekCompare(snap.sessions, "aaah", now);
-  const drawn = sparkPaths(dailySeries(snap.sessions.filter((s) => !s.sample), "aaah"));
-  const spark = drawn.last ? drawn : null;
+  const spark = sparkPaths(dailySeries(snap.sessions.filter((s) => !s.sample), "aaah"));
   const tooFew = t(lang, "तुलना के लिए अभी काफ़ी सत्र नहीं हैं।", "Not enough sessions yet to compare.", "Compare karne ke liye abhi kaafi sessions nahi hain.");
   if (thisWeek == null) {
     return {

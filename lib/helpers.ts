@@ -29,7 +29,6 @@ export function withLang<T>(lang: "hi" | "hinglish" | "en", fn: () => T): T {
 }
 export const L = (hi: string, en: string, hing: string) => t(forcedLang ?? getStore().S.lang, hi, en, hing);
 export const dayLetter = (weekday: number) => weekdayLetter(forcedLang ?? getStore().S.lang, weekday);
-export type { ExId };
 export const exName = (id: ExId) => exNameIn(forcedLang ?? getStore().S.lang, id);
 export const hasDeva = (s: string) => /[\u0900-\u097F]/.test(s || "");
 

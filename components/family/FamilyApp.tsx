@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Ic } from "@/lib/icons";
 import { IDENTITY_KEY } from "@/lib/careTypes";
 import type { FamilyView, PatientSummary } from "@/lib/careTypes";
@@ -46,7 +46,7 @@ export default function FamilyApp() {
   if (phase === "off") return <Notice title="Family sign-in is off on this server" body="Ask whoever looks after Toto to turn it on. Nothing is wrong with your phone." />;
   if (phase === "failed") return <Notice title="Could not reach Toto" body={failure} action={{ label: "Try again", onClick: () => void boot() }} />;
   if (phase === "login") return <Login expired={expired} copy={LOGIN_COPY} signIn={familyLogin} onSignedIn={() => { setExpired(false); setPhase("app"); }} />;
-  return <Home onExpired={() => { setExpired(true); setPhase("login"); }} onSignedOut={() => { setExpired(false); setPhase("login"); }} />;
+  return <Home onExpired={() => { setExpired(true); setPhase("login"); }} onSignedOut={() => { setExpired(false); setPhase("login"); }} onOff={() => setPhase("off")} />;
 }
 
 function Notice({ title, body, action }: { title: string; body: string; action?: { label: string; onClick: () => void } }) {
@@ -93,7 +93,7 @@ function ownPatientId(): string | null {
 function pickPatient(list: PatientSummary[], chosen: string | null): PatientSummary | null {
   if (!list.length) return null;
   const own = ownPatientId();
-  return list.find((p) => p.id === chosen) ?? list.find((p) => p.id === own) ?? [...list].sort((a, b) => b.lastSeen - a.lastSeen)[0];
+  return list.find((p) => p.id === chosen) ?? list.find((p) => p.id === own) ?? list[0];
 }
 
 function useVisibleTick(ms: number): number {
@@ -109,23 +109,29 @@ function useVisibleTick(ms: number): number {
 
 type Loaded = { list: PatientSummary[]; view: FamilyView | null };
 
-function Home({ onExpired, onSignedOut }: { onExpired: () => void; onSignedOut: () => void }) {
+function Home({ onExpired, onSignedOut, onOff }: { onExpired: () => void; onSignedOut: () => void; onOff: () => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = useVisibleTick(REFRESH_MS);
+  const latest = useRef(0);
 
   const load = useCallback(async () => {
+    const ticket = ++latest.current;
     try {
       const list = await familyPatients();
       const who = pickPatient(list, chosen);
-      setData({ list, view: who ? await familyView(who.id) : null });
+      const view = who ? await familyView(who.id) : null;
+      if (ticket !== latest.current) return;
+      setData({ list, view });
       setError(null);
     } catch (e) {
+      if (ticket !== latest.current) return;
       if (e instanceof SessionExpired) { onExpired(); return; }
+      if (e instanceof CareHttpError && e.status === 503) { onOff(); return; }
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
-  }, [chosen, onExpired]);
+  }, [chosen, onExpired, onOff]);
 
   useEffect(() => { void load(); }, [load, now]);
 
@@ -154,7 +160,7 @@ function Home({ onExpired, onSignedOut }: { onExpired: () => void; onSignedOut: 
       {list.length > 1 && current ? (
         <label className="fm-pick">
           <span>{t(lang, "कौन", "Showing", "Kaun")}</span>
-          <select value={current.id} onChange={(e) => setChosen(e.target.value)}>
+          <select value={chosen ?? current.id} onChange={(e) => setChosen(e.target.value)}>
             {list.map((p) => <option key={p.id} value={p.id}>{p.name} · {ago(lang, p.lastSeen, now)}</option>)}
           </select>
           <Ic n="back" s={16} />
@@ -184,7 +190,7 @@ function Empty({ lang, title, body }: { lang: Lang; title: string; body: string 
 const ARROW: Record<Direction, string> = { up: "▲", same: "●", down: "▼" };
 
 function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number }) {
-  const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const now = new Date(nowMs);
   const hero = heroOf(lang, snap, view.plan, now);
   const week = weekOf(lang, snap, now);
   const rows = [aaahRow(lang, snap, now), strengthRow(lang, snap, now)];
