@@ -21,6 +21,7 @@ export function unlockAudio() {
   // the player's output is routed through it once liveAttach runs.
   liveAttach();
   if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
+  recorderContext();
 }
 
 export const isMicDenied = (e: unknown) => {
@@ -41,6 +42,11 @@ export async function getMic(raw = false) {
 }
 
 let AC: AudioContext | null = null;
+function recorderContext(): AudioContext {
+  AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
+  return AC;
+}
 let activeRec: { cancel: () => void } | null = null;
 let recordGen = 0;
 /* Ends the running recording, or one still waiting on the mic permission. Its promise resolves with why === "cancel". */
@@ -70,9 +76,8 @@ export async function record(opts: {
   const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, tag, onLevel, onStop } = opts;
   const stream = opts.stream ?? await getMic(raw);
   if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
-  AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
-  const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const ac = recorderContext();
+  const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
   const buf = new Float32Array(an.fftSize);
   const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
     (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";

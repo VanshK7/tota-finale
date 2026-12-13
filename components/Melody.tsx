@@ -34,15 +34,14 @@ export default function Melody({ confetti }: { confetti: () => void }) {
     runRef.current = true; unlockAudio(); stopSpeaking(); buzz();
     setRec(true); setRes(null); setBad(false); setMsg("Glide up, like a little siren");
     let total = 0;
-    let AC: AudioContext | null = null;
+    const AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    AC.resume().catch(() => {});
     let clip: Sample | null = null;
     try {
       if (useSample) clip = await openSample("melody");
       const stream = clip ? clip.stream : await getMic(true);
       if (!aliveRef.current) { runRef.current = false; return; }
-      AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const ctx = AC;
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
       const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
       const buf = new Float32Array(an.fftSize);
       for (let g = 0; g < GLIDES; g++) {
@@ -83,7 +82,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
         : "Something went wrong, tap to retry");
     } finally {
       clip?.close();
-      if (AC) AC.close().catch(() => {});
+      AC.close().catch(() => {});
     }
     document.documentElement.style.setProperty("--l", "0");
     setPos(0.15); setRec(false); runRef.current = false;

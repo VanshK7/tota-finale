@@ -9,7 +9,7 @@ import { steadinessDb } from "@/lib/vocal";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /* Wake Toto (inspired by the Dec 7 team call, judged against the old balloon).
    Toto is asleep. One long, loud "aaah" is the alarm: he stirs, wakes, and
@@ -31,6 +31,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const runRef = useRef(false);
   const stopRef = useRef<{ stop: () => void } | null>(null);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
   const lift = (px: number, deg: number) => {
     if (birdRef.current) birdRef.current.style.transform = `translateY(${-px}px) rotate(${deg}deg)`;
@@ -47,6 +49,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     let clip: Sample | null = null;
     try {
       if (useSample) clip = await openSample("aaah");
+      if (!aliveRef.current) { runRef.current = false; return; }
       clip?.play(SAMPLE_LEAD_MS);
       const r = await record({
         raw: true, noSpeechMs: 15000, maxMs: 30000, tag: { kind: "aaah" },

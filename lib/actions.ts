@@ -456,7 +456,8 @@ export async function talkSample() {
     setPhase("thinking");
     const v = judge({ sarvam: sample.sarvam, served: sample.sarvam, second: sample.second });
     const next = await settle(v);
-    if (stale()) { release(); return; }
+    release();
+    if (stale()) return;
     setPhase("idle");
     if (next.kind === "ask") await askWhich(next.alts);
     else await flowAnswer(next.text, { checked: next.checked });
@@ -500,7 +501,7 @@ export async function talk() {
     const next = await settle(v);
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
     setPhase("idle");
-    if (next.kind === "ask") return askWhich(next.alts);
+    if (next.kind === "ask") return await askWhich(next.alts);
     await flowAnswer(next.text, { checked: next.checked });
   } catch (e) {
     console.error("talk turn failed", e);
