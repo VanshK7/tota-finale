@@ -267,7 +267,7 @@ function VoiceItem({ row }: { row: VoiceRow }) {
       </div>
       {row.spark?.last ? (
         <svg viewBox={`0 0 ${row.spark.w} ${row.spark.h}`} className="fm-spark" aria-hidden="true">
-          <path d={row.spark.real || row.spark.sample} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={row.spark.real} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={row.spark.last.x} cy={row.spark.last.y} r={4.5} fill="currentColor" />
         </svg>
       ) : null}
