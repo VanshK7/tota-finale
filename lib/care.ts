@@ -64,7 +64,7 @@ export function applyPlan(S: S, plan: CarePlan): boolean {
   for (const n of plan.notes) {
     if (have.has(n.id)) continue;
     mem.push(n.from === "family"
-      ? { fact: n.text, kind: "family", src: "family", who: n.who || "Family", fresh: true, noteId: n.id, ts: n.ts }
+      ? { fact: n.text, kind: "family", src: "family", who: n.who ?? "", fresh: true, noteId: n.id, ts: n.ts }
       : { fact: "Dr. Mehta: " + n.text, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true, noteId: n.id, ts: n.ts });
   }
   S.mem = mem;

@@ -81,7 +81,7 @@ function leaveTurn() {
 function careNames() {
   const mem = getStore().S.mem;
   return {
-    family: mem.find((m) => m.src === "family")?.who || "your family",
+    family: mem.find((m) => m.src === "family" && m.who)?.who || "your family",
     doctor: mem.find((m) => m.src === "doctor")?.who || "your doctor",
   };
 }

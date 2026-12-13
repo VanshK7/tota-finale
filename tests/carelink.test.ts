@@ -370,7 +370,7 @@ describe("plan", () => {
     const before = S.mem.length;
     applyPlan(S, plan({ notes: [{ id: "f1", ts: 20, text: "Aarav's exam is tomorrow", from: "family", who: "Aarav" }, { id: "f2", ts: 21, text: "Meena visits Sunday", from: "family" }] }));
     expect(S.mem.filter((m) => m.noteId === "f1")).toEqual([{ fact: "Aarav's exam is tomorrow", kind: "family", src: "family", who: "Aarav", fresh: true, noteId: "f1", ts: 20 }]);
-    expect(S.mem.find((m) => m.noteId === "f2")?.who).toBe("Family");
+    expect(S.mem.find((m) => m.noteId === "f2")?.who).toBe("");
     applyPlan(S, plan({ rev: 4, notes: [{ id: "f2", ts: 21, text: "Meena visits Sunday", from: "family" }] }));
     expect(S.mem.some((m) => m.noteId === "f1")).toBe(false);
     expect(S.mem.length).toBe(before + 1);
