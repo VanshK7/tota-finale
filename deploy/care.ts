@@ -8,10 +8,12 @@ import {
   MAX_SNAPSHOT_SESSIONS,
   PATIENT_ID_HEADER,
   REC_KINDS,
-  THERAPIST_COOKIE,
+  SESSION_COOKIES,
 } from "../lib/careTypes";
 import type {
   CarePlan,
+  CareRole,
+  FamilyView,
   PatientDetail,
   PatientSnapshot,
   PatientSummary,
@@ -28,6 +30,7 @@ type JsonObject = { [key: string]: Json };
 export type CareConfig = {
   dataDir: string | null;
   therapistPassword: string | null;
+  familyPassword?: string | null;
   sessionSecret: string | null;
   retentionDays: number;
   maxTotalBytes?: number;
@@ -49,6 +52,7 @@ const MAX_PATIENTS = 1000;
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024 * 1024;
 const MAX_UPLOADS_AT_ONCE = 4;
 const MIN_PASSWORD = 8;
+const MIN_FAMILY_PASSWORD = 6;
 const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 const MAX_JSON_BYTES = 16 * 1024;
 const MAX_LOGIN_BYTES = 4 * 1024;
@@ -84,6 +88,7 @@ export function loadCareConfig(env: Readonly<Record<string, string | undefined>>
   return {
     dataDir: set(env.TOTA_DATA_DIR),
     therapistPassword: set(env.TOTA_THERAPIST_PASSWORD),
+    familyPassword: set(env.TOTA_FAMILY_PASSWORD),
     sessionSecret: set(env.TOTA_SESSION_SECRET),
     retentionDays,
   };
@@ -502,52 +507,63 @@ export function createCareHandler(config: CareConfig): CareHandler {
   void purge();
   setInterval(purge, DAY_MS).unref();
 
-  const passwordTag = sha256Hex(therapistPassword);
-  const mac = (body: string) => createHmac("sha256", secret).update(`v2.${passwordTag}.${body}`).digest("base64url");
+  const familyPassword = config.familyPassword ?? null;
+  const familyOn = familyPassword !== null && familyPassword.length >= MIN_FAMILY_PASSWORD;
+  if (familyPassword !== null && !familyOn) log(`care: family sign-in is off, TOTA_FAMILY_PASSWORD must be at least ${MIN_FAMILY_PASSWORD} characters`);
+  const passwords: Record<CareRole, string | null> = { therapist: therapistPassword, family: familyOn ? familyPassword : null };
+  const tags: Record<CareRole, string> = { therapist: sha256Hex(therapistPassword), family: familyOn ? sha256Hex(familyPassword) : "" };
+  const mac = (role: CareRole, body: string) => createHmac("sha256", secret).update(`v3.${role}.${tags[role]}.${body}`).digest("base64url");
 
-  function sessionValid(req: Request): boolean {
+  function sessionValid(req: Request, role: CareRole): boolean {
+    if (passwords[role] === null) return false;
     const raw = req.headers.get("cookie");
     if (!raw) return false;
     for (const part of raw.split(";")) {
       const eq = part.indexOf("=");
-      if (eq < 0 || part.slice(0, eq).trim() !== THERAPIST_COOKIE) continue;
+      if (eq < 0 || part.slice(0, eq).trim() !== SESSION_COOKIES[role]) continue;
       const value = part.slice(eq + 1).trim();
-      const dot = value.indexOf(".");
+      const dot = value.lastIndexOf(".");
       const body = value.slice(0, dot);
-      if (dot < 0 || !/^\d{10,16}$/.test(body)) return false;
-      return safeEqual(value.slice(dot + 1), mac(body)) && Number(body) > now();
+      const [tokenRole, exp] = body.split(".");
+      if (dot < 0 || tokenRole !== role || !/^\d{10,16}$/.test(exp ?? "")) return false;
+      return safeEqual(value.slice(dot + 1), mac(role, body)) && Number(exp) > now();
     }
     return false;
   }
 
   const isHttps = (req: Request) => req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https" || new URL(req.url).protocol === "https:";
 
-  function cookie(req: Request, value: string, maxAgeSec: number): string {
-    return `${THERAPIST_COOKIE}=${value}; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Strict; Path=/care${isHttps(req) ? "; Secure" : ""}`;
+  function cookie(req: Request, role: CareRole, value: string, maxAgeSec: number): string {
+    return `${SESSION_COOKIES[role]}=${value}; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Strict; Path=/care${isHttps(req) ? "; Secure" : ""}`;
   }
 
   /* The proxy in front appends the address it saw, so the last entry is the one a client cannot forge. */
   const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
 
-  const logins = windowLimiter(LOGIN_WINDOW_MS, LOGIN_MAX_FAILURES, LOGIN_MAX_FAILURES_ALL, now);
+  const logins: Record<CareRole, ReturnType<typeof windowLimiter>> = {
+    therapist: windowLimiter(LOGIN_WINDOW_MS, LOGIN_MAX_FAILURES, LOGIN_MAX_FAILURES_ALL, now),
+    family: windowLimiter(LOGIN_WINDOW_MS, LOGIN_MAX_FAILURES, LOGIN_MAX_FAILURES_ALL, now),
+  };
   const registrations = windowLimiter(REGISTER_WINDOW_MS, REGISTER_MAX_PER_IP, REGISTER_MAX_ALL, now);
 
-  async function login(req: Request): Promise<Response> {
+  async function login(req: Request, role: CareRole): Promise<Response> {
+    const password = passwords[role];
+    if (password === null) return fail(503, "Family sign-in is off on this server.");
     const ip = clientIp(req);
-    const wait = logins.retryAfterMs(ip);
+    const wait = logins[role].retryAfterMs(ip);
     if (wait > 0) return fail(429, "Too many wrong passwords. Try again later.", { "retry-after": String(Math.ceil(wait / 1000)) });
     if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return fail(415, "Send application/json.");
     const body = await readBody(req, MAX_LOGIN_BYTES);
     if (body === null) return fail(413, "Request too large.");
     const v = parseJson(body.toString("utf8"));
     if (!isObj(v) || typeof v.password !== "string") return fail(400, "Send {\"password\": \"...\"}.");
-    if (!safeEqual(v.password, therapistPassword ?? "")) {
-      logins.record(ip);
+    if (!safeEqual(v.password, password)) {
+      logins[role].record(ip);
       return fail(401, "Wrong password.");
     }
-    logins.clear(ip);
-    const exp = String(now() + SESSION_MS);
-    return noContent({ "set-cookie": cookie(req, `${exp}.${mac(exp)}`, SESSION_MS / 1000) });
+    logins[role].clear(ip);
+    const exp = `${role}.${now() + SESSION_MS}`;
+    return noContent({ "set-cookie": cookie(req, role, `${exp}.${mac(role, exp)}`, SESSION_MS / 1000) });
   }
 
   const registerLock = `${store.root}|register`;
@@ -740,6 +756,12 @@ export function createCareHandler(config: CareConfig): CareHandler {
     return json(200, detail);
   }
 
+  async function familyView(id: string): Promise<Response> {
+    if ((await store.readProfile(id)) === null) return fail(404, "No such patient.");
+    const view: FamilyView = { id, snapshot: await store.readSnapshot(id), plan: await store.readPlan(id) };
+    return json(200, view);
+  }
+
   async function sendAudio(req: Request, id: string, rid: string): Promise<Response> {
     const meta = await store.readMeta(id, rid);
     if (meta === null) return fail(404, "No such recording.");
@@ -837,9 +859,9 @@ export function createCareHandler(config: CareConfig): CareHandler {
     }
 
     if (a === "t") {
-      if (b === "login" && is(2)) return m === "POST" ? login(req) : wrongMethod();
-      if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "", 0) }) : wrongMethod();
-      if (!sessionValid(req)) return fail(401, "Sign in first.");
+      if (b === "login" && is(2)) return m === "POST" ? login(req, "therapist") : wrongMethod();
+      if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "therapist", "", 0) }) : wrongMethod();
+      if (!sessionValid(req, "therapist")) return fail(401, "Sign in first.");
       if (b === "me" && is(2)) return m === "GET" ? noContent() : wrongMethod();
       if (b === "patients" && is(2)) return m === "GET" ? listPatients() : wrongMethod();
       if (b === "patients" && c !== undefined) {
@@ -851,6 +873,19 @@ export function createCareHandler(config: CareConfig): CareHandler {
           if (m === "GET" || m === "HEAD") return sendAudio(req, c, e);
           return m === "DELETE" ? deleteRecording(c, e) : wrongMethod();
         }
+      }
+    }
+
+    if (a === "f") {
+      if (!familyOn) return fail(503, "Family sign-in is off on this server.");
+      if (b === "login" && is(2)) return m === "POST" ? login(req, "family") : wrongMethod();
+      if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "family", "", 0) }) : wrongMethod();
+      if (!sessionValid(req, "family")) return fail(401, "Sign in first.");
+      if (b === "me" && is(2)) return m === "GET" ? noContent() : wrongMethod();
+      if (b === "patients" && is(2)) return m === "GET" ? listPatients() : wrongMethod();
+      if (b === "patients" && c !== undefined) {
+        if (!ID_RE.test(c)) return fail(400, "Malformed patient id.");
+        if (is(3)) return m === "GET" ? familyView(c) : wrongMethod();
       }
     }
     return fail(404, "Not found.");
