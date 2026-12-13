@@ -3,7 +3,7 @@ import { getStore, emit, persist, save, toast, buzz, dayKey, ensureToday, Phase,
 import { L, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
 import { post, listen, listen2, readingOf, NoKeyError, CapError } from "./api";
-import { compareReadings, parseSame, MEANING_SYSTEM, meaningQuestion, type Hearing } from "./hear";
+import { judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
@@ -230,6 +230,7 @@ export function startTalk() {
 export function flowChoose(k: "keep" | "game") {
   const st = getStore(); buzz();
   cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  st.ui.confirm = null;
   if (k === "game") { st.ui.flow = { step: "game" }; emit(); return; }
   sitting = { ...sitting, declined: true };
   st.ui.flow = { step: "ask" }; emit();
@@ -327,43 +328,45 @@ export async function flowAnswer(text: string, o: { checked: boolean }) {
 const SECOND_GRACE_MS = 2500;
 const MEANING_TIMEOUT_MS = 6000;
 
-async function hearBoth(rec: { blob: Blob }): Promise<Hearing> {
+async function hearBoth(rec: { blob: Blob }): Promise<Verdict> {
   const ctl = new AbortController();
+  const firstP = listen(rec);
   const second = listen2(rec, langOf() === "en" ? "en" : "hi", ctl.signal).catch((e) => {
-    if (!ctl.signal.aborted) console.warn("second reading failed, the turn goes unchecked", e);
+    if (ctl.signal.aborted) return "";
+    console.warn("second reading failed, the turn goes unchecked", e);
+    if (e instanceof CapError) toast(e.message);
     return "";
   });
   let first = { text: "", sarvam: "" };
-  try { first = readingOf(await listen(rec)); }
+  try { first = readingOf(await firstP); }
   catch (e) {
     console.warn("listen failed, continuing the flow without a transcript", e);
     if (e instanceof CapError) toast(e.message);
   }
-  const other = await Promise.race([second, sleep(SECOND_GRACE_MS).then(() => { ctl.abort(); return ""; })]);
-  const h = compareReadings(first.sarvam, other);
-  // Sarvam heard nothing and the server answered with its own fallback engine.
-  return h.kind === "none" && first.text ? { kind: "one", text: first.text } : h;
+  /* An urgent reading is answered at once, without waiting for the check. */
+  const urgent = detectFlag(first.text)?.level === "urgent";
+  const other = urgent ? "" : await Promise.race([second, sleep(SECOND_GRACE_MS).then(() => { ctl.abort(); return ""; })]);
+  if (urgent) ctl.abort();
+  return judge({ sarvam: first.sarvam, served: first.text, second: other });
 }
 
 type Next = { kind: "answer"; text: string; checked: boolean } | { kind: "ask"; alts: [string, string] };
 
-/* Where the two readings differ in words, a short model call decides whether the
+/* Where the two readings differ, a short model call decides whether the
    meaning differs too. Only then is the person asked which one they said. */
-async function settle(h: Hearing): Promise<Next> {
-  if (h.kind === "none") return { kind: "answer", text: "", checked: false };
-  if (h.kind === "one") { console.info("only one recogniser heard this turn; nothing from it is remembered"); return { kind: "answer", text: h.text, checked: false }; }
-  if (h.kind === "agree") return { kind: "answer", text: h.text, checked: true };
-  /* A fall or a health worry in either reading never waits behind a question. */
-  const urgent = [h.text, h.other].find((t) => detectFlag(t));
-  if (urgent) return { kind: "answer", text: urgent, checked: false };
+async function settle(v: Verdict): Promise<Next> {
+  if (v.kind === "answer") {
+    if (v.text && !v.checked) console.info("this turn was not checked by both recognisers; nothing from it is remembered");
+    return v;
+  }
   let same: boolean | null = null;
   try {
-    same = parseSame(await post("chat", { system: MEANING_SYSTEM, messages: [{ role: "user", content: meaningQuestion(h.text, h.other) }] }, AbortSignal.timeout(MEANING_TIMEOUT_MS)));
+    same = parseSame(await post("chat", { system: MEANING_SYSTEM, messages: [{ role: "user", content: meaningQuestion(v.text, v.other) }] }, AbortSignal.timeout(MEANING_TIMEOUT_MS)));
     if (same === null) console.warn("meaning check gave no yes or no; asking the person");
   } catch (e) {
     console.warn("meaning check failed; asking the person", e);
   }
-  return same ? { kind: "answer", text: h.text, checked: true } : { kind: "ask", alts: [h.text, h.other] };
+  return same ? { kind: "answer", text: v.text, checked: true } : { kind: "ask", alts: [v.text, v.other] };
 }
 
 export async function talk() {
@@ -386,15 +389,19 @@ export async function talk() {
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
-    const h = await hearBoth(rec);
-    if (h.kind !== "none") saveSession(measures(rec, normT(h.text).split(" ").filter(Boolean).length), { src: "talk" });
+    const v = await hearBoth(rec);
+    if (v.text) saveSession(measures(rec, normT(v.text).split(" ").filter(Boolean).length), { src: "talk" });
     busy = false;
     // The person may have left the screen, or started something else, while the transcript was coming back.
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
-    const next = await settle(h);
+    const next = await settle(v);
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
     setPhase("idle");
-    if (next.kind === "ask") { st.ui.confirm = { alts: next.alts }; emit(); return; }
+    if (next.kind === "ask") {
+      st.ui.confirm = { alts: next.alts };
+      setSay(L("मैंने दो तरह से सुना। आपने कौन सा कहा?", "I heard it two ways. Which did you say?", "Maine do tarah se suna. Aapne kaun sa kaha?"));
+      return;
+    }
     await flowAnswer(next.text, { checked: next.checked });
   } catch (e) {
     console.error("talk turn failed", e);
@@ -459,6 +466,7 @@ export function pickConfirm(i: number) {
   const st = getStore();
   if (!st.ui.confirm) return;
   /* The person chose what they said, so the turn counts as checked. */
-  const t = st.ui.confirm.alts[i]; st.ui.confirm = null; emit(); void flowAnswer(t, { checked: true });
+  const t = st.ui.confirm.alts[i]; if (t === undefined) return;
+  st.ui.confirm = null; emit(); void flowAnswer(t, { checked: true });
 }
 export function sayAgain() { const st = getStore(); st.ui.confirm = null; emit(); talk(); }

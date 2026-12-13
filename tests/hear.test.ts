@@ -1,25 +1,29 @@
 import { describe, expect, test } from "bun:test";
-import { compareReadings, parseSame, wordDiff, type WordDiff } from "../lib/hear";
-import fixtures from "./fixtures/word-diff-backend.json";
+import { judge, parseSame } from "../lib/hear";
 
-/* Each row is [reading 1, reading 2, what the backend's Python word_diff returned
-   for that pair]. The app must judge every pair exactly as the server does. */
-const rows = fixtures as [string, string, WordDiff | null][];
+const r = (sarvam: string, second: string, served = sarvam) => judge({ sarvam, served, second });
 
-describe("wordDiff matches the backend word_diff", () => {
-  for (const [a, b, want] of rows) {
-    test(`${a} | ${b}`, () => expect(wordDiff(a, b)).toEqual(want));
-  }
-});
-
-describe("compareReadings", () => {
-  test("nothing heard by either recogniser", () => expect(compareReadings(" ", "")).toEqual({ kind: "none" }));
-  test("only the second recogniser heard something", () => expect(compareReadings("", "hello")).toEqual({ kind: "one", text: "hello" }));
-  test("only Sarvam heard something", () => expect(compareReadings("hello", "")).toEqual({ kind: "one", text: "hello" }));
-  test("same words with different punctuation agree, keeping Sarvam's text", () =>
-    expect(compareReadings("Tell me about your morning", "Tell me about your morning.")).toEqual({ kind: "agree", text: "Tell me about your morning" }));
-  test("a different name differs, Sarvam's text first", () =>
-    expect(compareReadings("His name is Zishan", "His name is Disha")).toEqual({ kind: "differ", text: "His name is Zishan", other: "His name is Disha" }));
+describe("judge", () => {
+  test("nothing heard", () => expect(r(" ", "")).toEqual({ kind: "answer", text: "", checked: false }));
+  test("only Sarvam heard something", () => expect(r("hello", "")).toEqual({ kind: "answer", text: "hello", checked: false }));
+  test("only the second recogniser heard something", () => expect(r("", "hello", "")).toEqual({ kind: "answer", text: "hello", checked: false }));
+  test("the server's fallback engine and the second reading never check each other", () =>
+    expect(r("", "My son Rajesh", "My son Rajesh")).toEqual({ kind: "answer", text: "My son Rajesh", checked: false }));
+  test("identical words up to case and punctuation are checked", () =>
+    expect(r("Tell me about your morning", "tell me about your morning.")).toEqual({ kind: "answer", text: "Tell me about your morning", checked: true }));
+  for (const [a, b] of [
+    ["yes", "no"], ["My son is here", "Your son is here"], ["दादा आए थे", "दादी आए थे"], ["I take 50mg", "I take 500mg"],
+    ["It cost 1500", "It cost 15000"], ["Kishore called", "Kishori called"], ["सुबह चाय पी", "सुभा चाय पी"], ["His name is Zishan", "His name is Disha"],
+  ])
+    test(`${a} | ${b} goes to the meaning check`, () => expect(r(a, b)).toEqual({ kind: "check", text: a, other: b }));
+  test("a flag only the second reading heard is answered", () =>
+    expect(r("I have no chest pain", "I have chest pain")).toEqual({ kind: "answer", text: "I have chest pain", checked: false }));
+  test("an urgent reading wins over a concern", () =>
+    expect(r("I feel very sad today", "I fell down in the bathroom")).toEqual({ kind: "answer", text: "I fell down in the bathroom", checked: false }));
+  test("a flag in the served fallback text is answered", () =>
+    expect(r("", "", "I fell down in the bathroom")).toEqual({ kind: "answer", text: "I fell down in the bathroom", checked: false }));
+  test("a flagged turn both readings agree on stays checked", () =>
+    expect(r("I fell down in the bathroom", "I fell down in the bathroom")).toEqual({ kind: "answer", text: "I fell down in the bathroom", checked: true }));
 });
 
 describe("parseSame", () => {
