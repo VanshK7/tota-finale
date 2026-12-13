@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { askThisTurn, chatMessages, clean, lintReply, parseReply, systemPrompt, BadReply, type PromptIn } from "../lib/prompt";
+import { askThisTurn, chatMessages, clean, isSoftFail, lintReply, parseReply, systemPrompt, BadReply, type PromptIn } from "../lib/prompt";
 import { EVERYDAY } from "../lib/planner";
 import { CARE_LINES, URGENT_LINES } from "../lib/safety";
 
@@ -32,6 +32,26 @@ describe("systemPrompt", () => {
 
   test("no topic hint steers Toto to the view, the weather or a pick between options", () => {
     for (const t of EVERYDAY) expect(t.hint).not.toMatch(/window|weather|can see/i);
+  });
+
+  test("an opener or everyday question is exactly one question", () => {
+    for (const beat of [{ kind: "opener", topic: EVERYDAY[0] }, { kind: "everyday", topic: EVERYDAY[0] }] as const) {
+      const p = systemPrompt({ ...base, beat });
+      expect(p).toContain("Ask exactly ONE question: at most one question mark");
+      expect(p).toContain('never join two with "and" or "aur"');
+    }
+  });
+
+  test("a follow-up or memory line carries the one-question rule too", () => {
+    expect(systemPrompt({ ...base, beat: { kind: "followup" } })).toContain("Ask exactly ONE question");
+    expect(systemPrompt({ ...base, beat: { kind: "memory", idx: 0 }, fact: "Likes mangoes" })).toContain("Ask exactly ONE question");
+  });
+
+  test("every topic hint is a single ask: no and, no choice between two things", () => {
+    for (const t of EVERYDAY) {
+      expect(t.hint, t.key).not.toMatch(/\band\b|\?/i);
+      if (t.key !== "spouseFilm") expect(t.hint, t.key).not.toMatch(/\bor\b/i);
+    }
   });
 
   test("question rule follows askQuestion", () => {
@@ -115,6 +135,11 @@ describe("parseReply", () => {
 });
 
 describe("lintReply", () => {
+  test("two questions in one reply are rejected, one is fine", () => {
+    expect(lintReply(parseReply({ reply: "What is for dinner? Which dish do you like?" }, "en"), "en")).toBe("more than one question");
+    expect(lintReply(parseReply({ reply: "Tell me about your dinner." }, "en"), "en")).toBeNull();
+    expect(isSoftFail("more than one question")).toBe(true);
+  });
   const ok = parseReply({ reply: "That sounds lovely. What did you eat?" }, "en");
   test("a clean reply passes", () => expect(lintReply(ok, "en")).toBeNull());
   test("stage directions and emoji fail", () => {
