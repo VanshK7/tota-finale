@@ -63,6 +63,6 @@ describe("scriptedLine", () => {
     expect(scriptedLine({ kind: "memory", idx: 4 }, "en", "morning", 0, "", "Has a dog named Moti")).not.toContain("Moti");
   });
   test("an offer is the spec line", () => {
-    expect(scriptedLine({ kind: "offer" }, "en", "evening", 3, "", null)).toBe("Want to keep talking, or do a short voice exercise?");
+    expect(scriptedLine({ kind: "offer" }, "en", "evening", 3, "", null)).toBe("Want to keep talking, or play a quick game?");
   });
 });

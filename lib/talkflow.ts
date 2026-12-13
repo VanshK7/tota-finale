@@ -57,9 +57,9 @@ export const FOLLOWS: Record<Lang, string[]> = {
 };
 
 export const OFFER: Record<Lang, string> = {
-  en: "Want to keep talking, or do a short voice exercise?",
-  hinglish: "Baat karte rahen, ya awaaz ki ek chhoti exercise karen?",
-  hi: "बात करते रहें, या आवाज़ की एक छोटी कसरत करें?",
+  en: "Want to keep talking, or play a quick game?",
+  hinglish: "Baat karte rahen, ya ek chhota game khelen?",
+  hi: "बात करते रहें, या एक छोटा गेम खेलें?",
 };
 
 /* Planted demo memories, in the two shapes the two callback templates need:

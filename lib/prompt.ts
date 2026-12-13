@@ -50,7 +50,6 @@ const BANNED = [
   "I missed you", "I was waiting for you", "where were you", "you are my only friend", "you're my only friend",
   "I remember everything", "you told me this already", "you already told me", "do you remember", "don't you remember",
   "as an AI", "I am a human", "I'm a human",
-  "just for fun", "only for fun", "just a game", "only a game", "just play",
 ];
 
 const FORBIDDEN_STYLE = /[*_#`]|[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u;
@@ -68,7 +67,7 @@ export function beatInstruction(i: PromptIn): string {
     case "followup":
       return `${heard} THIS TURN: Stay with what they said. Repeat back one specific detail in their own words, and name the feeling softly ("that sounds like it was lovely"). Then ask for ONE more detail about it: the weather, a smell, a colour, or who was there. Do not change the subject.`;
     case "offer":
-      return `${heard} THIS TURN: React kindly to what they said in a few words. Then invite them, never as an order, to try a short voice exercise: either Strong Voice (saying something loudly) or Calm Breathing. Be honest about it: it is practice that helps keep the voice strong, done at their own pace and easy to stop. Never call it "just a game", "just for fun" or "only for fun". Do not name any word, phrase or sound for them to say. Make it easy to say no, and say that chatting more is fine too. Praise effort, never accuracy.`;
+      return `${heard} THIS TURN: React kindly to what they said in a few words. Then invite them, never as an order, to a short voice game: either Strong Voice (saying something loudly) or Calm Breathing. It is a playful game and you can sound playful, but be honest about what it is: practice for their voice, at their own pace, with nothing to pass or fail. Do not pretend it is only for fun, and do not make it sound like a test. Do not name any word, phrase or sound for them to say. Make it easy to say no, and say that chatting more is fine too.`;
     case "care":
       return `THIS TURN: They mentioned something about their health. Answer with warmth only. Do not change the subject, do not mention any game, do not ask any question.`;
   }
