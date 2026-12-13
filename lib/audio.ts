@@ -21,6 +21,7 @@ export function unlockAudio() {
   // the player's output is routed through it once liveAttach runs.
   liveAttach();
   if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
+  recorderContext();
 }
 
 export const isMicDenied = (e: unknown) => {
@@ -41,6 +42,11 @@ export async function getMic(raw = false) {
 }
 
 let AC: AudioContext | null = null;
+function recorderContext(): AudioContext {
+  AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
+  return AC;
+}
 let activeRec: { cancel: () => void } | null = null;
 let recordGen = 0;
 /* Ends the running recording, or one still waiting on the mic permission. Its promise resolves with why === "cancel". */
@@ -54,8 +60,11 @@ export const meterLevel = (lv: number, ambient: number | null) => {
   return clamp((lv - amb * 1.3) / Math.max(amb * 2.7, 0.02), 0, 1);
 };
 
+export const CALIBRATE_MS = 600;
+
 export async function record(opts: {
   vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
+  stream?: MediaStream;
   tag?: RecTag;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
@@ -65,11 +74,10 @@ export async function record(opts: {
   stopSpeaking();
   const gen = recordGen;
   const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, tag, onLevel, onStop } = opts;
-  const stream = await getMic(raw);
+  const stream = opts.stream ?? await getMic(raw);
   if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
-  AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
-  const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const ac = recorderContext();
+  const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
   const buf = new Float32Array(an.fftSize);
   const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
     (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
@@ -87,7 +95,7 @@ export async function record(opts: {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
       levels.push(rms);
-      if (el < 600) noise = el < 100 ? rms : Math.min(noise, rms);
+      if (el < CALIBRATE_MS) noise = el < 100 ? rms : Math.min(noise, rms);
       const thr = Math.max(0.012, noise * 2.6);
       const voiced = rms > thr;
       if (voiced) { spoke = true; lastVoice = el; }

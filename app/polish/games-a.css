@@ -85,3 +85,9 @@
 #app:has(>.back.g-loud) .g-loud-card .miclabel{margin-top:6px;min-height:0}
 #app:has(>.back.g-loud) .g-loud-card .mic{margin-top:10px}
 #app:has(>.back.g-read) .g-read-card .mic{margin-top:18px}
+
+.samplebtn{min-height:44px;margin-top:8px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink2);background:transparent;border:1.5px solid var(--line);cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-hover) var(--ease-out),opacity var(--dur-hover) var(--ease-out)}
+.samplebtn:active:not(:disabled){transform:scale(.97);background:var(--greensoft)}
+.samplebtn:disabled{opacity:.45;cursor:default}
+@media (hover:hover) and (pointer:fine){.samplebtn:hover:not(:disabled){background:var(--greensoft);color:var(--ink)}}
+.g-melody .samplebtn{margin:6px auto 0}

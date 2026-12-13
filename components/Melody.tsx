@@ -6,6 +6,7 @@ import { getMic, unlockAudio, isMicDenied, stopSpeaking } from "@/lib/audio";
 import { clamp } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { pitchOf, pitchSpan } from "@/lib/vocal";
+import { openSample, type Sample } from "@/lib/sample";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -28,23 +29,25 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const aliveRef = useRef(true);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
-  const play = async () => {
+  const play = async (useSample = false) => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); stopSpeaking(); buzz();
     setRec(true); setRes(null); setBad(false); setMsg("Glide up, like a little siren");
     let total = 0;
-    let AC: AudioContext | null = null;
+    const AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    AC.resume().catch(() => {});
+    let clip: Sample | null = null;
     try {
-      const stream = await getMic(true);
+      if (useSample) clip = await openSample("melody");
+      const stream = clip ? clip.stream : await getMic(true);
       if (!aliveRef.current) { runRef.current = false; return; }
-      AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const ctx = AC;
-      if (ctx.state === "suspended") ctx.resume().catch(() => {});
       const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
       const buf = new Float32Array(an.fftSize);
       for (let g = 0; g < GLIDES; g++) {
         setRound(g + 1);
         const heard: (number | null)[] = [];
+        clip?.play(0, GLIDE_MS);
         const t0 = Date.now();
         await new Promise<void>((done) => {
           const iv = setInterval(() => {
@@ -78,7 +81,8 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       if (aliveRef.current) setMsg(isMicDenied(e) ? "Please allow the mic"
         : "Something went wrong, tap to retry");
     } finally {
-      if (AC) AC.close().catch(() => {});
+      clip?.close();
+      AC.close().catch(() => {});
     }
     document.documentElement.style.setProperty("--l", "0");
     setPos(0.15); setRec(false); runRef.current = false;
@@ -104,9 +108,10 @@ export default function Melody({ confetti }: { confetti: () => void }) {
             <div className="meldots">{Array.from({ length: GLIDES }, (_, i) => <span key={i} className={"meld" + (res || round > i ? " on" : "")} />)}</div>
             <div className={"miclabel" + (bad ? " bad" : "")} role="status" aria-live="polite">{msg ?? "Tap, then glide low to high"}</div>
             {res ? <div className="loudbest">{res.total} semitones of glide</div> : null}
-            <button className={"mic" + (rec ? " rec" : "")} onClick={play} aria-label="Start melody voice">
+            <button className={"mic" + (rec ? " rec" : "")} onClick={() => play()} aria-label="Start melody voice">
               <span className="lvl"></span><MicSvg />
             </button>
+            <button className="samplebtn" onClick={() => play(true)} disabled={rec}>Use sample</button>
           </div>
         </div>
       </div>
