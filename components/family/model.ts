@@ -1,4 +1,4 @@
-import type { CarePlan, PatientSnapshot } from "@/lib/careTypes";
+import type { CarePlan, NoteFrom, PatientSnapshot, PlanNote } from "@/lib/careTypes";
 import { dayKeyOf, streakOf, weekStrip } from "@/lib/days";
 import type { WeekCell } from "@/lib/days";
 import { exNameIn, t, weekdayLetter } from "@/lib/lang";
@@ -46,6 +46,8 @@ export type Hero = { tone: Tone; headline: string; quote: string | null; watch: 
 const GAME_KEYS = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "melody", "breath"] as const;
 type GameKey = (typeof GAME_KEYS)[number];
 const isGame = (k: string): k is GameKey => (GAME_KEYS as readonly string[]).includes(k);
+
+export const notesFrom = (plan: CarePlan, from: NoteFrom): PlanNote[] => plan.notes.filter((n) => n.from === from);
 
 export type PlanItem = { id: GameKey; name: string; done: boolean };
 

@@ -53,9 +53,34 @@ function Plan({ plan, mutate }: { plan: CarePlan; mutate: (p: PlanPatch) => Prom
           })}
         </ul>
       </section>
-      <Notes notes={plan.notes} mutate={mutate} />
+      <Notes notes={plan.notes.filter((n) => n.from === "doctor")} mutate={mutate} />
+      <FamilyNotes notes={plan.notes.filter((n) => n.from === "family")} />
       <p className="tp-muted tp-sync wide"><Ic n="clock" s={18} /> Changes reach the patient&#39;s phone the next time it opens Toto.</p>
     </div>
+  );
+}
+
+function FamilyNotes({ notes }: { notes: PlanNote[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <section className="tp-card" aria-labelledby="plan-family">
+      <h2 id="plan-family" className="tp-card-title"><Ic n="heart" s={20} />Family notes</h2>
+      <p className="tp-muted">Left for Toto by the family. Only they can remove them.</p>
+      <ul className="tp-notes">
+        {notes.map((n) => {
+          const d = new Date(n.ts);
+          return (
+            <li key={n.id} className="tp-noteitem">
+              <p>{n.text}</p>
+              <div className="tp-noteitem-foot">
+                <span className="tp-muted">{n.who ? `From family · ${n.who}` : "From family"}</span>
+                <time dateTime={d.toISOString()}>{dayLabel(dayKeyOf(d), new Date())}, {clockTime(n.ts)}</time>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

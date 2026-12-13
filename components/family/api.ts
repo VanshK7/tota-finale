@@ -1,5 +1,5 @@
 import { CARE_BASE } from "@/lib/careTypes";
-import type { FamilyView, PatientSummary } from "@/lib/careTypes";
+import type { CarePlan, FamilyNoteInput, FamilyView, PatientSummary } from "@/lib/careTypes";
 import { call, jsonOf, signIn } from "@/components/therapist/api";
 
 const F = `${CARE_BASE}/f`;
@@ -20,4 +20,13 @@ export async function familyPatients(): Promise<PatientSummary[]> {
 
 export async function familyView(id: string): Promise<FamilyView> {
   return jsonOf<FamilyView>(await call(`${F}/patients/${encodeURIComponent(id)}`));
+}
+
+export async function addFamilyNote(id: string, input: FamilyNoteInput): Promise<CarePlan> {
+  const res = await call(`${F}/patients/${encodeURIComponent(id)}/notes`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+  return jsonOf<CarePlan>(res);
+}
+
+export async function removeFamilyNote(id: string, noteId: string): Promise<CarePlan> {
+  return jsonOf<CarePlan>(await call(`${F}/patients/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}`, { method: "DELETE" }));
 }
