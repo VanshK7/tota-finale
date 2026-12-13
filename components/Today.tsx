@@ -68,7 +68,7 @@ export default function Today() {
           {/* The person's line sits above Toto's newest line, so the two bubbles
               always read in the order they were spoken. */}
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said")}</small>{ui.me}</div>}</div>
-          <div className="say" id="say" key={ui.say}><small>Toto{ui.scripted && <span className="chip sample" style={{ marginLeft: 10, textTransform: "none", letterSpacing: 0 }} title={L("AI अभी जवाब नहीं दे पाया, इसलिए लिखी हुई बात चल रही है", "The AI could not answer, so Toto is using the written script", "AI abhi jawab nahi de paya, isliye likhi hui baat chal rahi hai")}>{L("ऑफ़लाइन स्क्रिप्ट", "Offline script", "Offline script")}{ui.scriptWhy ? ` · ${ui.scriptWhy}` : ""}</span>}</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto{ui.scripted && <span className="chip sample" style={{ marginLeft: 10, textTransform: "none", letterSpacing: 0 }} title={L("AI या आवाज़ अभी उपलब्ध नहीं है, इसलिए बैकअप स्क्रिप्ट चल रही है", "Live AI or voice is unavailable, so Toto is running on the fallback script", "AI ya awaaz abhi available nahi hai, isliye fallback script chal rahi hai")}>{L("बैकअप मोड", "Fallback", "Fallback")}{ui.scriptWhy ? ` · ${ui.scriptWhy}` : ""}</span>}</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">

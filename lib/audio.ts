@@ -216,7 +216,12 @@ function haltPlayer() {
   if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
 }
 
-export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void): Promise<boolean> {
+export async function speak(
+  text: string,
+  lang: string,
+  setPhase: (p: "speaking-wait" | "speaking" | "idle") => void,
+  opts: { onError?: () => void } = {},
+): Promise<boolean> {
   const t = stripEmoji(text); const st = getStore();
   if (!t || st.S.quiet) { setPhase("idle"); return true; }
   haltPlayer();
@@ -258,7 +263,8 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
     failed = true;
     console.warn("speak failed", e);
     if (!live()) return false;
-    toast(e instanceof CapError ? e.message : L("तोतो अभी बोल नहीं पाई। बातचीत जारी रखिए।", "Toto couldn't speak just now. Keep going.", "Toto abhi bol nahi paayi. Baat jaari rakhiye."));
+    if (opts.onError) opts.onError();
+    else toast(e instanceof CapError ? e.message : L("तोतो अभी बोल नहीं पाई। बातचीत जारी रखिए।", "Toto couldn't speak just now. Keep going.", "Toto abhi bol nahi paayi. Baat jaari rakhiye."));
   }
   if (!live()) return false;
   endPhase = null;
