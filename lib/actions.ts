@@ -327,26 +327,39 @@ export async function flowAnswer(text: string, o: { checked: boolean }) {
    engine never holds up the reply. */
 const SECOND_GRACE_MS = 2500;
 const MEANING_TIMEOUT_MS = 6000;
+const SECOND_TIMEOUT_MS = 25000;
 
 async function hearBoth(rec: { blob: Blob }): Promise<Verdict> {
   const ctl = new AbortController();
-  const firstP = listen(rec);
-  const second = listen2(rec, langOf() === "en" ? "en" : "hi", ctl.signal).catch((e) => {
+  const stopSecond = setTimeout(() => ctl.abort(), SECOND_TIMEOUT_MS);
+  let first = { text: "", sarvam: "" }, other = "";
+  const firstP = listen(rec).then(readingOf, (e) => {
+    console.warn("listen failed, continuing the flow without a transcript", e);
+    if (e instanceof CapError) toast(e.message);
+    return first;
+  });
+  const secondP = listen2(rec, langOf() === "en" ? "en" : "hi", ctl.signal).catch((e) => {
     if (ctl.signal.aborted) return "";
     console.warn("second reading failed, the turn goes unchecked", e);
     if (e instanceof CapError) toast(e.message);
     return "";
   });
-  let first = { text: "", sarvam: "" };
-  try { first = readingOf(await firstP); }
-  catch (e) {
-    console.warn("listen failed, continuing the flow without a transcript", e);
-    if (e instanceof CapError) toast(e.message);
-  }
-  /* An urgent reading is answered at once, without waiting for the check. */
-  const urgent = detectFlag(first.text)?.level === "urgent";
-  const other = urgent ? "" : await Promise.race([second, sleep(SECOND_GRACE_MS).then(() => { ctl.abort(); return ""; })]);
-  if (urgent) ctl.abort();
+  const urgent = (t: string) => detectFlag(t)?.level === "urgent";
+  /* An urgent reading from either engine is answered at once. Once the first
+     engine has heard something, the second gets a short grace period; if the
+     first heard nothing, the second is the only reading and is waited for. */
+  await new Promise<void>((done) => {
+    let left = 2;
+    const settled = () => { if (--left === 0) done(); };
+    void firstP.then((r) => {
+      first = r;
+      if (urgent(r.text)) return done();
+      if (r.text) setTimeout(done, SECOND_GRACE_MS);
+      settled();
+    });
+    void secondP.then((t) => { other = t; if (urgent(t)) return done(); settled(); });
+  });
+  clearTimeout(stopSecond); ctl.abort();
   return judge({ sarvam: first.sarvam, served: first.text, second: other });
 }
 
@@ -399,7 +412,9 @@ export async function talk() {
     setPhase("idle");
     if (next.kind === "ask") {
       st.ui.confirm = { alts: next.alts };
-      setSay(L("मैंने दो तरह से सुना। आपने कौन सा कहा?", "I heard it two ways. Which did you say?", "Maine do tarah se suna. Aapne kaun sa kaha?"));
+      const hi = "मैंने दो तरह से सुना। आपने कौन सा कहा?", en = "I heard it two ways. Which did you say?";
+      setSay(L(hi, en, "Maine do tarah se suna. Aapne kaun sa kaha?"));
+      await speak(langOf() === "en" ? en : hi, voiceOf(), setPhase);
       return;
     }
     await flowAnswer(next.text, { checked: next.checked });
@@ -469,4 +484,4 @@ export function pickConfirm(i: number) {
   const t = st.ui.confirm.alts[i]; if (t === undefined) return;
   st.ui.confirm = null; emit(); void flowAnswer(t, { checked: true });
 }
-export function sayAgain() { const st = getStore(); st.ui.confirm = null; emit(); talk(); }
+export function sayAgain() { const st = getStore(); st.ui.confirm = null; stopSpeaking(); setPhase("idle"); talk(); }

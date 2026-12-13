@@ -5,10 +5,12 @@
    check (see MEANING_SYSTEM). */
 import { detectFlag } from "./safety";
 
-const PUNCT_OR_SYMBOL = /[\p{P}\p{S}]/gu;
+/* Marks that never change what a sentence says. A question mark, a minus sign
+   or a currency symbol can, so those still count as a difference. */
+const SOFT = /[.,!"“”।॥]/g;
 
 function words(s: string): string {
-  return s.normalize("NFKC").toLowerCase().replace(PUNCT_OR_SYMBOL, " ").split(/\s+/).filter(Boolean).join(" ");
+  return s.normalize("NFKC").toLowerCase().replace(SOFT, " ").split(/\s+/).filter(Boolean).join(" ");
 }
 
 /* What one recording gave: Sarvam's reading, the text /api/listen served

@@ -14,6 +14,7 @@ describe("judge", () => {
   for (const [a, b] of [
     ["yes", "no"], ["My son is here", "Your son is here"], ["दादा आए थे", "दादी आए थे"], ["I take 50mg", "I take 500mg"],
     ["It cost 1500", "It cost 15000"], ["Kishore called", "Kishori called"], ["सुबह चाय पी", "सुभा चाय पी"], ["His name is Zishan", "His name is Disha"],
+    ["₹500 dena hai", "$500 dena hai"], ["temperature is -5", "temperature is 5"], ["दवाई ली?", "दवाई ली।"],
   ])
     test(`${a} | ${b} goes to the meaning check`, () => expect(r(a, b)).toEqual({ kind: "check", text: a, other: b }));
   test("a flag only the second reading heard is answered", () =>
