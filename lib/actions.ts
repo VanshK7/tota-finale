@@ -3,7 +3,7 @@ import { getStore, emit, persist, save, toast, buzz, dayKey, ensureToday, Phase,
 import { L, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
 import { post, listen, listen2, readingOf, NoKeyError, CapError } from "./api";
-import { judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
+import { gather, judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
@@ -323,44 +323,37 @@ export async function flowAnswer(text: string, o: { checked: boolean }) {
 }
 
 /* Sarvam answers the turn; Whisper reads the same recording at the same time as
-   a check. The check gets a short grace period after Sarvam so a slow second
-   engine never holds up the reply. */
+   a check (see gather in lib/hear.ts for how long Toto waits for it). */
 const SECOND_GRACE_MS = 2500;
 const MEANING_TIMEOUT_MS = 6000;
 const SECOND_TIMEOUT_MS = 25000;
 
-async function hearBoth(rec: { blob: Blob }): Promise<Verdict> {
+async function hearBoth(rec: { blob: Blob }): Promise<{ v: Verdict; late: Promise<string> | null }> {
   const ctl = new AbortController();
   const stopSecond = setTimeout(() => ctl.abort(), SECOND_TIMEOUT_MS);
-  let first = { text: "", sarvam: "" }, other = "";
+  let answered = false;
   const firstP = listen(rec).then(readingOf, (e) => {
     console.warn("listen failed, continuing the flow without a transcript", e);
-    if (e instanceof CapError) toast(e.message);
-    return first;
+    if (e instanceof CapError && !answered) toast(e.message);
+    return { text: "", sarvam: "" };
   });
   const secondP = listen2(rec, langOf() === "en" ? "en" : "hi", ctl.signal).catch((e) => {
-    if (ctl.signal.aborted) return "";
     console.warn("second reading failed, the turn goes unchecked", e);
-    if (e instanceof CapError) toast(e.message);
+    if (e instanceof CapError && !answered) toast(e.message);
     return "";
-  });
-  const urgent = (t: string) => detectFlag(t)?.level === "urgent";
-  /* An urgent reading from either engine is answered at once. Once the first
-     engine has heard something, the second gets a short grace period; if the
-     first heard nothing, the second is the only reading and is waited for. */
-  await new Promise<void>((done) => {
-    let left = 2;
-    const settled = () => { if (--left === 0) done(); };
-    void firstP.then((r) => {
-      first = r;
-      if (urgent(r.text)) return done();
-      if (r.text) setTimeout(done, SECOND_GRACE_MS);
-      settled();
-    });
-    void secondP.then((t) => { other = t; if (urgent(t)) return done(); settled(); });
-  });
-  clearTimeout(stopSecond); ctl.abort();
-  return judge({ sarvam: first.sarvam, served: first.text, second: other });
+  }).finally(() => clearTimeout(stopSecond));
+  const h = await gather(firstP, secondP, SECOND_GRACE_MS);
+  answered = true;
+  return { v: judge({ sarvam: h.first.sarvam, served: h.first.text, second: h.second }), late: h.late };
+}
+
+/* A fall that only the slower engine heard is raised as soon as it arrives. */
+function raiseLate(t: string, answered: string) {
+  if (detectFlag(t)?.level !== "urgent" || detectFlag(answered)?.level === "urgent") return;
+  const st = getStore();
+  if (st.ui.tab !== "today" || st.ui.sub || st.ui.phase === "listening") { console.warn("an urgent reading came late and the person has moved on", t); return; }
+  st.ui.confirm = null;
+  void flowAnswer(t, { checked: false });
 }
 
 type Next = { kind: "answer"; text: string; checked: boolean } | { kind: "ask"; alts: [string, string] };
@@ -402,7 +395,8 @@ export async function talk() {
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
-    const v = await hearBoth(rec);
+    const { v, late } = await hearBoth(rec);
+    if (late) void late.then((t) => raiseLate(t, v.text));
     if (v.text) saveSession(measures(rec, normT(v.text).split(" ").filter(Boolean).length), { src: "talk" });
     busy = false;
     // The person may have left the screen, or started something else, while the transcript was coming back.

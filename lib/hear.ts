@@ -6,8 +6,9 @@
 import { detectFlag } from "./safety";
 
 /* Marks that never change what a sentence says. A question mark, a minus sign
-   or a currency symbol can, so those still count as a difference. */
-const SOFT = /[.,!"“”।॥]/g;
+   or a currency symbol can, so those still count as a difference, and so does
+   a point or comma before a digit (1,500 is not 1.500). */
+const SOFT = /[.,](?!\d)|[!"“”।॥]/g;
 
 function words(s: string): string {
   return s.normalize("NFKC").toLowerCase().replace(SOFT, " ").split(/\s+/).filter(Boolean).join(" ");
@@ -17,6 +18,34 @@ function words(s: string): string {
    (Sarvam's, or the server's own fallback engine when Sarvam failed), and the
    second recogniser's reading. */
 export type Readings = { sarvam: string; served: string; second: string };
+
+export type Reading = { text: string; sarvam: string };
+export type Heard = { first: Reading; second: string; late: Promise<string> | null };
+
+const urgent = (t: string) => detectFlag(t)?.level === "urgent";
+
+/* Waits for both readings. Neither promise may reject. An urgent reading from
+   either engine ends the wait at once. Once the first engine has heard
+   something, the second gets graceMs; if the first heard nothing, the second is
+   the only reading and is waited for. A second reading still on its way comes
+   back as `late`, so an urgent one can still be raised after Toto answers. */
+export async function gather(firstP: Promise<Reading>, secondP: Promise<string>, graceMs: number): Promise<Heard> {
+  let first: Reading = { text: "", sarvam: "" }, second = "", secondDone = false;
+  let grace: ReturnType<typeof setTimeout> | undefined;
+  await new Promise<void>((done) => {
+    let left = 2;
+    const settled = () => { if (--left === 0) done(); };
+    void firstP.then((r) => {
+      first = r;
+      if (urgent(r.text)) return done();
+      if (r.text) grace = setTimeout(done, graceMs);
+      settled();
+    });
+    void secondP.then((t) => { second = t; secondDone = true; if (urgent(t)) return done(); settled(); });
+  });
+  clearTimeout(grace);
+  return { first, second, late: secondDone ? null : secondP };
+}
 
 export type Verdict =
   | { kind: "answer"; text: string; checked: boolean }
