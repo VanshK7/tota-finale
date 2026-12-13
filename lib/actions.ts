@@ -69,6 +69,13 @@ export function cancelConversation() {
   stopSpeaking();
 }
 
+/* The person moved to another screen: drop the turn, the recording and the voice, and free the mic button for next time. */
+function leaveTurn() {
+  cancelConversation(); cancelRecording();
+  busy = false;
+  setPhase("idle");
+}
+
 function careNames() {
   const mem = getStore().S.mem;
   return {
@@ -256,7 +263,7 @@ export function startTalk() {
 
 export function flowChoose(k: "keep" | "game") {
   const st = getStore(); buzz();
-  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  leaveTurn();
   st.ui.confirm = null;
   if (k === "game") { st.ui.flow = { step: "game" }; emit(); return; }
   sitting = { ...sitting, declined: true };
@@ -310,7 +317,7 @@ async function reVoice(gen: number) {
 /* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
   const st = getStore();
-  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  leaveTurn();
   st.ui.confirm = null;
   /* The line already on screen is in the old language. Toto says it again in the new one. */
   if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) void reVoice(convGen);
@@ -411,6 +418,7 @@ export async function talk() {
   if (st.ui.phase === "speaking" && player) { stopSpeaking(); setPhase("idle"); return; }
   else if (st.ui.phase !== "idle") return;
   unlockAudio(); busy = true; st.ui.confirm = null; buzz();
+  const gen = convGen;
   try {
     setPhase("listening");
     const rec = await record({
@@ -419,14 +427,14 @@ export async function talk() {
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
     st.ui.stopCtl = null;
-    if (rec.why === "cancel") { busy = false; setPhase("idle"); return; }
-    const gen = convGen;
+    if (rec.why === "cancel") { if (gen === convGen) { busy = false; setPhase("idle"); } return; }
     setPhase("thinking");
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     const { v, late } = await hearBoth(rec);
     rec.annotate?.({ heard: v.text });
+    if (gen !== convGen) return;
     if (late) void late.then((t) => raiseLate(t, v.text));
     if (v.text) saveSession(measures(rec, normT(v.text).split(" ").filter(Boolean).length), { src: "talk" });
     busy = false;
@@ -445,6 +453,7 @@ export async function talk() {
     await flowAnswer(next.text, { checked: next.checked });
   } catch (e) {
     console.error("talk turn failed", e);
+    if (gen !== convGen) return;
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);
     else if (e instanceof NoKeyError)
@@ -470,7 +479,7 @@ export function go(t: string) {
   react("hop");
   const st = getStore();
   ensureToday();
-  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  leaveTurn();
   st.ui.confirm = null;
   const isExercise = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "breath", "melody"].includes(t);
   if (isExercise) { st.ui.sub = t; st.ui.tab = "play"; }

@@ -418,7 +418,6 @@ button.streak{border:0;cursor:pointer;font-family:inherit}
 
 .bigalt{min-height:56px;border:1.5px solid var(--line);border-radius:14px;padding:12px 22px;font-size:17px;font-weight:700;color:var(--ink);background:var(--card);box-shadow:var(--shadow-sm);margin-top:12px}
 .me{font-size:20px}
-#phone.listening #tabs{opacity:.35;pointer-events:none}
 #tabs button{min-height:56px}
 @media(min-width:960px){
   .me{font-size:22px}
