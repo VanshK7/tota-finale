@@ -1,4 +1,5 @@
-import { getStore, dayKey, addDays } from "./store";
+import { getStore, dayKey, addDays, freshToday } from "./store";
+import type { Today, Session } from "./store";
 
 function esc(s: string) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -40,8 +41,14 @@ function trendWord(first: number[], second: number[], lowerBetter = false): stri
   return up ? "improving" : "easing (worth watching)";
 }
 
-export function buildReportHtml(): string {
-  const S = getStore().S;
+/* What the report reads. The live store and a PatientSnapshot both fit; ts is set only on a snapshot. */
+export type ReportSource = {
+  name: string; sessions: Session[]; days: Record<string, boolean>; today: Today;
+  aaahBest: number; loudBest: number; melodyBest: number; ts?: number;
+};
+
+export function buildReportHtml(source?: ReportSource): string {
+  const S: ReportSource = source ?? getStore().S;
   const days = [...new Set(S.sessions.map((s) => s.d))].sort().slice(-14);
   const byDay = days.map((d) => {
     const ss = S.sessions.filter((x) => x.d === d);
@@ -55,14 +62,14 @@ export function buildReportHtml(): string {
   const loud = col("loud"), pace = col("pace"), pause = col("pause"), aaah = col("aaah");
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
-  const t = S.today;
+  const t = S.today.d === dayKey() ? S.today : freshToday();
   const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.oromotor && "Mouth Warm-up", t.fluency && "Name Things", t.prosody && "Voice Movement", t.loud && "Strong Voice", t.melody && "Melody Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
   const lastOf = (src: string) => [...S.sessions].reverse().find((x) => x.src === src && !x.sample);
   const lastBreath = lastOf("breath"), lastMelody = lastOf("melody"), lastProsody = lastOf("prosody");
   const lastSteady = [...S.sessions].reverse().find((x) => x.aaahSteady != null && !x.sample);
   const weekActive = activeDaysThisWeek(S.days);
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
-  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date(S.ts ?? Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Toto voice report</title><style>
   body{font-family:-apple-system,'Inter',system-ui,sans-serif;color:#1D1D1F;max-width:640px;margin:32px auto;padding:0 20px}
@@ -105,7 +112,7 @@ export function buildReportHtml(): string {
   <div class="trend"><div><b>Speaking pace</b><small>average ${fmt(pace, " wpm")}</small></div>${spark(byDay.map((r) => r.pace), "#4DB6E8")}<span class="tag ${trendPace(pc1, pc2).includes("mention") ? "watch" : ""}">${trendPace(pc1, pc2)}</span></div>
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
   <div class="trend"><div><b>Maximum phonation duration (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
-  <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
+  <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team.${S.sessions.some((x) => x.sample) ? " Demo build: sample history plus real sessions from this device." : ""}</p>
   </body></html>`;
   return html;
 }
