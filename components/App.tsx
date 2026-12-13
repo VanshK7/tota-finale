@@ -2,7 +2,6 @@
 import { useToto, getStore, emit, ensureToday } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
-import { L } from "@/lib/helpers";
 import { useEffect, useRef, useCallback, useState } from "react";
 import { react } from "./BirdArt";
 import Landing from "./Landing";
@@ -19,17 +18,16 @@ import Prosody from "./Prosody";
 import Fluency from "./Fluency";
 import Sheets from "./Sheets";
 
-type Label = { icn: string; hi: string; en: string; hing: string };
+type Label = { icn: string; label: string };
 const TABS = [
-  { id: "today", icn: "sun", hi: "आज", en: "Today", hing: "Aaj" },
-  { id: "play", icn: "play", hi: "खेल", en: "Games", hing: "Games" },
-  { id: "memory", icn: "heart", hi: "यादें", en: "Memories", hing: "Yaadein" },
+  { id: "today", icn: "sun", label: "Today" },
+  { id: "play", icn: "play", label: "Games" },
+  { id: "memory", icn: "heart", label: "Memories" },
 ];
 const PAGES: (Label & { href: string })[] = [
-  { href: "/family", icn: "users", hi: "परिवार", en: "Family", hing: "Family" },
-  { href: "/therapist", icn: "clip", hi: "थेरेपिस्ट", en: "Therapist", hing: "Therapist" },
+  { href: "/family", icn: "users", label: "Family" },
+  { href: "/therapist", icn: "clip", label: "Therapist" },
 ];
-const tabLabel = (t: Label) => L(t.hi, t.en, t.hing);
 
 export default function App() {
   const { S, ui, toasts } = useToto();
@@ -130,20 +128,20 @@ export default function App() {
           : v === "melody" ? <Melody confetti={confetti} />
           : <Fluency confetti={confetti} />}
       </main>
-      <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label={L("हिस्से", "Sections", "Hisse")}>
+      <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label="Sections">
         <span className="wordmark">Toto</span>
-        <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? L("मेन्यू बंद कीजिए", "Close menu", "Menu band kijiye") : L("मेन्यू खोलिए, अभी ", "Open menu, currently ", "Menu kholiye, abhi ") + tabLabel(cur)} onClick={() => setNavOpen((o) => !o)}>
-          <Ic n={cur.icn} s={20} /><b>{tabLabel(cur)}</b><span className="chev">▾</span>
+        <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? "Close menu" : "Open menu, currently " + cur.label} onClick={() => setNavOpen((o) => !o)}>
+          <Ic n={cur.icn} s={20} /><b>{cur.label}</b><span className="chev">▾</span>
         </button>
         <div className="navitems" id="navitems">
           {TABS.map((t) => (
             <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => { setNavOpen(false); go(t.id); }}>
-              <Ic n={t.icn} s={22} /><b>{tabLabel(t)}</b>
+              <Ic n={t.icn} s={22} /><b>{t.label}</b>
             </button>
           ))}
           {PAGES.map((p) => (
             <a key={p.href} href={p.href} onClick={() => setNavOpen(false)}>
-              <Ic n={p.icn} s={22} /><b>{tabLabel(p)}</b>
+              <Ic n={p.icn} s={22} /><b>{p.label}</b>
             </a>
           ))}
         </div>

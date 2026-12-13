@@ -6,37 +6,25 @@
    It is a keyword net, not a diagnosis: it can miss things and it can fire on
    a sentence about someone else, which is why the alert records what was heard. */
 
-import type { Lang } from "./talkflow";
 
 export type Level = "urgent" | "concern";
 
-/* The English reason feeds the model prompt; the other two are what the family view shows. */
-const REASON_TEXT = {
-  "a fall": { hi: "गिरना", hing: "girna" },
-  "chest pain": { hi: "सीने में दर्द", hing: "seene mein dard" },
-  "a heart attack": { hi: "दिल का दौरा", hing: "heart attack" },
-  "trouble breathing": { hi: "साँस लेने में तकलीफ़", hing: "saans lene mein takleef" },
-  "feeling faint or unconscious": { hi: "बेहोशी या चक्कर", hing: "behoshi ya chakkar" },
-  "words about not wanting to live": { hi: "जीने की इच्छा न होने की बातें", hing: "jeene ka mann na hone ki baatein" },
-  "choking": { hi: "गले में अटकना", hing: "gale mein atakna" },
-  "a call for help": { hi: "मदद की पुकार", hing: "madad ki pukaar" },
-  "pain": { hi: "दर्द", hing: "dard" },
-  "dizziness": { hi: "चक्कर आना", hing: "chakkar aana" },
-  "feeling unwell": { hi: "तबीयत ठीक न होना", hing: "tabiyat theek na hona" },
-  "a low mood": { hi: "उदासी", hing: "udaasi" },
-  "confusion": { hi: "उलझन", hing: "confusion" },
-  "tripping": { hi: "फिसलना या लड़खड़ाना", hing: "phisalna ya ladkhadana" },
-} as const;
-export type Reason = keyof typeof REASON_TEXT;
+export type Reason =
+  | "a fall"
+  | "chest pain"
+  | "a heart attack"
+  | "trouble breathing"
+  | "feeling faint or unconscious"
+  | "words about not wanting to live"
+  | "choking"
+  | "a call for help"
+  | "pain"
+  | "dizziness"
+  | "feeling unwell"
+  | "a low mood"
+  | "confusion"
+  | "tripping";
 export type Flag = { level: Level; reason: Reason };
-
-/* Stored alerts keep the reason as a plain string; one from an older build may not be a known key. */
-const isReason = (r: string): r is Reason => Object.hasOwn(REASON_TEXT, r);
-
-export function reasonText(reason: string, lang: Lang): string {
-  if (lang === "en" || !isReason(reason)) return reason;
-  return lang === "hi" ? REASON_TEXT[reason].hi : REASON_TEXT[reason].hing;
-}
 
 const EDGE = "[^\\p{L}\\p{M}]";
 /* Patterns are folded like the text, so chandrabindu and anusvara spellings both match. */
@@ -123,13 +111,13 @@ export function makeAlert(flag: Flag, heard: string, to: string[], now = Date.no
    a message was sent, because in this build none is. */
 export const URGENT_LINES = {
   en: "I'm here with you. Please sit down safely and call someone close to you right now, or your doctor. I have flagged this for your family.",
-  hinglish: "Main aapke saath hoon. Aaram se baith jaiye aur abhi kisi apne ko ya doctor ko phone kijiye. Maine yeh aapke parivaar ke liye flag kar diya hai.",
-  hi: "मैं आपके साथ हूँ। आराम से बैठ जाइए और अभी किसी अपने को या डॉक्टर को फ़ोन कीजिए। मैंने यह आपके परिवार के लिए दर्ज कर दिया है।",
+  hinglish: "Main aapke saath hoon. Aaram se baith jaiye aur abhi kisi apne ko ya doctor ko phone kijiye. Maine yeh aapki family ke liye flag kar diya hai.",
+  hi: "मैं आपके साथ हूँ। आराम से बैठ जाइए और अभी किसी अपने को या डॉक्टर को फ़ोन कीजिए। मैंने यह आपकी फैमिली के लिए दर्ज कर दिया है।",
 } as const;
 
 /* Spoken when the model must not improvise: a health remark and the AI is down. */
 export const CARE_LINES = {
   en: "I'm sorry to hear that. Please rest, and tell someone close to you. I have flagged it for your family.",
-  hinglish: "Yeh sunke bura laga. Aaram kijiye aur kisi apne ko bata dijiye. Maine yeh parivaar ke liye flag kar diya hai.",
-  hi: "यह सुनकर बुरा लगा। आराम कीजिए और किसी अपने को बता दीजिए। मैंने यह परिवार के लिए दर्ज कर दिया है।",
+  hinglish: "Yeh sunke bura laga. Aaram kijiye aur kisi apne ko bata dijiye. Maine yeh family ke liye flag kar diya hai.",
+  hi: "यह सुनकर बुरा लगा। आराम कीजिए और किसी अपने को बता दीजिए। मैंने यह फैमिली के लिए दर्ज कर दिया है।",
 } as const;

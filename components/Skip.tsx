@@ -1,6 +1,5 @@
 "use client";
 import { go } from "@/lib/actions";
-import { L } from "@/lib/helpers";
 
 const ORDER = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "melody", "breath"] as const;
 
@@ -11,7 +10,7 @@ export default function Skip({ from, done = false }: { from: (typeof ORDER)[numb
   return (
     <div className="skiprow">
       <button className="skipbtn" onClick={() => go(next)}>
-        {done ? L("अगला", "Next", "Agla") : L("छोड़िए", "Skip", "Skip")} <span aria-hidden="true">→</span>
+        {done ? "Next" : "Skip"} <span aria-hidden="true">→</span>
       </button>
     </div>
   );

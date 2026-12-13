@@ -1,7 +1,5 @@
 "use client";
 import { getStore } from "./store";
-import { exNameIn, t, weekdayLetter } from "./lang";
-import type { ExId } from "./lang";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -21,18 +19,9 @@ export const wdist = (a: string, b: string) => lev(a, b) / Math.max(a.length, b.
 export const stripEmoji = (s: string) =>
   (s || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
 
-let forcedLang: "hi" | "hinglish" | "en" | null = null;
-export function withLang<T>(lang: "hi" | "hinglish" | "en", fn: () => T): T {
-  const before = forcedLang;
-  forcedLang = lang;
-  try { return fn(); } finally { forcedLang = before; }
-}
-export const L = (hi: string, en: string, hing: string) => t(forcedLang ?? getStore().S.lang, hi, en, hing);
-export const dayLetter = (weekday: number) => weekdayLetter(forcedLang ?? getStore().S.lang, weekday);
-export const exName = (id: ExId) => exNameIn(forcedLang ?? getStore().S.lang, id);
 export const hasDeva = (s: string) => /[\u0900-\u097F]/.test(s || "");
 
-export const lastTalkedAbout = (): string => getStore().S.lastTopic || L("अपने दिन", "their day", "apne din");
+export const lastTalkedAbout = (): string => getStore().S.lastTopic || "their day";
 
 export function daily() {
   const S = getStore().S;

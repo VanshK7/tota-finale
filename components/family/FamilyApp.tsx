@@ -3,8 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Ic } from "@/lib/icons";
 import { IDENTITY_KEY } from "@/lib/careTypes";
 import type { CarePlan, FamilyView, PatientSummary } from "@/lib/careTypes";
-import { t } from "@/lib/lang";
-import type { Lang } from "@/lib/lang";
 import { CareHttpError, fetchEnabled, SessionExpired } from "@/components/therapist/api";
 import Login from "@/components/therapist/Login";
 import type { LoginCopy } from "@/components/therapist/Login";
@@ -153,39 +151,38 @@ function Home({ onExpired, onSignedOut, onOff }: { onExpired: () => void; onSign
 
   const { list, view } = data;
   const snap = view?.snapshot ?? null;
-  const lang: Lang = snap?.lang ?? "en";
   const current = view ? list.find((p) => p.id === view.id) ?? null : null;
 
   return (
     <div className="fm-shell">
       <header className="fm-top">
         <a className="fm-back" href="/"><Ic n="back" s={18} /><span>Toto</span></a>
-        <button type="button" className="fm-quiet" onClick={() => void signOut()}>{t(lang, "साइन आउट", "Sign out", "Sign out")}</button>
+        <button type="button" className="fm-quiet" onClick={() => void signOut()}>Sign out</button>
       </header>
       {error ? <p className="fm-error" role="alert">{error}</p> : null}
       {list.length > 1 && current ? (
         <label className="fm-pick">
-          <span>{t(lang, "कौन", "Showing", "Kaun")}</span>
+          <span>Showing</span>
           <select value={chosen ?? current.id} onChange={(e) => setChosen(e.target.value)}>
-            {list.map((p) => <option key={p.id} value={p.id}>{p.name} · {ago(lang, p.lastSeen, now)}</option>)}
+            {list.map((p) => <option key={p.id} value={p.id}>{p.name} · {ago(p.lastSeen, now)}</option>)}
           </select>
           <Ic n="back" s={16} />
         </label>
       ) : null}
       {view === null ? (
-        <Empty lang={lang} title={t(lang, "अभी कोई नहीं जुड़ा है", "Nobody has joined yet", "Abhi koi nahi juda hai")} body={t(lang, "जब किसी के फ़ोन पर तोतो खुलेगा, वे यहाँ दिखेंगे।", "Once Toto is opened on a phone, they will show up here.", "Jab kisi ke phone par Toto khulega, woh yahan dikhenge.")} />
+        <Empty title="Nobody has joined yet" body="Once Toto is opened on a phone, they will show up here." />
       ) : snap === null ? (
-        <Empty lang={lang} title={current?.name ?? ""} body={t(lang, "उनके फ़ोन ने अभी कुछ नहीं भेजा है। उनके फ़ोन पर एक बार तोतो खोलिए, तब यहाँ दिखेगा।", "Their phone hasn't sent anything yet. Open Toto on their phone once and it will appear here.", "Unke phone ne abhi kuch nahi bheja hai. Unke phone par ek baar Toto kholiye, tab yahan dikhega.")} />
+        <Empty title={current?.name ?? ""} body="Their phone hasn't sent anything yet. Open Toto on their phone once and it will appear here." />
       ) : (
-        <Dashboard key={view.id} view={view} snap={snap} lang={lang} nowMs={now} onPlan={setPlan} onExpired={onExpired} />
+        <Dashboard key={view.id} view={view} snap={snap} nowMs={now} onPlan={setPlan} onExpired={onExpired} />
       )}
     </div>
   );
 }
 
-function Empty({ lang, title, body }: { lang: Lang; title: string; body: string }) {
+function Empty({ title, body }: { title: string; body: string }) {
   return (
-    <section className="fm-empty" aria-live="polite" data-lang={lang}>
+    <section className="fm-empty" aria-live="polite">
       <img src="/tota_sleeping.png" alt="" width={120} height={120} />
       {title ? <h1>{title}</h1> : null}
       <p>{body}</p>
@@ -195,17 +192,17 @@ function Empty({ lang, title, body }: { lang: Lang; title: string; body: string 
 
 const ARROW: Record<Direction, string> = { up: "▲", same: "●", down: "▼" };
 
-type DashboardProps = { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number; onPlan: (id: string, plan: CarePlan) => void; onExpired: () => void };
+type DashboardProps = { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; nowMs: number; onPlan: (id: string, plan: CarePlan) => void; onExpired: () => void };
 
-function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProps) {
+function Dashboard({ view, snap, nowMs, onPlan, onExpired }: DashboardProps) {
   const now = new Date(nowMs);
-  const hero = heroOf(lang, snap, view.plan, now);
-  const week = weekOf(lang, snap, now);
-  const rows = [aaahRow(lang, snap, now), strengthRow(lang, snap, now)];
-  const plan = planItems(lang, snap, view.plan, now);
+  const hero = heroOf(snap, view.plan, now);
+  const week = weekOf(snap, now);
+  const rows = [aaahRow(snap, now), strengthRow(snap, now)];
+  const plan = planItems(snap, view.plan, now);
   const first = firstName(snap.name);
   const doctorNotes = notesFrom(view.plan, "doctor");
-  const when = ago(lang, snap.ts, nowMs);
+  const when = ago(snap.ts, nowMs);
 
   return (
     <div className="fm-cols">
@@ -214,8 +211,8 @@ function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProp
           <div className="fm-id">
             <img className="fm-mark" src="/tota_proud.png" alt="" width={48} height={48} />
             <div>
-              <h1 id="fm-hero">{first || t(lang, "आपका अपना", "Your family member", "Aapka apna")}</h1>
-              <p className="fm-seen">{t(lang, `तोतो के साथ आख़िरी बार ${when}`, `Last with Toto ${when}`, `Toto ke saath aakhri baar ${when}`)}</p>
+              <h1 id="fm-hero">{first || "Your family member"}</h1>
+              <p className="fm-seen">{`Last with Toto ${when}`}</p>
             </div>
           </div>
           <p className="fm-headline" role="status">{hero.tone === "urgent" ? <Ic n="alert" s={22} /> : null}{hero.headline}</p>
@@ -224,12 +221,12 @@ function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProp
         </section>
 
         <section className="fm-card" style={{ "--i": 1 } as React.CSSProperties} aria-labelledby="fm-week">
-          <h2 id="fm-week">{t(lang, "यह हफ़्ता", "This week", "Yeh week")}</h2>
+          <h2 id="fm-week">This week</h2>
           <p className="fm-big">
-            <b>{week.days}</b> {t(lang, "/ 7 दिन", "of 7 days", "/ 7 din")}
-            {week.streak > 0 ? <span className="fm-streak"><Ic n="flame" s={16} />{t(lang, `${week.streak} दिन लगातार`, `${week.streak}-day streak`, `${week.streak} din lagatar`)}</span> : null}
+            <b>{week.days}</b> of 7 days
+            {week.streak > 0 ? <span className="fm-streak"><Ic n="flame" s={16} />{`${week.streak}-day streak`}</span> : null}
           </p>
-          <div className="fm-week" role="img" aria-label={t(lang, `7 में से ${week.days} दिन अभ्यास हुआ`, `Practised on ${week.days} of the last 7 days`, `Pichhle 7 mein se ${week.days} din practice hui`)}>
+          <div className="fm-week" role="img" aria-label={`Practised on ${week.days} of the last 7 days`}>
             {week.cells.map((c) => (
               <div key={c.key} className={c.today ? "today" : undefined}>
                 <i className={c.on ? "on" : ""}>{c.on ? <Ic n="check" s={16} /> : null}</i>
@@ -237,31 +234,31 @@ function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProp
               </div>
             ))}
           </div>
-          <p className="fm-note">{t(lang, "आराम के दिन भी ठीक हैं।", "Rest days are fine.", "Rest days bhi theek hain.")}</p>
+          <p className="fm-note">Rest days are fine.</p>
         </section>
       </div>
 
       <div className="fm-col">
         <section className="fm-card" style={{ "--i": 2 } as React.CSSProperties} aria-labelledby="fm-voice">
-          <h2 id="fm-voice">{t(lang, "उनकी आवाज़", "Their voice", "Unki awaaz")}</h2>
+          <h2 id="fm-voice">Their voice</h2>
           <ul className="fm-rows">
             {rows.map((r, i) => <VoiceItem key={i} row={r} />)}
           </ul>
         </section>
 
         <section className="fm-card" style={{ "--i": 3 } as React.CSSProperties} aria-labelledby="fm-plan">
-          <h2 id="fm-plan">{t(lang, "डॉक्टर की योजना", "The doctor's plan", "Doctor ka plan")}</h2>
+          <h2 id="fm-plan">The doctor&#39;s plan</h2>
           {plan.length ? (
             <ul className="fm-plan">
               {plan.map((p) => (
                 <li key={p.id} className={p.done ? "done" : undefined}>
                   <i aria-hidden="true">{p.done ? <Ic n="check" s={16} /> : null}</i>
                   <span>{p.name}</span>
-                  <small>{p.done ? t(lang, "आज हो गया", "Done today", "Aaj ho gaya") : ""}</small>
+                  <small>{p.done ? "Done today" : ""}</small>
                 </li>
               ))}
             </ul>
-          ) : <p className="fm-note">{t(lang, "डॉक्टर ने अभी कोई कसरत नहीं चुनी है।", "The doctor hasn't picked any exercises yet.", "Doctor ne abhi koi exercise nahi chuni hai.")}</p>}
+          ) : <p className="fm-note">The doctor hasn&#39;t picked any exercises yet.</p>}
           {doctorNotes.length ? (
             <ul className="fm-notes">
               {doctorNotes.map((n) => <li key={n.id}>{n.text}</li>)}
@@ -269,7 +266,7 @@ function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProp
           ) : null}
         </section>
 
-        <TellToto patientId={view.id} first={first} lang={lang} nowMs={nowMs} notes={notesFrom(view.plan, "family")} index={4} onPlan={onPlan} onExpired={onExpired} />
+        <TellToto patientId={view.id} first={first} nowMs={nowMs} notes={notesFrom(view.plan, "family")} index={4} onPlan={onPlan} onExpired={onExpired} />
       </div>
     </div>
   );

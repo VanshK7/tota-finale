@@ -38,7 +38,7 @@ export const clean = (s: string, max = 140): string =>
 
 /* Appended to every language rule: plain words only. A rare or invented word, or a pet name,
    is worse than a plain one for an elder who is also reading it on the screen. */
-const PLAIN_WORDS = ' Use only common everyday words that an ordinary person uses every day. No rare, literary, poetic or invented words, no pet names or nicknames for them, no wordplay, and in Hindi no heavy Sanskritised words.';
+const PLAIN_WORDS = ' Use only common everyday words that an ordinary person uses every day. No rare, literary, poetic or invented words, no pet names or nicknames for them, no wordplay, and in Hindi no heavy Sanskritised words. Always use the English words "family" and "health" (in Devanagari, "फैमिली" and "हेल्थ"), never "parivaar", "pariwar", "sehat", "परिवार" or "सेहत".';
 
 /* The person can switch language mid-session while the earlier lines of the conversation are still in the old
    one. These rules say outright that this turn's language wins over what came before. */
@@ -177,7 +177,7 @@ const sameWords = (a: string, b: string) => {
   return f(a) === f(b);
 };
 
-const BANNED_LOCAL = ["aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
+const BANNED_LOCAL = ["parivaar", "pariwar", "parivar", "परिवार", "sehat", "सेहत", "aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
 /* On a health reply Toto may say it flagged the matter, never that anyone was told: nothing is sent. */
 const SENT_CLAIMS: RegExp[] = [
   /\bi(?:'ve| have| just|'m| am|'ll| will)?\s+(?:told|informed|notified|alerted|messaged|texted|called|sent|telling|informing|notifying|alerting|messaging|texting|calling|sending)\b(?!\s+you\b)/iu,

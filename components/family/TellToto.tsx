@@ -4,8 +4,6 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { Ic } from "@/lib/icons";
 import { MAX_FAMILY_NOTES, MAX_FAMILY_NOTE_CHARS, MAX_FAMILY_WHO_CHARS } from "@/lib/careTypes";
 import type { CarePlan, PlanNote } from "@/lib/careTypes";
-import { t } from "@/lib/lang";
-import type { Lang } from "@/lib/lang";
 import { SessionExpired } from "@/components/therapist/api";
 import { addFamilyNote, removeFamilyNote } from "./api";
 import { ago } from "./model";
@@ -24,7 +22,6 @@ function rememberFrom(name: string): void {
 type Props = {
   patientId: string;
   first: string;
-  lang: Lang;
   nowMs: number;
   notes: PlanNote[];
   index: number;
@@ -32,7 +29,7 @@ type Props = {
   onExpired: () => void;
 };
 
-export default function TellToto({ patientId, first, lang, nowMs, notes, index, onPlan, onExpired }: Props) {
+export default function TellToto({ patientId, first, nowMs, notes, index, onPlan, onExpired }: Props) {
   const [text, setText] = useState("");
   const [from, setFrom] = useState(savedFrom);
   const [sending, setSending] = useState(false);
@@ -41,7 +38,7 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
   const [sent, setSent] = useState(false);
   const inFlight = useRef(false);
 
-  const name = first || t(lang, "उनके", "their", "unke");
+  const name = first || "their";
   const full = notes.length >= MAX_FAMILY_NOTES;
   const trimmed = text.trim();
   const left = MAX_FAMILY_NOTE_CHARS - text.length;
@@ -64,7 +61,7 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
       setText("");
       setSent(true);
     } catch (err) {
-      fail(err, t(lang, "नोट नहीं भेजा जा सका।", "The note was not sent.", "Note nahi bheja ja saka."));
+      fail(err, "The note was not sent.");
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -78,7 +75,7 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
     try {
       onPlan(patientId, await removeFamilyNote(patientId, id));
     } catch (err) {
-      fail(err, t(lang, "नोट हटाया नहीं जा सका।", "The note was not removed.", "Note hataya nahi ja saka."));
+      fail(err, "The note was not removed.");
     } finally {
       setRemoving(null);
     }
@@ -90,54 +87,51 @@ export default function TellToto({ patientId, first, lang, nowMs, notes, index, 
 
   return (
     <section className="fm-card" style={{ "--i": index } as React.CSSProperties} aria-labelledby="fm-tell">
-      <h2 id="fm-tell">{t(lang, "तोतो को बताइए", "Tell Toto", "Toto ko batayein")}</h2>
+      <h2 id="fm-tell">Tell Toto</h2>
       <p className="fm-tell-lede">
-        {t(lang, `कुछ ऐसा जो तोतो ${name} से बातचीत में छेड़ सकता है।`, `Something Toto can bring up with ${name} in a chat.`, `Kuch aisa jo Toto ${name} se baat mein utha sakta hai.`)}
+        {`Something Toto can bring up with ${name} in a chat.`}
       </p>
       <form className="fm-tell" onSubmit={(e) => void send(e)}>
-        <label className="fm-sr" htmlFor="fm-tell-text">{t(lang, "तोतो के लिए नोट", "Note for Toto", "Toto ke liye note")}</label>
+        <label className="fm-sr" htmlFor="fm-tell-text">Note for Toto</label>
         <textarea
           id="fm-tell-text" className="fm-field" rows={2} maxLength={MAX_FAMILY_NOTE_CHARS} value={text} disabled={full}
-          placeholder={t(lang, "आरव की परीक्षा कल है", "Aarav's exam is tomorrow", "Aarav ka exam kal hai")}
+          placeholder="Aarav's exam is tomorrow"
           onChange={(e) => { setText(e.target.value); setSent(false); }} onKeyDown={onKey}
         />
         <div className="fm-tell-row">
-          <label className="fm-sr" htmlFor="fm-tell-from">{t(lang, "आपका नाम", "From", "Aapka naam")}</label>
+          <label className="fm-sr" htmlFor="fm-tell-from">From</label>
           <input
             id="fm-tell-from" className="fm-field fm-from" type="text" autoComplete="given-name" maxLength={MAX_FAMILY_WHO_CHARS} value={from}
-            placeholder={t(lang, "आपका नाम", "Your name", "Aapka naam")} onChange={(e) => setFrom(e.target.value)}
+            placeholder="Your name" onChange={(e) => setFrom(e.target.value)}
           />
           {left <= COUNTER_FROM ? <span className={`fm-count${left <= 5 ? " low" : ""}`} aria-live="polite">{left}</span> : null}
           <button type="submit" className="fm-send" disabled={!trimmed || sending || full}>
-            {sending ? t(lang, "भेज रहे हैं…", "Sending…", "Bhej rahe hain…") : t(lang, "भेजें", "Send", "Bhejein")}
+            {sending ? "Sending…" : "Send"}
           </button>
         </div>
       </form>
       {full ? (
-        <p className="fm-tell-msg">{t(lang, `${MAX_FAMILY_NOTES} नोट हो गए। नया जोड़ने के लिए एक हटाइए।`, `You have ${MAX_FAMILY_NOTES} notes in. Remove one to add another.`, `${MAX_FAMILY_NOTES} note ho gaye. Naya jodne ke liye ek hataiye.`)}</p>
+        <p className="fm-tell-msg">{`You have ${MAX_FAMILY_NOTES} notes in. Remove one to add another.`}</p>
       ) : null}
       {error ? <p className="fm-tell-msg bad" role="alert">{error}</p> : null}
       {sent && !error ? (
         <p className="fm-tell-msg ok" role="status">
-          {t(lang,
-            `भेज दिया। ${name} के फ़ोन पर तोतो अगली बार खुलने पर यह पहुँचेगा, या खुला हो तो करीब 5 मिनट में। उसके बाद तोतो इसे बातचीत में छेड़ सकता है।`,
-            `Sent. ${name === "their" ? "Their" : `${name}'s`} phone picks this up the next time Toto is opened, or within about 5 minutes if it is open now. After that Toto can bring it up in a chat.`,
-            `Bhej diya. ${name} ke phone par yeh Toto agli baar khulne par pahunchega, ya khula ho toh lagbhag 5 minute mein. Uske baad Toto ise baat mein utha sakta hai.`)}
+          {`Sent. ${name === "their" ? "Their" : `${name}'s`} phone picks this up the next time Toto is opened, or within about 5 minutes if it is open now. After that Toto can bring it up in a chat.`}
         </p>
       ) : null}
-      <h3 className="fm-sub">{t(lang, "आपके भेजे नोट", "Notes from the family", "Aapke bheje note")}</h3>
+      <h3 className="fm-sub">Notes from the family</h3>
       {notes.length === 0 ? (
-        <p className="fm-note">{t(lang, "अभी कोई नोट नहीं।", "No notes yet.", "Abhi koi note nahi.")}</p>
+        <p className="fm-note">No notes yet.</p>
       ) : (
         <ul className="fm-sent">
           {notes.map((n) => (
             <li key={n.id}>
               <div>
                 <p>{n.text}</p>
-                <small>{n.who ? `${n.who} · ` : ""}{ago(lang, n.ts, nowMs)}</small>
+                <small>{n.who ? `${n.who} · ` : ""}{ago(n.ts, nowMs)}</small>
               </div>
-              <button type="button" className="fm-remove" disabled={removing === n.id} onClick={() => void remove(n.id)} aria-label={t(lang, `हटाएँ: ${n.text}`, `Remove note: ${n.text}`, `Hataiye: ${n.text}`)}>
-                {removing === n.id ? <span>{t(lang, "हटा रहे हैं…", "Removing…", "Hata rahe hain…")}</span> : <><Ic n="trash" s={18} /><span>{t(lang, "हटाएँ", "Remove", "Hataiye")}</span></>}
+              <button type="button" className="fm-remove" disabled={removing === n.id} onClick={() => void remove(n.id)} aria-label={`Remove note: ${n.text}`}>
+                {removing === n.id ? <span>Removing…</span> : <><Ic n="trash" s={18} /><span>Remove</span></>}
               </button>
             </li>
           ))}
