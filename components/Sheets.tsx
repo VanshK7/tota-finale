@@ -8,6 +8,11 @@ import { Ic } from "@/lib/icons";
 function SettingsSheet() {
   const [armed, setArmed] = useState(false);
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeSheet(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div id="sheet" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(false); }}>
       <div className="in" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -19,7 +24,7 @@ function SettingsSheet() {
           </button>
           <p className="fine">{L("इस डिवाइस की प्रगति और यादें मिट जाएँगी। फिर आप भाषा दोबारा चुन सकते हैं।", "This clears progress and memories on this device. You then choose the language again.", "Is device ki progress aur yaadein mit jayengi. Phir aap language dobara chun sakte hain.")}</p>
         </div>
-        <button className="btn green big" style={{ width: "100%", marginTop: 18 }} onClick={() => closeSheet(false)}>{L("हो गया", "Done", "Done")}</button>
+        <button className="btn green big" style={{ width: "100%", marginTop: 18 }} autoFocus onClick={() => closeSheet(false)}>{L("हो गया", "Done", "Done")}</button>
       </div>
     </div>
   );
