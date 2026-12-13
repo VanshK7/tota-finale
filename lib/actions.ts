@@ -387,8 +387,7 @@ export async function talk() {
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     const h = await hearBoth(rec);
-    const words = normT(h.kind === "none" ? "" : h.text).split(" ").filter(Boolean).length;
-    saveSession(measures(rec, words), { src: "talk" });
+    if (h.kind !== "none") saveSession(measures(rec, normT(h.text).split(" ").filter(Boolean).length), { src: "talk" });
     busy = false;
     // The person may have left the screen, or started something else, while the transcript was coming back.
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
