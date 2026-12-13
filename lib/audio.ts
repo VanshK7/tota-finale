@@ -1,6 +1,6 @@
 "use client";
 import { getStore, emit, save, toast, dayKey } from "./store";
-import { clamp, stripEmoji } from "./helpers";
+import { clamp, stripEmoji, L } from "./helpers";
 import { demoLines } from "./demoLines";
 import type { Lang } from "./talkflow";
 import { VOICE } from "./voice";
@@ -209,6 +209,8 @@ export function warmLine(text: string, lang: string) {
    advance it, so a line that was cut off never touches the phase or the player
    again. speak() resolves true only when the line played to the end. */
 let speakGen = 0;
+/* Fresh synthesis measured at 1.5-2.5 s; a cold backend can take several more. */
+const SPEAK_TIMEOUT_MS = 15000;
 let endPhase: (() => void) | null = null;
 function haltPlayer() {
   if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
@@ -233,7 +235,7 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
     let src: string;
     if (staticUrl) src = staticUrl;
     else {
-      const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN", model: VOICE.model, speaker: VOICE.speaker, pace: VOICE.pace }) });
+      const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN", model: VOICE.model, speaker: VOICE.speaker, pace: VOICE.pace }), signal: AbortSignal.timeout(SPEAK_TIMEOUT_MS) });
       if (!r.ok) throw new Error("speak " + r.status);
       const j = await r.json();
       src = "data:audio/wav;base64," + j.audio;
@@ -246,14 +248,17 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
       player!.onended = fin; player!.onerror = fin;
       player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch((e) => {
         console.warn("playback blocked", e);
-        if (live()) toast(e instanceof DOMException && e.name === "NotAllowedError" ? "Your browser blocked Toto's voice. Tap the page once, then try again." : "Toto's voice could not play. Check the sound on this device.");
+        if (live()) toast(e instanceof DOMException && e.name === "NotAllowedError"
+          ? L("ब्राउज़र ने तोतो की आवाज़ रोक दी। पेज पर एक बार टैप करके फिर कोशिश कीजिए।", "Your browser blocked Toto's voice. Tap the page once, then try again.", "Browser ne Toto ki awaaz rok di. Page pe ek baar tap karke phir try kijiye.")
+          : L("तोतो की आवाज़ नहीं चल पाई। इस फ़ोन की आवाज़ देखिए।", "Toto's voice could not play. Check the sound on this device.", "Toto ki awaaz nahi chal paayi. Is device ka sound check kijiye."));
         fin();
       });
     });
   } catch (e) {
     failed = true;
     console.warn("speak failed", e);
-    if (e instanceof CapError && live()) toast(e.message);
+    if (!live()) return false;
+    toast(e instanceof CapError ? e.message : L("तोतो अभी बोल नहीं पाई। बातचीत जारी रखिए।", "Toto couldn't speak just now. Keep going.", "Toto abhi bol nahi paayi. Baat jaari rakhiye."));
   }
   if (!live()) return false;
   endPhase = null;
