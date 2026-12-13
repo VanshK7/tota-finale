@@ -103,9 +103,12 @@ export function heroOf(lang: Lang, snap: PatientSnapshot, plan: CarePlan, now: D
       watch,
     };
   }
+  const openedToday = dayKeyOf(new Date(snap.ts)) === dayKeyOf(now);
   return {
     tone: "quiet",
-    headline: t(lang, `${first} ने आज अभी तक तोतो नहीं खोला है।`, `${first} hasn't opened Toto today yet.`, `${first} ne aaj abhi tak Toto nahi khola hai.`),
+    headline: openedToday
+      ? t(lang, `${first} ने आज तोतो खोला, पर अभी अभ्यास नहीं किया।`, `${first} opened Toto today but hasn't practised yet.`, `${first} ne aaj Toto khola, par abhi practice nahi ki.`)
+      : t(lang, `${first} ने आज अभी तक तोतो नहीं खोला है।`, `${first} hasn't opened Toto today yet.`, `${first} ne aaj abhi tak Toto nahi khola hai.`),
     quote: null,
     watch,
   };

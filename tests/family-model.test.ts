@@ -42,9 +42,15 @@ describe("hero", () => {
 
   test("activity stamped with yesterday's date is not today's activity", () => {
     const stale = { ...today, d: key(-1), turns: 5, aaah: true };
-    const h = heroOf("en", snap({ today: stale }), plan({ aaah: true }), NOW);
+    const h = heroOf("en", snap({ today: stale, ts: NOW.getTime() - 26 * 3_600_000 }), plan({ aaah: true }), NOW);
     expect(h.tone).toBe("quiet");
     expect(h.headline).toBe("Sunita hasn't opened Toto today yet.");
+  });
+
+  test("a phone that synced today without any practice says Toto was opened", () => {
+    const h = heroOf("en", snap(), plan({ aaah: true }), NOW);
+    expect(h.tone).toBe("quiet");
+    expect(h.headline).toBe("Sunita opened Toto today but hasn't practised yet.");
   });
 
   test("all three languages produce a sentence, Devanagari for Hindi and Roman for Hinglish", () => {

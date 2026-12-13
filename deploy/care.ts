@@ -67,7 +67,8 @@ const MIN_TOKEN = 32;
 const MAX_TOKEN = 512;
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
-const DEMO_REFRESH_MS = 15 * 60 * 1000;
+const DEMO_REFRESH_MS = 60 * 1000;
+const DEMO_TOKEN_HASH = "no-device";
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
 const LOGIN_MAX_FAILURES_ALL = 100;
@@ -516,7 +517,8 @@ export function createCareHandler(config: CareConfig): CareHandler {
     const snapshot = demoSnapshot(t);
     await mkdir(store.recDir(DEMO_PATIENT_ID), { recursive: true, mode: 0o700 });
     const before = await store.readProfile(DEMO_PATIENT_ID);
-    await store.writeProfile(DEMO_PATIENT_ID, { tokenHash: "no-device", createdAt: before?.createdAt ?? t, lastSeen: snapshot.ts, name: snapshot.name });
+    if (before !== null && before.tokenHash !== DEMO_TOKEN_HASH) { log(`care: ${DEMO_PATIENT_ID} belongs to a real device, not seeding the demo`); return; }
+    await store.writeProfile(DEMO_PATIENT_ID, { tokenHash: DEMO_TOKEN_HASH, createdAt: before?.createdAt ?? t, lastSeen: snapshot.ts, name: snapshot.name });
     await writeAtomic(path.join(store.dirOf(DEMO_PATIENT_ID), "snapshot.json"), JSON.stringify(snapshot));
     if ((await store.readPlan(DEMO_PATIENT_ID)).rev === 0) await writeAtomic(path.join(store.dirOf(DEMO_PATIENT_ID), "plan.json"), JSON.stringify(demoPlan(t)));
   }).catch((e: Error) => log(`care: demo patient refresh failed: ${e.message}`));
@@ -870,6 +872,8 @@ export function createCareHandler(config: CareConfig): CareHandler {
       return fail(404, "Not found.");
     }
 
+    if (a === "t" || a === "f") await demoReady;
+
     if (a === "t") {
       if (b === "login" && is(2)) return m === "POST" ? login(req, "therapist", therapist) : wrongMethod();
       if (b === "logout" && is(2)) return m === "POST" ? noContent({ "set-cookie": cookie(req, "therapist", "", 0) }) : wrongMethod();
@@ -907,7 +911,6 @@ export function createCareHandler(config: CareConfig): CareHandler {
     const p = relPath(req);
     if (p === null) return null;
     try {
-      await demoReady;
       return await route(req, p);
     } catch (e) {
       log(`care: ${req.method} ${p.replace(/[A-Za-z0-9_-]{16,}/g, ":id")} failed: ${e instanceof Error ? e.message : "unknown error"}`);
