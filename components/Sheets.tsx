@@ -1,11 +1,39 @@
 "use client";
-import { useToto, streak, dayKey, addDays } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { useToto, streak, dayKey, addDays, resetDemo } from "@/lib/store";
 import { closeSheet } from "@/lib/actions";
 import { L, dayLetter, lastTalkedAbout } from "@/lib/helpers";
+import { Ic } from "@/lib/icons";
+
+function SettingsSheet() {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeSheet(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <div id="sheet" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(false); }}>
+      <div className="in" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">{L("सेटिंग्स", "Settings", "Settings")}</h2>
+        <div className="setrow">
+          <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
+            <Ic n="restart" s={20} />
+            {armed ? L("फिर से दबाइए, सब मिट जाएगा", "Tap again to erase everything", "Phir se dabaiye, sab mit jayega") : L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}
+          </button>
+          <p className="fine">{L("इस डिवाइस की प्रगति और यादें मिट जाएँगी। फिर आप भाषा दोबारा चुन सकते हैं।", "This clears progress and memories on this device. You then choose the language again.", "Is device ki progress aur yaadein mit jayengi. Phir aap language dobara chun sakte hain.")}</p>
+        </div>
+        <button className="btn green big" style={{ width: "100%", marginTop: 18 }} autoFocus onClick={() => closeSheet(false)}>{L("हो गया", "Done", "Done")}</button>
+      </div>
+    </div>
+  );
+}
 
 export default function Sheets() {
   const { S, ui } = useToto();
   if (!ui.sheet) return null;
+  if (ui.sheet.kind === "settings") return <SettingsSheet />;
   const n = streak(), first = S.name.split(" ")[0];
   const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), d: dayLetter(dt.getDay()) }; });
   if (ui.sheet.kind === "streak") {
