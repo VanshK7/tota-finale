@@ -58,8 +58,7 @@ export function seed(): S {
   };
 }
 
-/* Saved state can be from an older build or hand-edited. Anything missing or of the
-   wrong shape falls back to the seed instead of crashing the app at start-up. */
+/* Saved state can come from an older build. */
 export function normalizeSaved(raw: unknown): S {
   const base = seed();
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;

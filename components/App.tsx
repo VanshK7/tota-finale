@@ -43,7 +43,6 @@ export default function App() {
   useEffect(() => { setMounted(true); }, []);
   const confettiRef = useRef<HTMLCanvasElement>(null);
 
-  // A tablet left open overnight must start the new day clean when it is picked up.
   useEffect(() => {
     const onShow = () => { if (!document.hidden) ensureToday(); };
     document.addEventListener("visibilitychange", onShow);

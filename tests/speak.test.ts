@@ -5,7 +5,7 @@ type Phase = "speaking-wait" | "speaking" | "idle";
 class FakeAudio {
   src = ""; duration = 1; onended: (() => void) | null = null; onerror: (() => void) | null = null;
   played: string[] = [];
-  pause() { /* no-op */ }
+  pause() {}
   dispatchEvent() { this.onended?.(); return true; }
   play() { this.played.push(this.src); setTimeout(() => this.onended?.(), 5); return Promise.resolve(); }
 }

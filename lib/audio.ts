@@ -17,7 +17,7 @@ export function unlockAudio() {
   // Must happen inside the tap: iOS keeps an AudioContext suspended otherwise, and
   // the player's output is routed through it once liveAttach runs.
   liveAttach();
-  if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+  if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
 }
 
 export const isMicDenied = (e: unknown) => {
@@ -33,8 +33,9 @@ export async function getMic() {
 
 let AC: AudioContext | null = null;
 let activeRec: { cancel: () => void } | null = null;
-/* Ends the running recording, if any. Its promise resolves with why === "cancel". */
-export function cancelRecording() { if (activeRec) activeRec.cancel(); }
+let recordGen = 0;
+/* Ends the running recording, or one still waiting on the mic permission. Its promise resolves with why === "cancel". */
+export function cancelRecording() { recordGen++; if (activeRec) activeRec.cancel(); }
 
 /* The room's quietest moment during a calibration second. Never below this floor:
    a first analyser frame can read exactly 0, which would make any noise "strong". */
@@ -52,10 +53,12 @@ export async function record(opts: {
   // The person's voice always wins: starting a recording stops Toto mid-sentence.
   cancelRecording();
   stopSpeaking();
+  const gen = recordGen;
   const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
   const stream = await getMic();
+  if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
   AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  if (AC.state === "suspended") AC.resume().catch(() => {});
+  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
   const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
   const buf = new Float32Array(an.fftSize);
   const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
@@ -198,7 +201,7 @@ export function warmLine(text: string, lang: string) {
 
 /* Every speak() takes a generation number. stopSpeaking() and any newer speak()
    advance it, so a line that was cut off never touches the phase or the player
-   again. speak() resolves true when the line ran its course, false when cut off. */
+   again. speak() resolves true only when the line played to the end. */
 let speakGen = 0;
 let endPhase: (() => void) | null = null;
 function haltPlayer() {
@@ -211,12 +214,13 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
   haltPlayer();
   const gen = ++speakGen;
   const live = () => gen === speakGen;
+  let failed = false;
   endPhase = () => setPhase("idle");
   setPhase("speaking-wait");
   try {
     if (!player) player = new Audio();
     liveAttach();
-    if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+    if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
     await loadClips();
     if (!live()) return false;
     const staticUrl = clipUrl(t, lang);
@@ -237,13 +241,14 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
       player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
     });
   } catch (e) {
+    failed = true;
     console.warn("speak failed", e);
     if (e instanceof CapError && live()) toast(e.message);
   }
   if (!live()) return false;
   endPhase = null;
   setPhase("idle");
-  return true;
+  return !failed;
 }
 
 export function stopSpeaking() {

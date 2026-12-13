@@ -255,6 +255,8 @@ export async function talk() {
       if (e instanceof CapError) toast(e.message);
     }
     busy = false; setPhase("idle");
+    // The person may have left the talk screen while the transcript was coming back.
+    if (st.ui.tab !== "today" || st.ui.sub) return;
     await flowAnswer(heard);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");

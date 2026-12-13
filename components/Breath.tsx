@@ -69,7 +69,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           setPct(Math.round(p * 100));
           if (stepRef.current === "out" && p >= HEAR_P) hearRef.current += 0.05;
         },
-      }).catch(() => { micOkRef.current = false; setMicState("blocked"); setPct(0); });
+      }).catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
     } else setMicState("off");
 
     if (withMic) { setLabel("calibrate"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
