@@ -33,6 +33,7 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
   const reactAt = useRef(0);
   const acRef = useRef<AudioContext | null>(null);
   const interacted = useRef(false);
+  const lastPointer = useRef(0);
 
   const chirp = (soft = false) => {
     try {
@@ -143,7 +144,6 @@ export default function BirdArt({ state, id, width, pose }: { state?: string; id
     };
   }, []);
 
-  const lastPointer = useRef(0);
   const p = pose || "proud";
   const eyes = EYES[p];
   return (

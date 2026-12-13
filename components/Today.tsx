@@ -1,6 +1,6 @@
 "use client";
-import { useToto, streak, dayKey, addDays } from "@/lib/store";
-import { talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
+import { useToto, streak } from "@/lib/store";
+import { go, talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { warmPool } from "@/lib/audio";
@@ -41,8 +41,8 @@ export default function Today() {
   const thinking = ui.phase === "thinking" || ui.phase === "speaking-wait";
   const micCls = "mic" + (ui.phase === "listening" ? " rec" : ui.phase === "thinking" || ui.phase === "speaking-wait" ? " busy" : "");
 
-  const goal = (cls: string, icn: string, b: string, s: string, bar: number | null, tab: string) => (
-    <button key={b} className={"goal " + cls} onClick={() => import("@/lib/actions").then((a) => a.go(tab))}>
+  const goal = (cls: string, icn: string, b: string, bar: number | null, tab: string) => (
+    <button key={b} className={"goal " + cls} onClick={() => go(tab)}>
       <Ic n={icn} s={26} /><b>{b}</b>
       {bar != null && <div className="bar"><u style={{ width: bar + "%" }}></u></div>}
     </button>
@@ -102,23 +102,15 @@ export default function Today() {
         <div className="tright">
           <h3 className="tside-h">{L("आज की योजना", "Today's plan")}</h3>
           <div className="goals" id="goals">
-            {goal(t.turns >= 3 ? "done" : "", "chat", L("बातचीत", "Talk"), "Talk", pct, "today")}
-            {goal(t.aaah ? "done" : "", "wind", L("तोतो को जगाएँ", "Wake Toto"), "Aaah", null, "aaah")}
-            {goal(t.read ? "done" : "", "book", L("पढ़ें", "Read"), "Read", null, "read")}
+            {goal(t.turns >= 3 ? "done" : "", "chat", L("बातचीत", "Talk"), pct, "today")}
+            {goal(t.aaah ? "done" : "", "wind", L("तोतो को जगाएँ", "Wake Toto"), null, "aaah")}
+            {goal(t.read ? "done" : "", "book", L("पढ़ें", "Read"), null, "read")}
           </div>
           {rxLine && (
             <div style={{ textAlign: "center", marginTop: 10 }}>
               <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides")].filter(Boolean).join(" · ")}</span>
             </div>
           )}
-          <div className="card weekcard" style={{ display: "none" }}>
-            <h3><Ic n="sun" s={20} /> This week</h3>
-            <div className="dots7">
-              {Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); const k = dayKey(dt); return (
-                <div key={k}><i className={S.days[k] ? "on" : ""}>{S.days[k] ? "✓" : ""}</i>{["S", "M", "T", "W", "T", "F", "S"][dt.getDay()]}</div>
-              ); })}
-            </div>
-          </div>
         </div>
       </div>
     </>

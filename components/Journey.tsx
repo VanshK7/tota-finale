@@ -17,27 +17,6 @@ export default function Journey() {
     { id: "melody", icn: "wave", b: "Melody Voice", s: "", done: t.melody, rx: !!S.rx.melody },
     { id: "breath", icn: "leaf", b: "Calm Breathing", s: "", done: t.breath, rx: !!S.rx.breath },
   ];
-  // Adaptive pick: badge the one exercise that helps most today.
-  // Doctor's plan first, then weakest skill, then what you have not done lately.
-  const recent = S.sessions.slice(-40);
-  const avgLoud = (() => { const xs = recent.filter((s) => s.loud != null).map((s) => s.loud as number); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; })();
-  const avgPause = (() => { const xs = recent.filter((s) => s.pause != null).map((s) => s.pause as number); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; })();
-  const lastDone = (src: string) => { const s = [...recent].reverse().find((x) => x.src === src); return s ? s.d : null; };
-  const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  const score = (id: string) => {
-    let sc = 0;
-    if (nodes.find((n) => n.id === id)?.rx) sc += 100;
-    if ((id === "loud" || id === "aaah") && (avgLoud == null || avgLoud < 45)) sc += 30;
-    if (id === "breath" && avgPause != null && avgPause > 8) sc += 25;
-    const ld = lastDone(id);
-    if (!ld || ld < yesterday) sc += 20;
-    return sc;
-  };
-  const pick = (() => {
-    const todo = nodes.filter((n) => !n.done && n.id !== "today");
-    if (!todo.length) return null;
-    return todo.reduce((a, b) => (score(b.id) > score(a.id) ? b : a)).id;
-  })();
   let curSet = false;
   return (
     <>

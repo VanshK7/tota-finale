@@ -1,12 +1,12 @@
 "use client";
-import { getStore, emit, persist, save, toast, buzz, streak, dayKey, Phase, FlowBeat } from "./store";
+import { getStore, emit, persist, save, toast, buzz, streak, dayKey, ensureToday, Phase, FlowBeat } from "./store";
 import { L, hasDeva, normT, sleep, clamp } from "./helpers";
-import { react } from "../components/BirdArt"
+import { react } from "../components/BirdArt";
 import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, startLiveLoop, warmLine } from "./audio";
+import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop, warmLine } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
-import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
+import { OFFER, PLANTED, PLANTED_TOPIC, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -83,6 +83,7 @@ async function sayFlow() {
 }
 
 export function startTalk() {
+  ensureToday();
   const st = getStore();
   st.ui.flow = { step: "ask", plan: planFor(0), idx: 0, cyc: 0 };
   openerTurn = (openerTurn + 1) % 3;
@@ -128,8 +129,8 @@ async function speakGame(id: string) {
   const prompt = gamePrompt(id, lang);
   if (!prompt) return;
   if (!introSaid) {
+    if (!(await speak(INTRO[lang], vlang, setPhase))) return;
     introSaid = true;
-    await speak(INTRO[lang], vlang, setPhase);
     if (getStore().ui.sub !== id) return;
   }
   await speak(prompt, vlang, setPhase);
@@ -139,13 +140,16 @@ export async function flowAnswer(text: string) {
   const st = getStore(); const S = st.S; const f = st.ui.flow;
   const t = (text || "").trim();
   stopSpeaking();
-  if (f.step === "offer") {
-    if (t) { st.ui.me = t; S.today.turns++; save(); }
+  if (f.step === "offer" || f.step === "game") {
+    if (t) { st.ui.me = t; S.today.turns++; save(); checkDone(); }
     const g = t ? routeGame(t) : null;
     if (g) return flowGame(g);
+    if (f.step === "game") { emit(); return; }
     return nextCycle();
   }
   if (f.step !== "ask") return;
+  const beat = f.plan[f.idx];
+  if (beat && beat.kind === "memory") S.lastTopic = PLANTED_TOPIC[beat.mem % PLANTED_TOPIC.length];
   if (t) { st.ui.me = t; S.today.turns++; save(); checkDone(); }
   const next = f.idx + 1;
   if (next < f.plan.length) {
@@ -234,7 +238,9 @@ export async function talk() {
       onStop: (c) => { st.ui.stopCtl = c; },
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
-    st.ui.stopCtl = null; setPhase("thinking");
+    st.ui.stopCtl = null;
+    if (rec.why === "cancel") { busy = false; setPhase("idle"); return; }
+    setPhase("thinking");
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
@@ -244,8 +250,10 @@ export async function talk() {
       heard = (res && res.text) || "";
       const words = normT(heard).split(" ").filter(Boolean).length;
       const m = measures(rec, words); saveSession(m, { src: "talk" });
-      st.ui.lastMeasure = m;
-    } catch { /* ignore */ }
+    } catch (e) {
+      console.warn("listen failed, continuing the flow without a transcript", e);
+      if (e instanceof CapError) toast(e.message);
+    }
     busy = false; setPhase("idle");
     await flowAnswer(heard);
   } catch (e) {
@@ -253,7 +261,7 @@ export async function talk() {
     if (e instanceof CapError) setSay(e.message);
     else if (e instanceof NoKeyError)
       setSay(L("आवाज़ और बातचीत अभी बंद है।", "Voice and chat are resting. The games still work.", "Voice aur chat abhi band hai. Games chalte rahenge."));
-    else if (e && ((e as DOMException).name === "NotAllowedError" || (e as DOMException).name === "NotFoundError"))
+    else if (isMicDenied(e))
       setSay(L("माइक चालू कीजिए, फिर बात करते हैं।", "Please allow the mic, then we can talk.", "Mic on kijiye, phir baat karte hain."));
     else setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?", "Kuch gadbad ho gayi. Ek baar phir try kijiye?"));
   }
@@ -261,18 +269,20 @@ export async function talk() {
 }
 
 export function checkDone() {
+  ensureToday();
   const st = getStore(); const t = st.S.today;
   if (t.turns >= 3 && t.aaah && t.read && !t.celebrated) {
     t.celebrated = true; st.S.days[dayKey()] = true; save();
     st.ui.ruffleAt = Date.now(); emit();
-    setTimeout(() => { st.ui.confettiAt = Date.now(); st.ui.sheet = { kind: "celebrate" }; buzz([30, 60, 30] as unknown as number); emit(); }, 900);
+    setTimeout(() => { st.ui.confettiAt = Date.now(); st.ui.sheet = { kind: "celebrate" }; buzz([30, 60, 30]); emit(); }, 900);
   }
 }
 
 export function go(t: string) {
   react("hop");
   const st = getStore();
-  stopSpeaking(); setPhase("idle");
+  ensureToday();
+  cancelRecording(); stopSpeaking(); setPhase("idle");
   const isExercise = ["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t);
   if (isExercise) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }

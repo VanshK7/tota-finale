@@ -1,5 +1,5 @@
 "use client";
-import { useToto, getStore, emit } from "@/lib/store";
+import { useToto, getStore, emit, ensureToday } from "@/lib/store";
 import { go } from "@/lib/actions";
 import { Ic } from "@/lib/icons";
 import { L } from "@/lib/helpers";
@@ -42,6 +42,22 @@ export default function App() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   const confettiRef = useRef<HTMLCanvasElement>(null);
+
+  // A tablet left open overnight must start the new day clean when it is picked up.
+  useEffect(() => {
+    const onShow = () => { if (!document.hidden) ensureToday(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+
+  // Toto's celebratory ruffle plays for a moment. The class toggles; the tree is not re-keyed.
+  const [ruffling, setRuffling] = useState(false);
+  useEffect(() => {
+    if (!ui.ruffleAt) return;
+    setRuffling(true);
+    const t = setTimeout(() => setRuffling(false), 1300);
+    return () => clearTimeout(t);
+  }, [ui.ruffleAt]);
 
   const confetti = useCallback(() => {
     react("celebrate");
@@ -95,7 +111,7 @@ export default function App() {
   const v = ui.sub || ui.tab;
 
   return (
-    <div id="phone" data-theme={theme} className={(listeningCls ? "listening " : "") + (ui.ruffleAt ? "ruffle" : "")} key={ui.ruffleAt ? "r" + ui.ruffleAt : "nr"}>
+    <div id="phone" data-theme={theme} className={(listeningCls ? "listening " : "") + (ruffling ? "ruffle" : "")}>
       <main id="app">
         {!S.onboarded ? <Landing />
           : v === "today" ? <Today />

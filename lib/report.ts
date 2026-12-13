@@ -1,16 +1,22 @@
-import { getStore } from "./store";
+import { getStore, dayKey, addDays } from "./store";
 
 function esc(s: string) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
-function spark(values: (number | null | undefined)[], color: string): string {
-  const xs = values.map((v) => (v == null ? null : v));
+/* Days with a finished day among the last seven calendar days, today included. */
+export function activeDaysThisWeek(days: Record<string, boolean>): number {
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (days[dayKey(addDays(-i))]) n++;
+  return n;
+}
+
+function spark(xs: (number | null)[], color: string): string {
   const nums = xs.filter((v): v is number => v != null);
   if (!nums.length) return "";
   const min = Math.min(...nums), max = Math.max(...nums), span = max - min || 1;
   const W = 220, H = 44;
   const pts = xs.map((v, i) => (v == null ? null : `${((i / Math.max(xs.length - 1, 1)) * W).toFixed(1)},${(H - 4 - ((v - min) / span) * (H - 8)).toFixed(1)}`));
   const line = pts.filter(Boolean).join(" ");
-  const dots = pts.map((p, i) => (p ? `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="2.4" fill="${color}"/>` : "")).join("");
+  const dots = pts.map((p) => (p ? `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="2.4" fill="${color}"/>` : "")).join("");
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>${dots}</svg>`;
 }
 
@@ -50,8 +56,8 @@ export function buildReportHtml(): string {
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
   const t = S.today;
-  const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
-  const weekActive = Object.keys(S.days || {}).filter((k) => S.days[k]).slice(-7).length;
+  const exDone = [t.aaah && "Long aaah", t.read && "Read Aloud", t.fluency && "Name Things", t.loud && "Strong Voice", t.melody && "Melody Voice", t.breath && "Calm Breathing"].filter(Boolean).join(", ") || "none yet today";
+  const weekActive = activeDaysThisWeek(S.days);
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
@@ -93,17 +99,6 @@ export function buildReportHtml(): string {
   <div class="trend"><div><b>Pauses per minute</b><small>average ${fmt(pause, "/min")}, fewer is better</small></div>${spark(byDay.map((r) => r.pause), "#FF9A1F")}<span class="tag ${trendWord(ps1, ps2, true).includes("good") ? "good" : trendWord(ps1, ps2, true).includes("watch") ? "watch" : ""}">${trendWord(ps1, ps2, true)}</span></div>
   <div class="trend"><div><b>Breath support (aaah)</b><small>average ${fmt(aaah, " s")}</small></div>${spark(byDay.map((r) => r.aaah), "#7A4FD6")}<span class="tag">${trendWord(aa1, aa2)}</span></div>
   <p class="fine">Toto measures loudness, pace and pauses quietly during practice and conversation. This is wellness tracking, not a diagnosis or treatment. Please discuss any change with the care team. Demo build: sample history plus real sessions from this device.</p>
-  <script>window.print&&setTimeout(()=>window.print(),400)</script>
   </body></html>`;
   return html;
-}
-
-// Desktop-friendly path kept for anywhere a new tab is still wanted. The in-app
-// viewer is what the button uses, because mobile browsers block popups and a blob
-// navigation there throws away the app.
-export function openDoctorReport() {
-  const url = URL.createObjectURL(new Blob([buildReportHtml()], { type: "text/html" }));
-  const w = window.open(url, "_blank");
-  if (!w) window.location.href = url;
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

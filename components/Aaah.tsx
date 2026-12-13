@@ -2,7 +2,7 @@
 import { useToto, dayKey, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
-import { record, measures, unlockAudio } from "@/lib/audio";
+import { record, measures, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
@@ -46,6 +46,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         },
       });
       stopRef.current = null; setRec(false);
+      if (r.why === "cancel") { runRef.current = false; return; }
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
       if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
@@ -60,7 +61,11 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
         if (best || sec >= 8) { confetti(); buzz(20); }
       }
-    } catch { setRec(false); setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch (e) {
+      setRec(false);
+      setMsg(isMicDenied(e) ? L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")
+        : L("कुछ गड़बड़ हुई, फिर टैप कीजिए", "Something went wrong, tap to retry", "Kuch gadbad hui, phir tap kijiye"));
+    }
     runRef.current = false;
   };
 

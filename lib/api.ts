@@ -15,7 +15,8 @@ export const api = async (p: string, o: RequestInit = {}) => {
     try { const j = await r.json(); if (j && j.error) msg = String(j.error); } catch { /* ignore */ }
     throw new CapError(msg);
   }
-  if (r.status === 401 || r.status === 403) throw new NoKeyError();
+  // 503 is the proxy saying the server has no gate token: same "voice is resting" path.
+  if (r.status === 401 || r.status === 403 || r.status === 503) throw new NoKeyError();
   return r;
 };
 
