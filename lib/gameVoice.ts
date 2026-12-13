@@ -5,9 +5,9 @@ import type { Lang } from "./talkflow";
 export type GameId = "aaah" | "read" | "fluency" | "loud" | "melody" | "breath";
 
 export const INTRO: Record<Lang, string> = {
-  hi: "अच्छा, गेम खेलते हैं?",
-  hinglish: "Achha, game khelte hain?",
-  en: "Good, let's play a game.",
+  hi: "अच्छा, आवाज़ की एक छोटी कसरत करते हैं?",
+  hinglish: "Achha, awaaz ki ek chhoti exercise karte hain?",
+  en: "Good, let's do a short voice exercise.",
 };
 
 export const GAME_TEXT: Record<GameId, Record<Lang, string>> = {
