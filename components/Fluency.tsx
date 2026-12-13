@@ -5,6 +5,7 @@ import { go } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio, isMicDenied } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, L } from "@/lib/helpers";
+import Skip from "./Skip";
 import { MicSvg } from "@/lib/icons";
 import { useRef, useState } from "react";
 
@@ -79,6 +80,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
           )}
         </div>
       </div>
+      <Skip from="fluency" />
     </>
   );
 }

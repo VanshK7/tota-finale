@@ -6,6 +6,7 @@ import { getMic, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
+import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
 
 /* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!
@@ -40,7 +41,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [pos, setPos] = useState(0.15);
-  const [res, setRes] = useState<{ total: number; best: boolean } | null>(null);
+  const [res, setRes] = useState<{ total: number } | null>(null);
   const [rec, setRec] = useState(false);
   const runRef = useRef(false);
   const aliveRef = useRef(true);
@@ -83,13 +84,12 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       }
       try { src.disconnect(); } catch { /* already disconnected */ }
       if (!aliveRef.current) { document.documentElement.style.setProperty("--l", "0"); runRef.current = false; return; }
-      const best = total > (S.melodyBest || 0);
-      if (best) S.melodyBest = total;
+      if (total > (S.melodyBest || 0)) S.melodyBest = total;
       S.today.melody = true; persist();
       S.sessions.push({ d: dayKey(), loud: null, pace: null, pause: null, sample: false, src: "melody", melody: total });
       save();
-      setRes({ total, best });
-      setMsg(total >= 18 ? L("क्या सुर है!", "What a melody!", "Kya sur hai!") : total >= 9 ? L("बढ़िया ग्लाइड।", "Lovely glide.", "Badhiya glide.") : L("अच्छी शुरुआत। अगली बार थोड़ा और खींचिए।", "Good start. Stretch a little more next time.", "Achhi shuruaat. Agli baar thoda aur kheenchiye."));
+      setRes({ total });
+      setMsg(total >= 18 ? L("क्या सुर है!", "What a melody!", "Kya sur hai!") : total >= 9 ? L("बढ़िया ग्लाइड।", "Lovely glide.", "Badhiya glide.") : L("बहुत बढ़िया कोशिश।", "Lovely effort.", "Bahut badhiya koshish."));
       if (total >= 18) { confetti(); buzz(20); }
     } catch (e) {
       if (aliveRef.current) setMsg(isMicDenied(e) ? L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")
@@ -119,8 +119,8 @@ export default function Melody({ confetti }: { confetti: () => void }) {
           <div className="melside">
             <div className="melround">{res ? L("पूरा", "done", "poora") : rec ? L(`ग्लाइड ${round} / ${GLIDES}`, `glide ${round} of ${GLIDES}`, `glide ${round} / ${GLIDES}`) : L(`${GLIDES} ग्लाइड`, `${GLIDES} glides`, `${GLIDES} glide`)}</div>
             <div className="meldots">{Array.from({ length: GLIDES }, (_, i) => <span key={i} className={"meld" + (res || round > i ? " on" : "")} />)}</div>
-            <div className="miclabel">{msg ?? L("टैप कीजिए, फिर नीचे से ऊपर ले जाइए", "Tap, then glide low to high", "Tap kijiye, phir neeche se upar le jaiye")}{res?.best ? " " + L("नया रिकॉर्ड!", "New best!", "Naya record!") : ""}</div>
-            {res ? <div className="loudbest">{res.total} {L("सेमीटोन का ग्लाइड", "semitones of glide", "semitone ka glide")}</div> : S.melodyBest ? <div className="loudbest">{L("सबसे अच्छा", "Best", "Sabse achha")}: {S.melodyBest} {L("सेमीटोन", "semitones", "semitone")}</div> : null}
+            <div className="miclabel">{msg ?? L("टैप कीजिए, फिर नीचे से ऊपर ले जाइए", "Tap, then glide low to high", "Tap kijiye, phir neeche se upar le jaiye")}</div>
+            {res ? <div className="loudbest">{res.total} {L("सेमीटोन का ग्लाइड", "semitones of glide", "semitone ka glide")}</div> : null}
             <button className={"mic" + (rec ? " rec" : "")} style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start melody voice">
               <span className="lvl"></span><MicSvg />
             </button>
@@ -128,6 +128,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
         </div>
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, SPEAK OUT! से प्रेरित।", "Voice practice inspired by SPEAK OUT!", "Awaaz ka abhyas, SPEAK OUT! se prerit.")}</div>
+      <Skip from="melody" />
     </>
   );
 }

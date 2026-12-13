@@ -6,13 +6,14 @@ import { record, measures, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
+import Skip from "./Skip";
 import { useRef, useState } from "react";
 
 /* Wake Toto (inspired by the Dec 7 team call, judged against the old balloon).
    Toto is asleep. One long, loud "aaah" is the alarm: he stirs, wakes, and
    flies higher for every second it is held. 10 seconds is the daily goal.
-   Same honest core as before (held seconds, personal best), more delight.
-   A game, never a measure. Encouraging only, no failure states. */
+   Held seconds are saved for the care team; the patient never sees a comparison
+   with a past result. Encouraging only, no failure states. */
 const TARGET = 10;
 
 export default function Aaah({ confetti }: { confetti: () => void }) {
@@ -32,7 +33,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     let ticks = 0;
     try {
       const r = await record({
-        noSpeechMs: 8000, maxMs: 30000,
+        noSpeechMs: 15000, maxMs: 30000,
         onStop: (c) => { stopRef.current = c; },
         onLevel: (_l, _t, v) => {
           if (v) ticks++;
@@ -49,17 +50,16 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { runRef.current = false; return; }
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more, a little louder?"); }
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी नींद में है। एक बार और?", "Toto is still sleepy. Once more?", "Toto abhi neend mein hai. Ek baar aur?")); }
       else {
-        const best = sec > S.aaahBest; if (best) S.aaahBest = sec;
+        if (sec > S.aaahBest) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
         S.sessions.push({ d: dayKey(), aaah: sec, loud: m ? m.loud : null, sample: false });
         persist(); checkDone();
         setRes(sec.toFixed(1) + "s");
-        setMsg(best ? <b style={{ fontSize: 22 }}>New best! Toto flew {sec.toFixed(1)} seconds</b>
-          : sec >= TARGET ? <b style={{ fontSize: 22 }}>Wide awake! {sec.toFixed(1)} seconds</b>
+        setMsg(sec >= TARGET ? <b style={{ fontSize: 22 }}>Wide awake! {sec.toFixed(1)} seconds</b>
           : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
-        if (best || sec >= 8) { confetti(); buzz(20); }
+        if (sec >= TARGET) { confetti(); buzz(20); }
       }
     } catch (e) {
       setRec(false);
@@ -89,8 +89,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>
-        <div className="fine">{L("आपका सबसे अच्छा", "Your best", "Aapka sabse achha")}: {S.aaahBest.toFixed(1)} {L("सेकंड", "seconds", "second")}</div>
       </div>
+      <Skip from="aaah" />
     </>
   );
 }

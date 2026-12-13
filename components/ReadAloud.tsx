@@ -6,7 +6,8 @@ import { go, checkDone } from "@/lib/actions";
 import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, wdist, sleep, L } from "@/lib/helpers";
-import { Ic, MicSvg } from "@/lib/icons";
+import { MicSvg } from "@/lib/icons";
+import Skip from "./Skip";
 import { useRef, useState } from "react";
 
 // Four sentences per language: two about the person's own day, one about family,
@@ -23,7 +24,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [rec, setRec] = useState(false);
   const [busyCls, setBusyCls] = useState(false);
-  const [marks, setMarks] = useState<("ok" | "miss" | null)[]>([]);
+  const [marks, setMarks] = useState<("ok" | null)[]>([]);
   const [res, setRes] = useState<{ stars: number } | null>(null);
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
@@ -51,10 +52,10 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       const out = await listen(r, lk === "en" ? "en-IN" : "hi-IN");
       const heard = [...new Set([out.engines?.sarvam, out.engines?.gemini, out.text].filter(Boolean).flatMap((x: string) => normT(x).split(" ")))];
       const ref = sentence.split(" "); let ok = 0;
-      const newMarks: ("ok" | "miss")[] = ref.map((w) => {
+      const newMarks: ("ok" | null)[] = ref.map((w) => {
         const hit = heard.some((h) => wdist(normT(w), h) < 0.34);
         if (hit) ok++;
-        return hit ? "ok" : "miss";
+        return hit ? "ok" : null;
       });
       for (let i = 0; i < newMarks.length; i++) {
         const ii = i;
@@ -95,9 +96,6 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         <div id="rres">
           {res && (
             <>
-              <div className="stars">
-                {[1, 2, 3].map((i) => (<b key={i} className={i <= res.stars ? "" : "off"}><Ic n="star" s={40} /></b>))}
-              </div>
               <div className="big">{L(["अच्छा प्रयास!", "बहुत अच्छा पढ़ा!", "शानदार!"][res.stars - 1], ["Good effort!", "Great reading!", "Wonderful!"][res.stars - 1], ["Achha prayas!", "Bahut achha padha!", "Shandar!"][res.stars - 1])}</div>
             </>
           )}
@@ -106,6 +104,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       <div className="center" style={{ marginTop: 12 }}>
         <button className="btn ghost" onClick={() => { S.readIdx++; persist(); setMarks([]); setRes(null); setMsg(null); }}>{L("अगला वाक्य →", "Next sentence →", "Agla vakya →")}</button>
       </div>
+      <Skip from="read" />
     </>
   );
 }

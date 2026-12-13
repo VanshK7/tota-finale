@@ -5,6 +5,7 @@ import { go } from "@/lib/actions";
 import { record, unlockAudio, meterLevel } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import BirdArt, { react } from "./BirdArt";
+import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
 
 /* Calm Breathing: 4 in, 2 hold, 6 out. Steady breath is the base of a steady voice.
@@ -23,7 +24,7 @@ const stepLabel = (k: Label) =>
   : k === "out" ? L("साँस छोड़िए", "Breathe out", "Saans chhodiye")
   : k === "calibrate" ? L("कमरा सुन रहे हैं", "Listening to your room", "Kamra sun rahe hain")
   : k === "done" ? L("शाबाश। पाँच शांत साँसें पूरी हुईं।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein poori hui.")
-  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths. Toto barely heard you - try a slow, steady whoosh next time.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
+  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
   : L("शुरू करने के लिए टैप कीजिए", "Tap to begin", "Shuru karne ke liye tap kijiye");
 const CYCLES = 5;
 const TOTAL_S = CYCLES * (4 + 2 + 6);
@@ -142,6 +143,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>{L("हो गया", "Done", "Ho gaya")}</button>}
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("स्थिर साँस से आवाज़ स्थिर रहती है।", "Steady breath supports a steady speaking voice.", "Sthir saans se awaaz sthir rehti hai.")}</div>
+      <Skip from="breath" />
     </>
   );
 }
