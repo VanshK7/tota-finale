@@ -48,20 +48,17 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
         return;
       }
       const m = await analyse(r.blob);
-      /* Pitch and loudness are two separate measurements, so each claim has to be
-         true on its own. The day is marked on the attempt, not on the verdict: a
-         flat reading still counts as practice done. */
-      const semiMoved = m.semi >= 2, dbMoved = m.db >= 6;
-      setMsg(semiMoved && dbMoved
-        ? L("वाह, आवाज़ ऊपर-नीचे चली, और ज़ोर भी बदला।", "Lovely, your voice rose and fell, and the loudness changed too.", "Wah, awaaz upar-neeche chali, aur zor bhi badla.")
-        : semiMoved
-          ? L("वाह, आवाज़ ऊपर-नीचे चली।", "Lovely, your voice rose and fell.", "Wah, awaaz upar-neeche chali.")
-          : dbMoved
-            ? L("ज़ोर ऊपर-नीचे चला। अब सुर को भी चलने दीजिए।", "The loudness moved. Now let the pitch move too.", "Zor upar-neeche chala. Ab sur ko bhi chalne dijiye.")
-            : L("अच्छा प्रयास। इस बार ज़रा ऊपर-नीचे करके बोलिए।", "Nice try. This time let your voice rise and fall a little.", "Achha prayas. Is baar zara upar-neeche karke boliye."));
+      /* Only pitch is claimed to the person. Any ordinary sentence swings in loudness by more
+         than a few dB, so "the loudness moved" would be true almost every time and mean
+         nothing. Loudness is still recorded for the Reports tab, as an approximate reading.
+         The day is marked on the attempt, not the verdict: a flat reading still counts. */
+      const moved = m.semi >= 3;
+      setMsg(moved
+        ? L("वाह, आवाज़ ऊपर-नीचे चली।", "Lovely, your voice rose and fell.", "Wah, awaaz upar-neeche chali.")
+        : L("अच्छा प्रयास। इस बार ज़रा ऊपर-नीचे करके बोलिए।", "Nice try. This time let your voice rise and fall a little.", "Achha prayas. Is baar zara upar-neeche karke boliye."));
       S.sessions.push({ d: dayKey(), loud: null, sample: false, src: "prosody", prosodySemi: m.semi, prosodyDb: m.db });
       S.today.prosody = true; persist(); checkDone(); setTried(true);
-      if (semiMoved || dbMoved) { setHappy(true); confetti(); }
+      if (moved) { setHappy(true); confetti(); }
     } catch (e) {
       console.warn("voice movement failed", e);
       setRec(false);
