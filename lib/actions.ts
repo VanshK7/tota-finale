@@ -414,6 +414,7 @@ export async function talk() {
   try {
     setPhase("listening");
     const rec = await record({
+      tag: { kind: "talk" },
       onStop: (c) => { st.ui.stopCtl = c; },
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
@@ -425,6 +426,7 @@ export async function talk() {
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     const { v, late } = await hearBoth(rec);
+    rec.annotate?.({ heard: v.text });
     if (late) void late.then((t) => raiseLate(t, v.text));
     if (v.text) saveSession(measures(rec, normT(v.text).split(" ").filter(Boolean).length), { src: "talk" });
     busy = false;

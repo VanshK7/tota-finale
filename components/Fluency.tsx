@@ -38,6 +38,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
     setRec(true); setRes(null); setMsg(L("बोलते रहिए…", "Keep going…", "Bolte rahiye…"));
     try {
       const r = await record({
+        tag: { kind: "fluency", prompt: c.en },
         vad: false, fixedMs: 20000,
         onLevel: (lv, _t, _v, el) => {
           setTime(String(Math.max(0, 20 - Math.floor(el / 1000))));
@@ -50,6 +51,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       if (!aliveRef.current) { runRef.current = false; return; }
       const toks = [...new Set(normT(out.text || "").split(" ").filter((w) => w.length > 1))];
       const n = toks.length, m = measures(r, n); saveSession(m, { src: "fluency" });
+      r.annotate?.({ heard: out.text || "", note: n + " different words in 20 s" });
       S.today.fluency = true; S.fluIdx++; persist();
       setRes({ n, toks });
       setMsg(L("नई श्रेणी के लिए वापस जाइए", "Go back for a new category", "Nayi category ke liye wapas jaiye"));

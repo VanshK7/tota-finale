@@ -41,7 +41,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     const held: number[] = [];
     try {
       const r = await record({
-        raw: true, noSpeechMs: 15000, maxMs: 30000,
+        raw: true, noSpeechMs: 15000, maxMs: 30000, tag: { kind: "aaah" },
         onStop: (c) => { stopRef.current = c; },
         onLevel: (l, _t, v) => {
           if (v) { ticks++; held.push(l); }
@@ -58,6 +58,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { runRef.current = false; return; }
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
+      r.annotate?.({ note: sec < 1 ? "Aaah under 1 s" : "Held aaah for " + sec.toFixed(1) + " s" });
       if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = REST_PX + "px"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी नींद में है। एक बार और?", "Toto is still sleepy. Once more?", "Toto abhi neend mein hai. Ek baar aur?")); }
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;

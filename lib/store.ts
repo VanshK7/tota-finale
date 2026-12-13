@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Ledger } from "./planner";
 import type { CareAlert } from "./safety";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean; noteId?: string };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; aaahSteady?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
@@ -22,6 +22,7 @@ export type S = {
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string;
   ledger: Ledger; alerts: CareAlert[];
+  carePlanRev?: number;
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
@@ -134,7 +135,13 @@ function loadS(): S {
 }
 
 let resetting = false;
-export const save = () => { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
+let persisted: (() => void) | null = null;
+export const onPersist = (cb: () => void) => { persisted = cb; };
+export const save = () => {
+  if (resetting) return;
+  try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ }
+  persisted?.();
+};
 
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
@@ -170,8 +177,23 @@ export const toast = (msg: string) => {
   setTimeout(() => { store.toasts = store.toasts.filter((t) => t.id !== id); emit(); }, 2600);
 };
 export const buzz = (p: number | number[] = 12) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } };
-export const resetDemo = () => {
+let eraseRemote: (() => Promise<boolean>) | null = null;
+export const onReset = (cb: () => Promise<boolean>) => { eraseRemote = cb; };
+const ERASE_WAIT_MS = 4000;
+const ERASE_FAILED = {
+  hi: "थेरेपिस्ट के सर्वर से मिटाया नहीं जा सका। इंटरनेट देखकर फिर कोशिश करें।",
+  en: "Could not erase it from the therapist's server. Check the internet and try again.",
+  hinglish: "Therapist ke server se mita nahi paaye. Internet dekhkar phir try karein.",
+};
+export const resetDemo = async () => {
   resetting = true;
+  const never = new Promise<boolean>((r) => setTimeout(() => r(false), ERASE_WAIT_MS));
+  const erased = await Promise.race([eraseRemote ? eraseRemote() : Promise.resolve(true), never]).catch(() => false);
+  if (!erased) {
+    resetting = false;
+    toast(ERASE_FAILED[store.S.lang]);
+    return;
+  }
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   window.location.reload();
 };
@@ -184,3 +206,5 @@ export function useToto(): Store {
   );
   return store;
 }
+
+if (typeof window !== "undefined" && !window.location.pathname.startsWith("/therapist")) import("./care").then((m) => m.startCare()).catch((e) => console.warn("care link not started", e));

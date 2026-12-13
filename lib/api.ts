@@ -1,6 +1,8 @@
 "use client";
 import { L } from "./helpers";
 
+export const REQUEST_TIMEOUT_MS = 25000;
+
 export class NoKeyError extends Error {
   constructor() { super("no-access-key"); }
 }
@@ -22,7 +24,7 @@ export const api = async (p: string, o: RequestInit = {}) => {
 };
 
 export const post = async (p: string, body: unknown, signal?: AbortSignal) => {
-  const r = await api(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: signal ?? AbortSignal.timeout(25000) });
+  const r = await api(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!r.ok) throw new Error(p + " " + r.status);
   return r.json();
 };
@@ -31,7 +33,7 @@ export async function listen(rec: { blob: Blob }, lang = "unknown") {
   const fd = new FormData();
   fd.append("audio", rec.blob, "a." + (rec.blob.type.includes("mp4") ? "m4a" : "webm"));
   fd.append("lang", lang);
-  const r = await api("listen", { method: "POST", body: fd, signal: AbortSignal.timeout(25000) });
+  const r = await api("listen", { method: "POST", body: fd, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!r.ok) throw new Error("listen " + r.status);
   return r.json();
 }

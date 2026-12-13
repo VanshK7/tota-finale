@@ -1,5 +1,6 @@
-import { getStore, dayKey, addDays } from "./store";
-import { L, exName } from "./helpers";
+import { getStore, dayKey, addDays, freshToday } from "./store";
+import type { Today, Session } from "./store";
+import { L, exName, withLang } from "./helpers";
 
 function esc(s: string) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -57,8 +58,17 @@ function trendWord(first: number[], second: number[], lowerBetter = false): Tren
 
 const tag = (t: Trend) => `<span class="tag ${t.tone}">${esc(t.label)}</span>`;
 
-export function buildReportHtml(): string {
-  const S = getStore().S;
+export type ReportSource = {
+  name: string; lang: "hi" | "hinglish" | "en"; sessions: Session[]; days: Record<string, boolean>; today: Today;
+  aaahBest: number; loudBest: number; melodyBest: number; ts?: number;
+};
+
+export function buildReportHtml(source?: ReportSource): string {
+  const S: ReportSource = source ?? getStore().S;
+  return withLang(S.lang, () => renderReport(S));
+}
+
+function renderReport(S: ReportSource): string {
   const days = [...new Set(S.sessions.map((s) => s.d))].sort().slice(-14);
   const byDay = days.map((d) => {
     const ss = S.sessions.filter((x) => x.d === d);
@@ -72,14 +82,14 @@ export function buildReportHtml(): string {
   const loud = col("loud"), pace = col("pace"), pause = col("pause"), aaah = col("aaah");
   const half = (a: number[]) => [a.slice(0, Math.ceil(a.length / 2)), a.slice(Math.ceil(a.length / 2))];
   const [lh1, lh2] = half(loud), [pc1, pc2] = half(pace), [ps1, ps2] = half(pause), [aa1, aa2] = half(aaah);
-  const t = S.today;
+  const t = S.today.d === dayKey() ? S.today : freshToday();
   const exDone = [t.aaah && L("लंबा आआआ", "Long aaah", "Lamba aaah"), t.read && exName("read"), t.oromotor && exName("oromotor"), t.fluency && exName("fluency"), t.prosody && exName("prosody"), t.loud && exName("loud"), t.melody && exName("melody"), t.breath && exName("breath")].filter(Boolean).join(", ") || L("आज अभी कोई नहीं", "none yet today", "aaj abhi koi nahi");
   const lastOf = (src: string) => [...S.sessions].reverse().find((x) => x.src === src && !x.sample);
   const lastBreath = lastOf("breath"), lastMelody = lastOf("melody"), lastProsody = lastOf("prosody");
   const lastSteady = [...S.sessions].reverse().find((x) => x.aaahSteady != null && !x.sample);
   const weekActive = activeDaysThisWeek(S.days);
   const fmt = (a: number[], u: string) => (a.length ? `${Math.round(a.reduce((x, y) => x + y, 0) / a.length)}${u}` : "-");
-  const today = new Date().toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date(S.ts ?? Date.now()).toLocaleDateString(S.lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   const html = `<!doctype html><html lang="${S.lang === "hi" ? "hi" : "en"}"><head><meta charset="utf-8"><title>${L("तोतो की आवाज़ रिपोर्ट", "Toto voice report", "Toto voice report")}</title><style>
   body{font-family:-apple-system,'Inter',system-ui,sans-serif;color:#1D1D1F;max-width:640px;margin:32px auto;padding:0 20px}
@@ -101,7 +111,7 @@ export function buildReportHtml(): string {
     .trend b{display:inline;font-size:14.5px} .trend small{display:inline;margin-left:6px;font-size:12.5px}
     .trend svg{width:150px;height:30px}
     .tag{font-size:11.5px;padding:2px 7px;white-space:nowrap}
-    .row{font-size:14px;gap:10px} .row b{flex:0 0 auto} .row span{text-align:right}
+    .row{font-size:14px;gap:10px} .row b{flex:0 1 auto} .row span{text-align:right}
   }
   @media print{body{margin:0}}</style></head><body>
   <h1>${L("हफ़्ते की आवाज़ रिपोर्ट", "Weekly voice report", "Weekly voice report")}</h1>

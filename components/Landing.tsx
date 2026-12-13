@@ -2,6 +2,7 @@
 import { useToto } from "@/lib/store";
 import { begin, pickLang } from "@/lib/actions";
 import { L } from "@/lib/helpers";
+import { careStatus } from "@/lib/care";
 import { useState } from "react";
 import Stage from "./Stage";
 
@@ -46,7 +47,11 @@ export default function Landing() {
         <button className="btn green big" data-act="begin" style={{ minWidth: 230 }} onClick={() => begin(name)}>
           {L("शुरू करें", "Begin", "Shuru karein")} &rarr;
         </button>
-        <p className="fine" style={{ maxWidth: 320 }}>{L("आपकी आवाज़ समझने के लिए भेजी जाती है। तोतो छोटे नोट्स रखती है, रिकॉर्डिंग नहीं।", "Your voice is sent to be understood. Toto keeps short notes, not recordings.", "Aapki awaaz samajhne ke liye bheji jaati hai. Toto chhote notes rakhti hai, recording nahi.")}</p>
+        <p className="fine" style={{ maxWidth: 320 }}>{careStatus() === null ? L("आपकी आवाज़ समझने के लिए भेजी जाती है।", "Your voice is sent to be understood.", "Aapki awaaz samajhne ke liye bheji jaati hai.") : careStatus() ? L(
+          "आपकी आवाज़ समझने के लिए भेजी जाती है। रिकॉर्डिंग सँभालकर रखी जाती हैं, ताकि आपके थेरेपिस्ट उन्हें सुन सकें।",
+          "Your voice is sent to be understood. Your recordings are kept so your therapist can listen to them.",
+          "Aapki awaaz samajhne ke liye bheji jaati hai. Recordings sambhal ke rakhi jaati hain, taaki aapke therapist unhe sun saken.",
+        ) : L("आपकी आवाज़ समझने के लिए भेजी जाती है। तोतो छोटे नोट्स रखती है, रिकॉर्डिंग नहीं।", "Your voice is sent to be understood. Toto keeps short notes, not recordings.", "Aapki awaaz samajhne ke liye bheji jaati hai. Toto chhote notes rakhti hai, recording nahi.")}</p>
       </div>
     </div>
   );
