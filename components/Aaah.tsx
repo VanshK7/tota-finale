@@ -69,7 +69,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     runRef.current = false;
   };
 
-  const pose = res ? "flying" : time < 0.8 ? "sleeping" : time < 2.5 ? "waking" : "flying";
+  const pose = res ? "flying" : time < 0.8 ? "sleeping" : time < 2.5 ? "stretching" : "flying";
 
   return (
     <>
@@ -80,7 +80,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
         <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
         <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: "15%", transition: "bottom .15s linear, transform .3s", width: 176 }}>
-          <BirdArt pose={pose as "sleeping" | "waking" | "flying"} width={176} />
+          <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={176} />
         </div>
         <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
       </div>
