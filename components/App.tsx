@@ -9,7 +9,6 @@ import Landing from "./Landing";
 import Today from "./Today";
 import Journey from "./Journey";
 import Memories from "./Memories";
-import Family from "./Family";
 import Aaah from "./Aaah";
 import ReadAloud from "./ReadAloud";
 import Melody from "./Melody";
@@ -20,13 +19,17 @@ import Prosody from "./Prosody";
 import Fluency from "./Fluency";
 import Sheets from "./Sheets";
 
+type Label = { icn: string; hi: string; en: string; hing: string };
 const TABS = [
   { id: "today", icn: "sun", hi: "आज", en: "Today", hing: "Aaj" },
   { id: "play", icn: "play", hi: "खेल", en: "Games", hing: "Games" },
   { id: "memory", icn: "heart", hi: "यादें", en: "Memories", hing: "Yaadein" },
-  { id: "family", icn: "users", hi: "परिवार", en: "Family", hing: "Parivaar" },
 ];
-const tabLabel = (t: (typeof TABS)[number]) => L(t.hi, t.en, t.hing);
+const PAGES: (Label & { href: string })[] = [
+  { href: "/family", icn: "users", hi: "परिवार", en: "Family", hing: "Family" },
+  { href: "/therapist", icn: "clip", hi: "थेरेपिस्ट", en: "Therapist", hing: "Therapist" },
+];
+const tabLabel = (t: Label) => L(t.hi, t.en, t.hing);
 
 export default function App() {
   const { S, ui, toasts } = useToto();
@@ -118,7 +121,6 @@ export default function App() {
           : v === "today" ? <Today />
           : v === "play" ? <Journey />
           : v === "memory" ? <Memories />
-          : v === "family" ? <Family />
           : v === "aaah" ? <Aaah confetti={confetti} />
           : v === "read" ? <ReadAloud confetti={confetti} />
           : v === "loud" ? <Loud confetti={confetti} />
@@ -138,6 +140,11 @@ export default function App() {
             <button key={t.id} className={ui.tab === t.id && !ui.sub ? "on" : ""} onClick={() => { setNavOpen(false); go(t.id); }}>
               <Ic n={t.icn} s={22} /><b>{tabLabel(t)}</b>
             </button>
+          ))}
+          {PAGES.map((p) => (
+            <a key={p.href} href={p.href} onClick={() => setNavOpen(false)}>
+              <Ic n={p.icn} s={22} /><b>{tabLabel(p)}</b>
+            </a>
           ))}
         </div>
       </nav>

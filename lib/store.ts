@@ -21,13 +21,13 @@ export type S = {
   mem: Mem[]; chat: ChatMsg[];
   today: Today;
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
-  famMode?: string; lastTopic?: string;
+  lastTopic?: string;
   ledger: Ledger; alerts: CareAlert[];
   carePlanRev?: number;
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
-  confirm: Confirm; famMode: string; wstep: number;
+  confirm: Confirm; wstep: number;
   pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null;
   /* true while Toto is speaking from the offline script instead of the AI */
@@ -151,7 +151,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
+    wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
   },
   toasts: [],
 };
