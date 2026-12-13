@@ -8,7 +8,7 @@ import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, wdist, sleep, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import Skip from "./Skip";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Four sentences per language: two about the person's own day, one about family,
 // one articulation line. Plain and short, nothing clinical, nothing promised.
@@ -28,6 +28,8 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
   const [res, setRes] = useState<{ stars: number } | null>(null);
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
   const stopRef = useRef<{ stop: () => void } | null>(null);
   const pool = SENTENCES[lk];
   const sentence = pool[S.readIdx % pool.length];
@@ -50,6 +52,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       setMsg(L("सुन रहे हैं…", "Listening…", "Sun rahe hain…"));
       if (!r.spoke) { setMsg(L("एक बार फिर, थोड़ा ज़ोर से", "Once more, a bit louder", "Ek baar phir, thoda zor se")); setBusyCls(false); runRef.current = false; return; }
       const out = await listen(r, lk === "en" ? "en-IN" : "hi-IN");
+      if (!aliveRef.current) { runRef.current = false; return; }
       const heard = [...new Set([out.engines?.sarvam, out.engines?.gemini, out.text].filter(Boolean).flatMap((x: string) => normT(x).split(" ")))];
       const ref = sentence.split(" "); let ok = 0;
       const newMarks: ("ok" | null)[] = ref.map((w) => {
@@ -65,6 +68,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       const m = measures(r, normT(out.text).split(" ").length); saveSession(m, { src: "read" });
       S.today.read = true; persist();
       await sleep(ref.length * 140 + 200);
+      if (!aliveRef.current) { runRef.current = false; return; }
       setRes({ stars });
       setMsg(L("फिर पढ़ने के लिए टैप कीजिए", "Tap to read again", "Phir padhne ke liye tap kijiye"));
       setBusyCls(false);

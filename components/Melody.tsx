@@ -2,7 +2,7 @@
 import { useToto, persist, buzz, save, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { getMic, unlockAudio, isMicDenied } from "@/lib/audio";
+import { getMic, unlockAudio, isMicDenied, stopSpeaking } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { pitchOf, pitchSpan } from "@/lib/vocal";
@@ -29,12 +29,13 @@ export default function Melody({ confetti }: { confetti: () => void }) {
 
   const play = async () => {
     if (runRef.current) return;
-    runRef.current = true; unlockAudio(); buzz();
+    runRef.current = true; unlockAudio(); stopSpeaking(); buzz();
     setRec(true); setRes(null); setMsg(L("सीटी जैसी आवाज़ में ऊपर ले जाइए", "Glide up, like a little siren", "Seeti jaisi awaaz mein upar le jaiye"));
     let total = 0;
     let AC: AudioContext | null = null;
     try {
       const stream = await getMic(true);
+      if (!aliveRef.current) { runRef.current = false; return; }
       AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const ctx = AC;
       if (ctx.state === "suspended") ctx.resume().catch(() => {});
@@ -60,7 +61,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
         });
         if (!aliveRef.current) break;
         total += Math.round(pitchSpan(heard, 0.05, 0.95, 6));
-        if (g < GLIDES - 1) { setMsg(L("और एक बार", "And once more", "Aur ek baar")); await new Promise((r) => setTimeout(r, 1200)); }
+        if (g < GLIDES - 1) { setMsg(L("और एक बार", "And once more", "Aur ek baar")); await new Promise((r) => setTimeout(r, 1200)); if (!aliveRef.current) break; }
       }
       try { src.disconnect(); } catch { /* already disconnected */ }
       if (!aliveRef.current) { document.documentElement.style.setProperty("--l", "0"); runRef.current = false; return; }

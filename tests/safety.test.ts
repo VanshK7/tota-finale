@@ -111,3 +111,12 @@ describe("alerts", () => {
     expect(a.ts).toBe(5);
   });
 });
+
+describe("review fixes: phrases that used to slip past", () => {
+  const urgent = ["I fell out of bed", "I have fallen in the kitchen", "I've fallen", "I am choking on my food", "I cannot swallow my water", "please help me", "call an ambulance", "madad kijiye", "I never had chest pain like this", "I am not feeling well chest pain", "I want to hurt myself", "main mar jana chahta hoon"];
+  for (const t of urgent) test("urgent: " + t, () => expect(detectFlag(t)?.level).toBe("urgent"));
+  const concern = ["I am not feeling well today", "I do not feel well", "I have a terrible headache", "mujhe bahut bukhar hai", "koi dard ho raha hai"];
+  for (const t of concern) test("concern: " + t, () => expect(detectFlag(t)).not.toBeNull());
+  const fine = ["I fell out with my brother years ago", "I fell asleep early", "can you help me with my phone", "no chest pain today", "koi dard nahi hai", "I have fallen in love with this song", "don't have any pain"];
+  for (const t of fine) test("not flagged: " + t, () => expect(detectFlag(t)).toBeNull());
+});

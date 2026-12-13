@@ -7,7 +7,7 @@ import { record, measures, saveSession, speak, unlockAudio, getMic, player, stop
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
 import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./planner";
-import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, BadReply, type PromptIn, type Reply } from "./prompt";
+import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, STYLE_WHY, BadReply, type PromptIn, type Reply } from "./prompt";
 import { detectFlag, makeAlert, whoToTell, URGENT_LINES, CARE_LINES, type Flag } from "./safety";
 import { candidates, fromChat } from "./memory";
 
@@ -55,6 +55,8 @@ export function setSay(text: string) { const st = getStore(); st.ui.say = text; 
    Megha's scripted line is spoken instead and the screen says so. */
 let sitting: Sitting = freshSitting();
 let convGen = 0;
+/* What the last turn was, so a language switch repeats a safety message as a safety message. */
+let lastKind: "urgent" | "care" | null = null;
 let inflight: AbortController | null = null;
 const AI_TIMEOUT_MS = 15000;
 const langOf = (): Lang => (getStore().S.lang || "hinglish") as Lang;
@@ -92,7 +94,7 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
   const { S } = getStore(); const lang = langOf();
   const input: PromptIn = {
     name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, flag, family: careNames().family,
-    recent: S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
+    recent: fresh ? [] : S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
   };
   const msgs = fresh ? [] : S.chat.slice(-8).map((m) => ({ role: m.role, content: m.text }));
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") msgs.push({ role: "user", content: heard || "[continue]" });
@@ -108,11 +110,24 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
         console.warn("chat call failed, trying once more", e);
         continue;
       }
-      const r = stripStyle(normaliseScripts(parseReply(raw, lang), lang));
+      let r: Reply;
+      try { r = normaliseScripts(parseReply(raw, lang), lang); }
+      catch (e) {
+        if (!(e instanceof BadReply) || attempt === 1) throw e;
+        why = e.message || "the answer was not in the right shape";
+        continue;
+      }
       why = lintReply(r, lang, { safety: !!flag });
       if (!why) return r;
       console.warn("reply rejected:", why, r.reply);
-      if (attempt === 1 && isSoftFail(why)) return r;
+      if (attempt === 1) {
+        /* After one retry, symbols are removed and length or script slips are let through.
+           Every hard rule (medicine, claims, banned lines) was already checked first. */
+        if (why === STYLE_WHY) {
+          const c = stripStyle(r);
+          if (!lintReply(c, lang, { safety: !!flag })) return c;
+        } else if (isSoftFail(why)) return r;
+      }
     }
     throw new BadReply(why ?? "rejected");
   } finally { clearTimeout(timer); }
@@ -154,7 +169,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
   if (flag?.level === "urgent") {
     const lang = langOf(), text = URGENT_LINES[lang];
     S.chat.push({ role: "assistant", text }); S.chat = S.chat.slice(-40);
-    st.ui.scripted = false; st.ui.flow = { step: "ask" };
+    st.ui.scripted = false; st.ui.flow = { step: "ask" }; lastKind = "urgent";
     save(); setSay(text);
     await speak(lang === "hinglish" ? URGENT_LINES.hi : text, voiceOf(), setPhase);
     return;
@@ -181,6 +196,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
   } finally { if (inflight === ctl) inflight = null; }
   if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
 
+  lastKind = beat.kind === "care" ? "care" : null;
   const rec = recordBeat(beat, mems, day, sitting, S.ledger);
   sitting = rec.sitting; S.ledger = rec.ledger;
   st.ui.scripted = out.reply === null; if (out.reply) st.ui.scriptWhy = "";
@@ -226,15 +242,24 @@ export function flowGame(kind: "loud" | "breath") {
    old-language history is left out so the model is not pulled back into it. */
 async function reVoice(gen: number) {
   const st = getStore();
+  const lang = langOf();
   const beat: Beat = st.ui.flow.step === "offer" ? { kind: "offer" } : { kind: "followup" };
-  const said = "[The person just changed the app language. Say again, in the language you are now speaking, what you were just saying. One or two short sentences.]";
+  const prev = [...st.S.chat].reverse().find((m) => m.role === "assistant")?.text ?? st.ui.say ?? "";
+  const said = `[The person just changed the app language. Here is what you just said: "${prev}". Say the same thing again, in the language you are now speaking, in one or two short sentences. Do not add anything new.]`;
   setPhase("thinking");
   const ctl = new AbortController();
   inflight = ctl;
   let out: Spoken;
   try {
-    const r = await generate(beat, null, said, null, beat.kind !== "offer", ctl, true);
-    out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+    if (lastKind) {
+      /* A fall or a health remark is never improvised a second time. */
+      const t = (lastKind === "urgent" ? URGENT_LINES : CARE_LINES)[lang];
+      const v = (lastKind === "urgent" ? URGENT_LINES : CARE_LINES)[lang === "hinglish" ? "hi" : lang];
+      out = { text: t, speakText: v, voice: voiceOf(), mood: "warm", reply: null };
+    } else {
+      const r = await generate(beat, null, said, null, false, ctl, true);
+      out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+    }
   } catch (e) {
     if (gen !== convGen) return;
     console.warn("language re-say failed, using the script", e);
@@ -250,9 +275,7 @@ async function reVoice(gen: number) {
 /* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
   const st = getStore();
-  const s = st.ui.flow.step;
-  cancelConversation();
-  if (s === "ask" || s === "offer") { stopSpeaking(); setPhase("idle"); }
+  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
   /* The line already on screen is in the old language. Toto says it again in the new one. */
   if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) void reVoice(convGen);
 }

@@ -153,27 +153,33 @@ const SENT_CLAIMS: RegExp[] = [
   /\bsent\b[^.!?]{0,20}\b(?:message|alert|word|note|text)\b/iu,
   /\bhas been (?:told|informed|notified|alerted)\b/iu,
   /\bbata (?:di|diya)\b|\bbataya\b|\bbata rahi\b|\bsoochit\b|\bbhej(?:a|di|diya)?\b/iu,
-  /बता\s?दी(?![\p{L}\p{M}])|बता\s?दिया|बता रही|बताया|सूचित|भेज/u,
+  /बता\s?दी(?![\p{L}\p{M}])|बता\s?दिया|बता रही|बता रहा|बताया|सूचित|भेज|मैसेज कर|संदेश/u,
+  /\bbata (?:raha|dun(?:ga|gi)|dung[ai])\b|\bmessage (?:kar|bhej)\b|\bsandesh\b/iu,
+  /\b(?:contacted|reached out|shared (?:it |this )?with|(?:we|i) (?:have |had )?(?:told|informed|notified|alerted))\b/iu,
+  /बता\s?दूँगी|बता\s?दूंगी|बता\s?दूँगा|बता\s?दूंगा/u,
 ];
 const claimsSent = (text: string): boolean => {
   const t = text.replace(/[\u2019\u2018]/g, "'");
   return SENT_CLAIMS.some((re) => re.test(t));
 };
-const DOSE = /\b\d+\s?(?:mg|ml|mcg|tablets?|pills?|goli|goliyan|capsules?)\b|\b(?:paracetamol|crocin|ibuprofen|aspirin|levodopa|syndopa|dose|dosage)\b|गोली|खुराक/iu;
+const DOSE = /\b\d+\s?(?:mg|ml|mcg|tablets?|pills?|goli|goliyan|capsules?)\b|\b(?:tablets?|pills?|capsules?|medicines?|medications?|dawa|dawai|goli|goliyan|paracetamol|crocin|dolo|ibuprofen|aspirin|levodopa|carbidopa|sinemet|syndopa|madopar|pramipexole|ropinirole|dose|dosage)\b|गोली|खुराक|दवा|दवाई/iu;
 
 /* Returns why a reply must not be spoken, or null when it is fine. */
+export const STYLE_WHY = "emoji, asterisks or stage directions";
 export function lintReply(r: Reply, lang: Lang, o: { wordLimit?: number; safety?: boolean } = {}): string | null {
   const text = r.reply + " " + r.speak;
-  if (FORBIDDEN_STYLE.test(text)) return "emoji, asterisks or stage directions";
+  /* Hard rules first, so a cosmetic slip can never hide a claim that someone was told. */
+  if (o.safety && /[?？]/.test(text)) return "a question during a safety reply";
+  if (o.safety && claimsSent(text)) return "claims a message was sent";
   const low = text.toLowerCase();
   for (const b of [...BANNED, ...BANNED_LOCAL]) if (low.includes(b.toLowerCase())) return "banned phrase: " + b;
   if (DOSE.test(text)) return "medicine or dose";
+  if (!r.reply.trim() || !r.speak.trim()) return "empty reply";
+  if (FORBIDDEN_STYLE.test(text)) return STYLE_WHY;
   if (lang === "en" && DEVA.test(r.reply)) return "wrong script for English";
   if (lang === "hinglish" && DEVA.test(r.reply)) return "Devanagari in a Hinglish reply";
   if (lang === "hinglish" && !DEVA.test(r.speak)) return "Hinglish voice line is not Devanagari";
   if (lang === "hi" && !DEVA.test(r.reply)) return "Hindi reply without Devanagari";
   if (wordCount(r.reply) > (o.wordLimit ?? 40) || wordCount(r.speak) > (o.wordLimit ?? 40) + 10) return "too long";
-  if (o.safety && /[?？]/.test(r.reply + r.speak)) return "a question during a safety reply";
-  if (o.safety && claimsSent(text)) return "claims a message was sent";
   return null;
 }

@@ -2,7 +2,7 @@
 import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { record, unlockAudio, meterLevel } from "@/lib/audio";
+import { record, unlockAudio, meterLevel, cancelRecording } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import BirdArt, { react } from "./BirdArt";
 import Skip from "./Skip";
@@ -48,12 +48,15 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const micOkRef = useRef(false);
   const stopRecRef = useRef<(() => void) | null>(null);
   const longestRef = useRef(0);
+  const runRef = useRef(false);
+  const readyRef = useRef(false);
 
-  const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; };
+  const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; cancelRecording(); };
   useEffect(() => () => { stopRef.current = true; stopRecording(); }, []);
 
   const run = async (withMic: boolean) => {
-    if (running) return;
+    if (runRef.current) return;
+    runRef.current = true; readyRef.current = false;
     stopRef.current = false; setRunning(true); setDone(false); setCycles(0); setHeard([]); setPct(0); buzz();
     unlockAudio();
     ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false; longestRef.current = 0;
@@ -63,6 +66,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         raw: true, vad: false, fixedMs: (TOTAL_S + 3) * 1000,
         onStop: (c) => { stopRecRef.current = () => c.cancel(); },
         onLevel: (lv, _t, _v, el) => {
+          readyRef.current = true;
           if (el < 1000) { // calibration second
             ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
             return;
@@ -74,7 +78,13 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       }).catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
     } else setMicState("off");
 
-    if (withMic) { setLabel("calibrate"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
+    if (withMic) {
+      /* The permission prompt can take as long as the person likes. The room is only
+         listened to, and the circle only starts, once the microphone is really open. */
+      setLabel("calibrate");
+      for (let i = 0; i < 600 && !stopRef.current && micOkRef.current && !readyRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+    }
 
     let heardCount = 0;
     for (let c = 0; c < CYCLES && !stopRef.current; c++) {
@@ -105,7 +115,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       setLabel(micOkRef.current && heardCount === 0 ? "doneQuiet" : "done");
       confetti(); buzz(20);
     } else setLabel("idle");
-    setRunning(false);
+    setRunning(false); runRef.current = false;
   };
 
   return (

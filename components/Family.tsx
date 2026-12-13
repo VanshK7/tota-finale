@@ -147,12 +147,12 @@ export default function Family() {
       </div>
       <div className="card">
         <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
-        <p>Toto will gently remind them in conversation.</p>
+        <p>Saved to Toto&#39;s memory book and the care summary. Toto does not bring health notes up in chat on his own.</p>
         <div className="note">
           <input maxLength={140} placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
-            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind them of this"); setDocNote(""); }
+            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Saved to the care summary"); setDocNote(""); }
           }}>Add</button>
         </div>
       </div>

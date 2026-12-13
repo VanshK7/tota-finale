@@ -36,6 +36,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setMsg(L("आआआ… बोलते रहिए", "Aaaaah… keep it going", "Aaaaah… bolte rahiye"));
     let ticks = 0;
+    setTime(0);
+    if (birdRef.current) birdRef.current.style.bottom = REST_PX + "px";
     const held: number[] = [];
     try {
       const r = await record({

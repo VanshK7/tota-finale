@@ -13,7 +13,7 @@ export default function Today() {
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
+  useEffect(() => { if (S.onboarded && (ui.flow.step === "idle" || !ui.say)) startTalk(); }, []);
   // Pre-fetch the scripted lines for this language in the background: the demo
   // must never wait on a network round trip for a line we already have.
   useEffect(() => { if (S.onboarded) warmPool(S.lang); }, [S.onboarded, S.lang]);

@@ -10,4 +10,5 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app ./
 EXPOSE 3000
-CMD ["sh", "-c", "bun --bun run start -p 3001 & exec bun deploy/edge.mjs"]
+ENV SPAWN_NEXT=1
+CMD ["bun", "deploy/edge.mjs"]

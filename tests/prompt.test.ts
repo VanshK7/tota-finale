@@ -176,3 +176,21 @@ describe("safety replies never claim a message was sent", () => {
     expect(lintReply(parseReply({ reply: "Kaun jeeta, aapko yaad hai?", speak: "कौन जीता, आपको याद है?" }, "hinglish"), "hinglish")).toContain("banned");
   });
 });
+
+describe("lintReply: hard rules beat cosmetic ones", () => {
+  const mk = (reply: string, speak = reply) => ({ reply, speak, mood: "warm", lang: "hinglish", memory: [], topic: "", reaction: "" }) as never;
+  test("a sent-claim is caught even when the script is also wrong", () => {
+    expect(lintReply(mk("Please rest, I sent a message to Aarav right now.", "Please rest, I sent a message to Aarav right now."), "hinglish", { safety: true })).toBe("claims a message was sent");
+  });
+  test("medicine words are caught without a digit", () => {
+    expect(lintReply(mk("Ek goli le lijiye.", "एक गोली ले लीजिए।"), "hinglish")).toBe("medicine or dose");
+    expect(lintReply(mk("Take a tablet now.", "Take a tablet now."), "en")).toBe("medicine or dose");
+  });
+  test("Hindi and Hinglish sent-claims", () => {
+    expect(lintReply(mk("Maine Aarav ko message kar diya.", "मैंने आरव को मैसेज कर दिया।"), "hinglish", { safety: true })).toBe("claims a message was sent");
+    expect(lintReply(mk("Main abhi bata raha hoon.", "मैं अभी बता रहा हूँ।"), "hinglish", { safety: true })).toBe("claims a message was sent");
+  });
+  test("an empty reply is rejected", () => {
+    expect(lintReply(mk("", ""), "en")).toBe("empty reply");
+  });
+});

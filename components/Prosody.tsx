@@ -1,9 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
-import { record, unlockAudio } from "@/lib/audio";
+import { record, unlockAudio, isMicDenied } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import { trackFrames, pitchSpan, loudnessSpanDb } from "@/lib/vocal";
@@ -21,8 +21,9 @@ type Measure = { semi: number; db: number };
 
 async function analyse(blob: Blob): Promise<Measure> {
   const ac = new AudioContext();
-  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
-  await ac.close();
+  let buf: AudioBuffer;
+  try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); }
+  finally { void ac.close(); }
   const frames = trackFrames(buf.getChannelData(0), buf.sampleRate);
   return { semi: pitchSpan(frames.map((x) => x.f0)), db: loudnessSpanDb(frames) };
 }
@@ -35,6 +36,8 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
   const [happy, setHappy] = useState(false);
   const [tried, setTried] = useState(false);
   const runRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
   const play = async () => {
     if (runRef.current) return;
@@ -42,12 +45,14 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
     setMsg(L("बोलिए… जैसे रोज़ बोलते हैं।", "Speak… the way you usually do.", "Boliye… jaise roz bolte hain."));
     try {
       const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000 });
+      if (r.why === "cancel" || !aliveRef.current) return;
       setRec(false);
       if (!r.spoke) {
         setMsg(L("आवाज़ नहीं आई। एक बार फिर बोलिए।", "Nothing came through. Say it once more.", "Awaaz nahi aayi. Ek baar phir boliye."));
         return;
       }
       const m = await analyse(r.blob);
+      if (!aliveRef.current) return;
       /* Only pitch is claimed to the person. Any ordinary sentence swings in loudness by more
          than a few dB, so "the loudness moved" would be true almost every time and mean
          nothing. Loudness is still recorded for the Reports tab, as an approximate reading.
@@ -61,9 +66,12 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
       if (moved) { setHappy(true); confetti(); }
     } catch (e) {
       console.warn("voice movement failed", e);
+      if (!aliveRef.current) return;
       setRec(false);
-      setMsg(L("माइक नहीं चल रहा। माइक की अनुमति दीजिए, फिर दोबारा दबाइए।", "The mic is not working. Allow the microphone, then tap again.", "Mic nahi chal raha. Mic ki anumati dijiye, phir dobara dabaiye."));
-    } finally { setBusy(false); runRef.current = false; }
+      setMsg(isMicDenied(e)
+        ? L("माइक नहीं चल रहा। माइक की अनुमति दीजिए, फिर दोबारा दबाइए।", "The mic is not working. Allow the microphone, then tap again.", "Mic nahi chal raha. Mic ki anumati dijiye, phir dobara dabaiye.")
+        : L("रिकॉर्डिंग समझ नहीं आई। एक बार फिर बोलिए।", "I could not read that recording. Please try once more.", "Recording samajh nahi aayi. Ek baar phir boliye."));
+    } finally { if (aliveRef.current) setBusy(false); runRef.current = false; }
   };
 
   return (

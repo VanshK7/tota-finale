@@ -7,7 +7,7 @@ import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, L } from "@/lib/helpers";
 import Skip from "./Skip";
 import { MicSvg } from "@/lib/icons";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const CATS = [
   { hi: "फलों के नाम", hing: "Phalon ke naam", en: "Fruits" },
@@ -25,6 +25,8 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
   const [res, setRes] = useState<{ n: number; toks: string[] } | null>(null);
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
   // Pinned for this visit: the saved index moves on once a round finishes, and the
   // category on screen must not change under the result.
   const [catIdx] = useState(S.fluIdx);
@@ -45,6 +47,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { runRef.current = false; return; }
       setRec(false); setBusyCls(true); setMsg(L("गिन रहे हैं…", "Counting…", "Gin rahe hain…"));
       const out = await listen(r);
+      if (!aliveRef.current) { runRef.current = false; return; }
       const toks = [...new Set(normT(out.text || "").split(" ").filter((w) => w.length > 1))];
       const n = toks.length, m = measures(r, n); saveSession(m, { src: "fluency" });
       S.today.fluency = true; S.fluIdx++; persist();

@@ -17,6 +17,11 @@ export const rmsOf = (buf: Float32Array): number => {
    window is quiet or not clearly periodic. */
 export function pitchOf(buf: Float32Array, sr: number, minRms = 0.015): number | null {
   if (rmsOf(buf) < minRms) return null;
+  /* A phone microphone often carries a constant offset, which would bias the autocorrelation. */
+  let mean = 0;
+  for (let i = 0; i < buf.length; i++) mean += buf[i];
+  mean /= buf.length;
+  if (Math.abs(mean) > 1e-4) { const c = new Float32Array(buf.length); for (let i = 0; i < buf.length; i++) c[i] = buf[i] - mean; buf = c; }
   const minD = Math.max(2, Math.floor(sr / 400)), maxD = Math.min(Math.floor(sr / 70), (buf.length >> 1) - 1);
   if (maxD <= minD + 1) return null;
   const r = new Float64Array(maxD + 2);
@@ -43,9 +48,9 @@ export function pitchOf(buf: Float32Array, sr: number, minRms = 0.015): number |
   return best > 0 && bestV > 0.4 ? sr / refine(best) : null;
 }
 
-/* A recording cut into overlapping 40 ms windows, each with its loudness and pitch. */
+/* A recording cut into 40 ms windows, one every 20 ms,, each with its loudness and pitch. */
 export function trackFrames(data: Float32Array, sr: number, minRms = 0.003): Frame[] {
-  const frame = Math.round(sr * 0.04), hop = Math.round(sr * 0.05);
+  const frame = Math.round(sr * 0.04), hop = Math.round(sr * 0.02);
   const out: Frame[] = [];
   for (let i = 0; i + frame <= data.length; i += hop) {
     const w = data.subarray(i, i + frame);
