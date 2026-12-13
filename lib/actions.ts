@@ -4,7 +4,7 @@ import { L, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
 import { post, listen, listen2, readingOf, NoKeyError, CapError } from "./api";
 import { gather, judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop } from "./audio";
+import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop, clipUrl, loadClips } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
 import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./planner";
@@ -68,6 +68,7 @@ export function cancelConversation() {
   convGen++;
   if (inflight) inflight.abort();
   inflight = null;
+  stopSpeaking();
 }
 
 function careNames() {
@@ -134,11 +135,38 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
   } finally { clearTimeout(timer); }
 }
 
-function scriptedFor(beat: Beat, fact: string | null, heard: string): Spoken {
+function scriptedFor(beat: Beat, fact: string | null, heard: string, turn = sitting.turn): Spoken {
   const lang = langOf();
-  const text = scriptedLine(beat, lang, partOfDay(), sitting.turn, heard, fact);
+  const text = scriptedLine(beat, lang, partOfDay(), turn, heard, fact);
   const speakText = beat.kind === "care" && lang === "hinglish" ? CARE_LINES.hi : text;
   return { text, speakText, voice: voiceOf(), mood: "warm", reply: null };
+}
+
+function scriptWhyOf(e: unknown, aborted: boolean): string {
+  if (e instanceof CapError) return "service busy";
+  if (e instanceof NoKeyError) return "AI off";
+  if (e instanceof BadReply) return "reply rejected: " + e.message;
+  return aborted ? "slow connection" : "no connection";
+}
+
+async function speakWithFallback(out: Spoken, fallback: Spoken | null, gen: number): Promise<void> {
+  const st = getStore();
+  let canFallback = false;
+  if (out.reply !== null && fallback) {
+    await loadClips();
+    if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+    canFallback = Boolean(clipUrl(fallback.speakText, fallback.voice));
+  }
+  let ttsFailed = false;
+  await speak(out.speakText, out.voice, setPhase, canFallback ? { onError: () => { ttsFailed = true; } } : undefined);
+  if (!ttsFailed || !fallback || gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+  st.ui.scripted = true;
+  st.ui.scriptWhy = "voice unavailable";
+  const last = st.S.chat[st.S.chat.length - 1];
+  if (last && last.role === "assistant") last.text = fallback.text;
+  else { st.S.chat.push({ role: "assistant", text: fallback.text }); st.S.chat = st.S.chat.slice(-40); }
+  save(); setSay(fallback.text);
+  await speak(fallback.speakText, fallback.voice, setPhase);
 }
 
 /* One turn: take what the person said (or nothing, to open), choose a beat,
@@ -187,17 +215,18 @@ async function runTurn(user: string, o: TurnOpts, gen: number) {
   const said = o.prompt ?? heard;
   const ctl = new AbortController();
   inflight = ctl;
+  const turn = sitting.turn;
   let out: Spoken;
   try {
     const r = await generate(beat, fact, said, flag, askQuestion, ctl);
-    out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+    out = { text: r.reply, speakText: r.lang === "hinglish" ? r.speak : r.reply, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
   } catch (e) {
     if (gen !== convGen) return;
     console.warn("AI reply failed, using the script", e);
-    st.ui.scriptWhy = e instanceof CapError ? "service busy" : e instanceof NoKeyError ? "AI off" : e instanceof BadReply ? "reply rejected: " + e.message : ctl.signal.aborted ? "slow connection" : "no connection";
+    st.ui.scriptWhy = scriptWhyOf(e, ctl.signal.aborted);
     if (e instanceof CapError) toast(e.message);
     else if (e instanceof NoKeyError) toast(L("AI सेवा बंद है, लिखी हुई स्क्रिप्ट चल रही है", "The AI service is off, using the written script", "AI service band hai, likhi hui script chal rahi hai"));
-    out = scriptedFor(beat, fact, said);
+    out = scriptedFor(beat, fact, said, turn);
   } finally { if (inflight === ctl) inflight = null; }
   if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
 
@@ -214,8 +243,8 @@ async function runTurn(user: string, o: TurnOpts, gen: number) {
     if (out.reply.topic) S.lastTopic = out.reply.topic;
   } else if (fact) S.lastTopic = fact.slice(0, 30);
   save(); setSay(out.text); checkDone();
-  if (out.mood === "happy" && beat.kind !== "care") { setPhase("happy"); await sleep(900); if (gen !== convGen) return; }
-  await speak(out.speakText, out.voice, setPhase);
+  if (out.mood === "happy" && beat.kind !== "care") { setPhase("happy"); await sleep(900); if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return; }
+  await speakWithFallback(out, beat.kind === "care" ? null : scriptedFor(beat, fact, said, turn), gen);
 }
 
 export function startTalk() {
@@ -264,18 +293,20 @@ async function reVoice(gen: number) {
       out = { text: t, speakText: v, voice: voiceOf(), mood: "warm", reply: null };
     } else {
       const r = await generate(beat, null, said, null, false, ctl, true);
-      out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+      out = { text: r.reply, speakText: r.lang === "hinglish" ? r.speak : r.reply, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
     }
   } catch (e) {
     if (gen !== convGen) return;
     console.warn("language re-say failed, using the script", e);
+    st.ui.scriptWhy = scriptWhyOf(e, ctl.signal.aborted);
     out = scriptedFor(beat, null, "");
   } finally { if (inflight === ctl) inflight = null; }
   if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
-  st.ui.scripted = out.reply === null;
+  st.ui.scripted = !lastKind && out.reply === null;
+  if (out.reply || lastKind) st.ui.scriptWhy = "";
   st.S.chat.push({ role: "assistant", text: out.text }); st.S.chat = st.S.chat.slice(-40);
   save(); setSay(out.text);
-  await speak(out.speakText, out.voice, setPhase);
+  await speakWithFallback(out, lastKind ? null : scriptedFor(beat, null, ""), gen);
 }
 
 /* A language switch stops what is being said. The next line comes in the new language. */

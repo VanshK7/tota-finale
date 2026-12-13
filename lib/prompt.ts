@@ -144,6 +144,10 @@ export function stripStyle(r: Reply): Reply {
 export const isSoftFail = (why: string) => /^(too long|wrong script|Devanagari|Hinglish voice|Hindi reply)/.test(why);
 
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const sameWords = (a: string, b: string) => {
+  const f = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  return f(a) === f(b);
+};
 
 const BANNED_LOCAL = ["aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
 /* On a health reply Toto may say it flagged the matter, never that anyone was told: nothing is sent. */
@@ -180,6 +184,7 @@ export function lintReply(r: Reply, lang: Lang, o: { wordLimit?: number; safety?
   if (lang === "hinglish" && DEVA.test(r.reply)) return "Devanagari in a Hinglish reply";
   if (lang === "hinglish" && !DEVA.test(r.speak)) return "Hinglish voice line is not Devanagari";
   if (lang === "hi" && !DEVA.test(r.reply)) return "Hindi reply without Devanagari";
+  if ((lang === "en" || lang === "hi") && !sameWords(r.reply, r.speak)) return "voice line does not match reply";
   if (wordCount(r.reply) > (o.wordLimit ?? 40) || wordCount(r.speak) > (o.wordLimit ?? 40) + 10) return "too long";
   return null;
 }
