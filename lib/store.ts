@@ -7,7 +7,7 @@ export type Mem = { fact: string; kind: string; src: string; who: string; fresh?
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; aaahSteady?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
-export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
+export type Confirm = { alts: [string, string] } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
 export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
