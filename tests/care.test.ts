@@ -496,7 +496,7 @@ describe("hardening", () => {
   });
 
   test("a short therapist password stops the care server from starting", () => {
-    expect(() => createCareHandler(config({ therapistPassword: "short" }))).toThrow(/at least 12/);
+    expect(() => createCareHandler(config({ therapistPassword: "short" }))).toThrow(/at least 8/);
   });
 
   test("a bad care setting is logged and leaves the patient app up with the link off", async () => {
