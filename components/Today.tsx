@@ -1,17 +1,19 @@
 "use client";
-import { useToto, streak } from "@/lib/store";
+import { useToto, streak, resetDemo } from "@/lib/store";
 import { go, talk, langCycle, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { L } from "@/lib/helpers";
 import { Ic, MicSvg } from "@/lib/icons";
 import { warmPool } from "@/lib/audio";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Stage from "./Stage";
 
 export default function Today() {
   const { S, ui } = useToto();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
   // Toto opens the talk session himself: one warm question, from the spec's lines.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (S.onboarded && ui.flow.step === "idle") startTalk(); }, []);
+  useEffect(() => { if (S.onboarded && (ui.flow.step === "idle" || !ui.say)) startTalk(); }, []);
   // Pre-fetch the scripted lines for this language in the background: the demo
   // must never wait on a network round trip for a line we already have.
   useEffect(() => { if (S.onboarded) warmPool(S.lang); }, [S.onboarded, S.lang]);
@@ -34,7 +36,7 @@ export default function Today() {
   const g = S.lang === "hi" ? (h < 12 ? "सुप्रभात" : h < 17 ? "नमस्ते" : "शुभ संध्या") : h < 12 ? "Good morning" : h < 17 ? "Hello" : "Good evening";
   const t = S.today;
   const pct = Math.min(100, Math.round((t.turns / 3) * 100));
-  const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody;
+  const rxLine = S.rx.aaah || S.rx.read || S.rx.loud || S.rx.breath || S.rx.melody || S.rx.oromotor || S.rx.prosody;
   const label = S.lang === "hi"
     ? [({ listening: "सुन रही हूँ…", thinking: "सोच रही हूँ…", "speaking-wait": "एक पल…", speaking: "तोतो बोल रही है…", idle: "टैप कीजिए और बोलिए" } as Record<string, string>)[ui.phase] || "टैप कीजिए और बोलिए"]
     : (MIC_LABELS[ui.phase] || MIC_LABELS.idle).split("|");
@@ -66,7 +68,7 @@ export default function Today() {
           {/* The person's line sits above Toto's newest line, so the two bubbles
               always read in the order they were spoken. */}
           <div className="mesec" id="me">{ui.me && <div className="me"><small>{L("आपने कहा", "You said")}</small>{ui.me}</div>}</div>
-          <div className="say" id="say" key={ui.say}><small>Toto</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
+          <div className="say" id="say" key={ui.say}><small>Toto{ui.scripted && <span className="chip sample" style={{ marginLeft: 10, textTransform: "none", letterSpacing: 0 }} title={L("AI अभी जवाब नहीं दे पाया, इसलिए लिखी हुई बात चल रही है", "The AI could not answer, so Toto is using the written script", "AI abhi jawab nahi de paya, isliye likhi hui baat chal rahi hai")}>{L("ऑफ़लाइन स्क्रिप्ट", "Offline script", "Offline script")}{ui.scriptWhy ? ` · ${ui.scriptWhy}` : ""}</span>}</small>{thinking ? <span className="typing" aria-label="Toto is thinking"><i></i><i></i><i></i></span> : (ui.say || "…")}</div>
           <div id="confirm">
             {ui.confirm && (
               <div className="confirm">
@@ -108,11 +110,16 @@ export default function Today() {
           </div>
           {rxLine && (
             <div style={{ textAlign: "center", marginTop: 10 }}>
-              <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides")].filter(Boolean).join(" · ")}</span>
+              <span className="rx"><Ic n="clip" s={15} /> {L("डॉ. मेहता की आज की योजना: ", "Today's plan from Dr. Mehta: ")}{[S.rx.aaah && L("10 सेकंड तक आआआ", "Aaah for 10 seconds"), S.rx.loud && L("एक बार Strong Voice", "Strong Voice once"), S.rx.read && L("एक वाक्य पढ़ें", "read one sentence"), S.rx.breath && L("5 शांत साँसें", "5 calm breaths"), S.rx.melody && L("मेलोडी ग्लाइड", "melody glides"), S.rx.oromotor && L("मुँह की कसरत", "mouth warm-up"), S.rx.prosody && L("आवाज़ की चाल", "voice movement")].filter(Boolean).join(" · ")}</span>
             </div>
           )}
         </div>
       </div>
+      <p className="resetrow">
+        <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
+          {armed ? L("फिर से दबाइए, सब मिट जाएगा", "Tap again to erase everything and restart", "Phir se dabaiye, sab mit jayega") : L("डेमो फिर से शुरू करें", "Restart demo", "Demo phir se shuru karein")}
+        </button>
+      </p>
     </>
   );
 }

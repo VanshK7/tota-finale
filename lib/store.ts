@@ -1,17 +1,18 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import type { Ledger } from "./planner";
+import type { CareAlert } from "./safety";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean };
-export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; sample: boolean; src?: string };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
+export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; aaahSteady?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
-export type FlowBeat = { kind: "opener" | "memory" | "follow"; i: number; mem: number };
-export type Flow = { step: "idle" | "ask" | "offer" | "game"; plan: FlowBeat[]; idx: number; cyc: number };
+export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
-export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; celebrated: boolean };
-export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false });
+export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; oromotor: boolean; prosody: boolean; celebrated: boolean };
+export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, oromotor: false, prosody: false, celebrated: false });
 
 export type S = {
   name: string; onboarded: boolean; lang: "hi" | "hinglish" | "en";
@@ -20,12 +21,15 @@ export type S = {
   today: Today;
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string;
+  ledger: Ledger; alerts: CareAlert[];
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
   confirm: Confirm; famMode: string; wstep: number;
   pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null;
+  /* true while Toto is speaking from the offline script instead of the AI */
+  scripted: boolean; scriptWhy: string;
 };
 
 export const dayKey = (d = new Date()) =>
@@ -55,7 +59,31 @@ export function seed(): S {
     ],
     chat: [], today: freshToday(),
     rx: { aaah: true, read: true, fluency: false }, readIdx: 0, fluIdx: 0,
+    ledger: {}, alerts: [],
   };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/* Keep only well-formed ledger entries from the last 60 days. A bad entry is dropped, never trusted. */
+export function cleanLedger(raw: unknown): Ledger {
+  const out: Ledger = {};
+  if (!isObj(raw)) return out;
+  const cutoff = dayKey(addDays(-60));
+  for (const [k, v] of Object.entries(raw)) {
+    if (isObj(v) && typeof v.day === "string" && DAY.test(v.day) && v.day >= cutoff) out[k] = { day: v.day, n: typeof v.n === "number" && Number.isFinite(v.n) ? v.n : 0 };
+  }
+  return out;
+}
+
+export function cleanAlerts(raw: unknown): CareAlert[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((a): CareAlert[] => {
+    if (!isObj(a) || typeof a.ts !== "number" || typeof a.reason !== "string" || typeof a.heard !== "string" || !Array.isArray(a.to)) return [];
+    if (a.level !== "urgent" && a.level !== "concern") return [];
+    return [{ ts: a.ts, level: a.level, reason: a.reason, heard: a.heard, to: a.to.filter((x): x is string => typeof x === "string"), sent: false }];
+  }).slice(0, 20);
 }
 
 /* Saved state can come from an older build. */
@@ -69,10 +97,12 @@ export function normalizeSaved(raw: unknown): S {
     sessions: Array.isArray(r.sessions) ? r.sessions : base.sessions,
     mem: Array.isArray(r.mem) ? r.mem : base.mem,
     chat: Array.isArray(r.chat) ? r.chat : [],
+    ledger: cleanLedger(r.ledger),
+    alerts: cleanAlerts(r.alerts),
     rx: { ...base.rx, ...(r.rx && typeof r.rx === "object" ? r.rx : {}) },
     today: { ...base.today, ...(r.today && typeof r.today === "object" ? r.today : {}) },
   };
-  s.lang = s.lang || "hinglish";
+  if (s.lang !== "hi" && s.lang !== "hinglish" && s.lang !== "en") s.lang = "hinglish";
   if (s.today.d !== dayKey()) { s.today = freshToday(); s.lastTopic = undefined; }
   return s;
 }
@@ -85,7 +115,8 @@ function loadS(): S {
   return normalizeSaved(raw);
 }
 
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
+let resetting = false;
+export const save = () => { if (resetting) return; try { localStorage.setItem(KEY, JSON.stringify(store.S)); } catch { /* ignore */ } };
 
 export const streak = () => {
   let n = 0, i = store.S.days[dayKey()] ? 0 : 1;
@@ -99,7 +130,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle", plan: [], idx: 0, cyc: 0 },
+    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
   },
   toasts: [],
 };
@@ -122,6 +153,7 @@ export const toast = (msg: string) => {
 };
 export const buzz = (p: number | number[] = 12) => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* ignore */ } };
 export const resetDemo = () => {
+  resetting = true;
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   window.location.reload();
 };

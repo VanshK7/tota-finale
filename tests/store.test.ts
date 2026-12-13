@@ -45,3 +45,32 @@ describe("meterLevel", () => {
     expect(meterLevel(0.2, 0.005)).toBe(1);
   });
 });
+
+import { cleanLedger, cleanAlerts } from "../lib/store";
+import { planBeat, freshSitting } from "../lib/planner";
+
+describe("saved conversation state", () => {
+  test("a malformed ledger entry is dropped, not trusted", () => {
+    const today = dayKey();
+    const l = cleanLedger({ a: "2026-12-12", b: {}, c: { day: "bad", n: 1 }, d: { day: today, n: 2 }, e: { day: "2020-01-01", n: 1 } });
+    expect(Object.keys(l)).toEqual(["d"]);
+  });
+  test("a corrupt save does not crash the planner or make it fixate", () => {
+    const s = normalizeSaved({ ledger: { breakfast: { day: "bad", n: 1 }, x: "y" } });
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const b = planBeat({ part: "morning", day: dayKey(), heard: false, mems: [], ledger: s.ledger, sitting: freshSitting(), rand: Math.random });
+      if (b.kind === "opener") seen.add(b.topic.key);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+  });
+  test("malformed alerts are filtered", () => {
+    expect(cleanAlerts([{ ts: 1 }, "x", { ts: 2, level: "urgent", reason: "a fall", heard: "h", to: ["Meena", 5] }])).toEqual([
+      { ts: 2, level: "urgent", reason: "a fall", heard: "h", to: ["Meena"], sent: false },
+    ]);
+    expect(cleanAlerts("nope")).toEqual([]);
+  });
+  test("an invalid language falls back to Hinglish", () => {
+    expect(normalizeSaved({ lang: "klingon" }).lang).toBe("hinglish");
+  });
+});

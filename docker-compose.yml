@@ -1,0 +1,8 @@
+services:
+  toto:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3200:3000"
+    environment:
+      TOTA_API_UPSTREAM: https://tota-finale.vercel.app

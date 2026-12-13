@@ -1,12 +1,15 @@
 "use client";
-import { getStore, emit, persist, save, toast, buzz, streak, dayKey, ensureToday, Phase, FlowBeat } from "./store";
-import { L, hasDeva, normT, sleep, clamp } from "./helpers";
+import { getStore, emit, persist, save, toast, buzz, dayKey, ensureToday, Phase, Mem } from "./store";
+import { L, normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
-import { KIND_ICON } from "./icons";
 import { post, listen, NoKeyError, CapError } from "./api";
-import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop, warmLine } from "./audio";
+import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
-import { OFFER, PLANTED, PLANTED_TOPIC, callbackText, pickFollow, routeGame, openersFor, memoryFollow, partOfDay } from "./talkflow";
+import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
+import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./planner";
+import { systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, STYLE_WHY, BadReply, type PromptIn, type Reply } from "./prompt";
+import { detectFlag, makeAlert, whoToTell, URGENT_LINES, CARE_LINES, type Flag } from "./safety";
+import { candidates, fromChat } from "./memory";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -19,7 +22,7 @@ export function setPhase(p: Phase) {
   else if (p === "idle") { st.ui.pose = "proud"; armSleep(); }
   else {
     if (sleepTimer) clearTimeout(sleepTimer);
-    if (p === "listening") st.ui.pose = "waking";
+    if (p === "listening") st.ui.pose = "proud";
     else if (p === "thinking") st.ui.pose = "reading";
     else if (p === "speaking") st.ui.pose = "proud";
   }
@@ -45,78 +48,236 @@ export const MIC_LABELS: Record<string, string> = {
 
 export function setSay(text: string) { const st = getStore(); st.ui.say = text; emit(); }
 
-/* ---- talk flow: Megha's spec (Dec 10, 2026) -------------------------------
-   One session = opener, then a saved memory called back, then one follow up
-   built on what the person said, then the choice to keep talking or play.
-   Every line comes from lib/talkflow.ts, so the demo never waits on the model
-   and the memory callback always lands. */
-let openerTurn = 0;
-const langOf = (): "hi" | "hinglish" | "en" => (getStore().S.lang || "hinglish") as "hi" | "hinglish" | "en";
+/* ---- the conversation ------------------------------------------------------
+   Every line comes from the AI. Code decides WHAT to talk about (lib/planner.ts),
+   builds the prompt (lib/prompt.ts), screens the words for danger (lib/safety.ts)
+   and decides what to remember (lib/memory.ts). If the AI fails or is too slow,
+   Megha's scripted line is spoken instead and the screen says so. */
+let sitting: Sitting = freshSitting();
+let convGen = 0;
+/* What the last turn was, so a language switch repeats a safety message as a safety message. */
+let lastKind: "urgent" | "care" | null = null;
+let inflight: AbortController | null = null;
+const AI_TIMEOUT_MS = 15000;
+const langOf = (): Lang => (getStore().S.lang || "hinglish") as Lang;
+const voiceOf = (): "hi" | "en" => (langOf() === "en" ? "en" : "hi");
 
-function planFor(cyc: number): FlowBeat[] {
+/* Abandon whatever turn is in flight: it must not speak, save or burn a topic. */
+export function cancelConversation() {
+  convGen++;
+  if (inflight) inflight.abort();
+  inflight = null;
+}
+
+function careNames() {
+  const mem = getStore().S.mem;
+  return {
+    family: mem.find((m) => m.src === "family")?.who || "your family",
+    doctor: mem.find((m) => m.src === "doctor")?.who || "your doctor",
+  };
+}
+
+/* The alert tool is a mock: it records who would be told and shows it, it sends nothing. */
+function raiseAlert(flag: Flag, heard: string) {
+  const { S } = getStore(); const n = careNames();
+  const alert = makeAlert(flag, heard, whoToTell(flag.level, n.family, n.doctor));
+  S.alerts = [alert, ...S.alerts].slice(0, 20);
+  save();
+  const to = alert.to.join(" + ");
+  toast(L("डेमो अलर्ट: " + to + " (कुछ भेजा नहीं गया)", "Demo alert for " + to + ". Nothing is sent.", "Demo alert: " + to + " (kuch bheja nahi gaya)"));
+}
+
+type Spoken = { text: string; speakText: string; voice: "hi" | "en"; mood: Reply["mood"]; reply: Reply | null };
+
+/* Ask the model once or twice, within one overall time limit. */
+async function generate(beat: Beat, fact: string | null, heard: string, flag: Flag | null, askQuestion: boolean, ctl: AbortController, fresh = false): Promise<Reply> {
+  const { S } = getStore(); const lang = langOf();
+  const input: PromptIn = {
+    name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, flag, family: careNames().family,
+    recent: fresh ? [] : S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
+  };
+  const msgs = fresh ? [] : S.chat.slice(-8).map((m) => ({ role: m.role, content: m.text }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") msgs.push({ role: "user", content: heard || "[continue]" });
+  const timer = setTimeout(() => ctl.abort(), AI_TIMEOUT_MS);
+  try {
+    let why: string | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const system = systemPrompt(input) + (why ? `\nYour last answer broke a rule (${why}). Answer again and obey it.` : "");
+      let raw: unknown;
+      try { raw = await post("chat", { system, messages: msgs }, ctl.signal); }
+      catch (e) {
+        if (ctl.signal.aborted || e instanceof CapError || e instanceof NoKeyError || attempt === 1) throw e;
+        console.warn("chat call failed, trying once more", e);
+        continue;
+      }
+      let r: Reply;
+      try { r = normaliseScripts(parseReply(raw, lang), lang); }
+      catch (e) {
+        if (!(e instanceof BadReply) || attempt === 1) throw e;
+        why = e.message || "the answer was not in the right shape";
+        continue;
+      }
+      why = lintReply(r, lang, { safety: !!flag });
+      if (!why) return r;
+      console.warn("reply rejected:", why, r.reply);
+      if (attempt === 1) {
+        /* After one retry, symbols are removed and length or script slips are let through.
+           Every hard rule (medicine, claims, banned lines) was already checked first. */
+        if (why === STYLE_WHY) {
+          const c = stripStyle(r);
+          if (!lintReply(c, lang, { safety: !!flag })) return c;
+        } else if (isSoftFail(why)) return r;
+      }
+    }
+    throw new BadReply(why ?? "rejected");
+  } finally { clearTimeout(timer); }
+}
+
+function scriptedFor(beat: Beat, fact: string | null, heard: string): Spoken {
   const lang = langOf();
-  return [
-    { kind: "opener", i: (cyc + openerTurn) % openersFor(lang, partOfDay()).length, mem: 0 },
-    { kind: "memory", i: 0, mem: cyc % PLANTED[lang].length },
-    { kind: "follow", i: 0, mem: 0 },
-  ];
+  const text = scriptedLine(beat, lang, partOfDay(), sitting.turn, heard, fact);
+  const speakText = beat.kind === "care" && lang === "hinglish" ? CARE_LINES.hi : text;
+  return { text, speakText, voice: voiceOf(), mood: "warm", reply: null };
 }
 
-export function flowLineText(): string {
-  const st = getStore(); const f = st.ui.flow; const lang = langOf();
-  if (f.step === "offer") return OFFER[lang];
-  if (f.step !== "ask") return "";
-  const b = f.plan[f.idx];
-  if (!b) return "";
-  if (b.kind === "opener") { const pool = openersFor(lang, partOfDay()); return pool[b.i % pool.length]; }
-  if (b.kind === "memory") return callbackText(lang, b.mem, f.cyc);
-  const memBeat = f.plan.find((x) => x.kind === "memory");
-  return memoryFollow(lang, memBeat ? memBeat.mem : 0, b.i);
+/* One turn: take what the person said (or nothing, to open), choose a beat,
+   get Toto's line, speak it. `prompt` is shown to the model instead of the
+   person's words, for a button press that has no words.
+   Any failure is logged and shown; the screen never stays on "thinking". */
+async function converse(user: string, o: { prompt?: string } = {}) {
+  cancelConversation();
+  const gen = convGen;
+  try { await runTurn(user, o, gen); }
+  catch (e) {
+    console.error("conversation turn failed", e);
+    if (gen !== convGen) return;
+    setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?", "Kuch gadbad ho gayi. Ek baar phir try kijiye?"));
+    setPhase("idle");
+  }
 }
 
-async function sayFlow() {
-  const text = flowLineText();
-  warmLine(text, langOf() === "en" ? "en" : "hi");
-  if (!text) return;
-  setSay(text);
-  await speak(text, langOf() === "en" ? "en" : "hi", setPhase);
+async function runTurn(user: string, o: { prompt?: string }, gen: number) {
+  const st = getStore(); const S = st.S;
+  ensureToday();
+  const heard = user.trim();
+  if (heard) {
+    S.chat.push({ role: "user", text: heard }); S.chat = S.chat.slice(-40);
+    S.today.turns++; st.ui.me = heard; save(); checkDone();
+  } else st.ui.me = null;
+  const flag = heard ? detectFlag(heard) : null;
+  if (flag) raiseAlert(flag, heard);
+  if (flag?.level === "urgent") {
+    const lang = langOf(), text = URGENT_LINES[lang];
+    S.chat.push({ role: "assistant", text }); S.chat = S.chat.slice(-40);
+    st.ui.scripted = false; st.ui.flow = { step: "ask" }; lastKind = "urgent";
+    save(); setSay(text);
+    await speak(lang === "hinglish" ? URGENT_LINES.hi : text, voiceOf(), setPhase);
+    return;
+  }
+  setPhase("thinking");
+  const mems = candidates(S.mem), day = dayKey();
+  const beat: Beat = flag ? { kind: "care" } : planBeat({ part: partOfDay(), day, heard: !!(heard || o.prompt), mems, ledger: S.ledger, sitting, rand: Math.random });
+  const fact = beat.kind === "memory" ? S.mem[beat.idx]?.fact ?? null : null;
+  const askQuestion = !flag && askThisTurn(sitting.turn, beat);
+  const said = o.prompt ?? heard;
+  const ctl = new AbortController();
+  inflight = ctl;
+  let out: Spoken;
+  try {
+    const r = await generate(beat, fact, said, flag, askQuestion, ctl);
+    out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+  } catch (e) {
+    if (gen !== convGen) return;
+    console.warn("AI reply failed, using the script", e);
+    st.ui.scriptWhy = e instanceof CapError ? "service busy" : e instanceof NoKeyError ? "AI off" : e instanceof BadReply ? "reply rejected: " + e.message : ctl.signal.aborted ? "slow connection" : "no connection";
+    if (e instanceof CapError) toast(e.message);
+    else if (e instanceof NoKeyError) toast(L("AI सेवा बंद है, लिखी हुई स्क्रिप्ट चल रही है", "The AI service is off, using the written script", "AI service band hai, likhi hui script chal rahi hai"));
+    out = scriptedFor(beat, fact, said);
+  } finally { if (inflight === ctl) inflight = null; }
+  if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+
+  lastKind = beat.kind === "care" ? "care" : null;
+  const rec = recordBeat(beat, mems, day, sitting, S.ledger);
+  sitting = rec.sitting; S.ledger = rec.ledger;
+  st.ui.scripted = out.reply === null; if (out.reply) st.ui.scriptWhy = "";
+  st.ui.flow = { step: beat.kind === "offer" ? "offer" : "ask" };
+  S.chat.push({ role: "assistant", text: out.text }); S.chat = S.chat.slice(-40);
+  if (out.reply) {
+    const added = fromChat(out.reply.memory, heard, S.mem, Date.now());
+    added.forEach((m) => { S.mem.push(m as Mem); S.ledger[normT(m.fact)] = { day, n: 0 }; });
+    if (added.length) toast(L("तोतो ने याद रखा: ", "Toto noted: ", "Toto ne yaad rakha: ") + added[0].fact.slice(0, 40));
+    if (out.reply.topic) S.lastTopic = out.reply.topic;
+  } else if (fact) S.lastTopic = fact.slice(0, 30);
+  save(); setSay(out.text); checkDone();
+  if (out.mood === "happy" && beat.kind !== "care") { setPhase("happy"); await sleep(900); if (gen !== convGen) return; }
+  await speak(out.speakText, out.voice, setPhase);
 }
 
 export function startTalk() {
   ensureToday();
   const st = getStore();
-  st.ui.flow = { step: "ask", plan: planFor(0), idx: 0, cyc: 0 };
-  openerTurn = (openerTurn + 1) % 3;
-  st.ui.me = null; st.ui.confirm = null;
+  sitting = freshSitting();
+  st.ui.flow = { step: "ask" }; st.ui.me = null; st.ui.confirm = null; st.ui.scripted = false;
   emit();
-  void sayFlow();
-}
-
-function nextCycle() {
-  const st = getStore();
-  const cyc = st.ui.flow.cyc + 1;
-  st.ui.flow = { step: "ask", plan: planFor(cyc), idx: 0, cyc };
-  st.ui.me = null; emit();
-  void sayFlow();
+  void converse("");
 }
 
 export function flowChoose(k: "keep" | "game") {
   const st = getStore(); buzz();
-  if (k === "game") { st.ui.flow = { ...st.ui.flow, step: "game" }; emit(); return; }
-  nextCycle();
+  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  if (k === "game") { st.ui.flow = { step: "game" }; emit(); return; }
+  sitting = { ...sitting, declined: true };
+  st.ui.flow = { step: "ask" }; emit();
+  void converse("", { prompt: L("नहीं, अभी बात करते हैं।", "No thanks, let's keep talking.", "Nahi, abhi baat karte hain.") });
 }
 
 export function flowGame(kind: "loud" | "breath") {
   const st = getStore(); buzz();
-  st.ui.flow = { step: "idle", plan: [], idx: 0, cyc: 0 };
+  st.ui.flow = { step: "idle" };
   go(kind);
 }
 
-/* Re-render Toto's current line in the new language after a language switch. */
+/* The same moment, said again in the new language. It is not a new turn: it plans nothing,
+   records nothing in the topic ledger and leaves the offer buttons exactly as they were. The
+   old-language history is left out so the model is not pulled back into it. */
+async function reVoice(gen: number) {
+  const st = getStore();
+  const lang = langOf();
+  const beat: Beat = st.ui.flow.step === "offer" ? { kind: "offer" } : { kind: "followup" };
+  const prev = [...st.S.chat].reverse().find((m) => m.role === "assistant")?.text ?? st.ui.say ?? "";
+  const said = `[The person just changed the app language. Here is what you just said: "${prev}". Say the same thing again, in the language you are now speaking, in one or two short sentences. Do not add anything new.]`;
+  setPhase("thinking");
+  const ctl = new AbortController();
+  inflight = ctl;
+  let out: Spoken;
+  try {
+    if (lastKind) {
+      /* A fall or a health remark is never improvised a second time. */
+      const t = (lastKind === "urgent" ? URGENT_LINES : CARE_LINES)[lang];
+      const v = (lastKind === "urgent" ? URGENT_LINES : CARE_LINES)[lang === "hinglish" ? "hi" : lang];
+      out = { text: t, speakText: v, voice: voiceOf(), mood: "warm", reply: null };
+    } else {
+      const r = await generate(beat, null, said, null, false, ctl, true);
+      out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+    }
+  } catch (e) {
+    if (gen !== convGen) return;
+    console.warn("language re-say failed, using the script", e);
+    out = scriptedFor(beat, null, "");
+  } finally { if (inflight === ctl) inflight = null; }
+  if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+  st.ui.scripted = out.reply === null;
+  st.S.chat.push({ role: "assistant", text: out.text }); st.S.chat = st.S.chat.slice(-40);
+  save(); setSay(out.text);
+  await speak(out.speakText, out.voice, setPhase);
+}
+
+/* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
-  const st = getStore(); const s = st.ui.flow.step;
-  if (s !== "ask" && s !== "offer") return;
-  stopSpeaking(); setPhase("idle"); setSay(flowLineText());
+  const st = getStore();
+  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  /* The line already on screen is in the old language. Toto says it again in the new one. */
+  if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) void reVoice(convGen);
 }
 
 /* Toto opens the exercise out loud, then reads the prompt the screen is showing.
@@ -125,7 +286,7 @@ export function flowRefresh() {
 async function speakGame(id: string) {
   const st = getStore();
   const lang = st.S.lang;
-  const vlang = langOf() === "en" ? "en" : "hi";
+  const vlang = voiceOf();
   const prompt = gamePrompt(id, lang);
   if (!prompt) return;
   if (!introSaid) {
@@ -136,99 +297,28 @@ async function speakGame(id: string) {
   await speak(prompt, vlang, setPhase);
 }
 
+/* What the person said arrives here. A game is started only on an explicit ask,
+   or a yes to an invitation. A no ends invitations for this sitting. */
 export async function flowAnswer(text: string) {
-  const st = getStore(); const S = st.S; const f = st.ui.flow;
+  const st = getStore(); const f = st.ui.flow;
   const t = (text || "").trim();
   stopSpeaking();
-  if (f.step === "offer" || f.step === "game") {
-    if (t) { st.ui.me = t; S.today.turns++; save(); checkDone(); }
-    const g = t ? routeGame(t) : null;
-    if (g) return flowGame(g);
-    if (f.step === "game") { emit(); return; }
-    return nextCycle();
+  /* Danger words come first: "I can't breathe" must never start a breathing game. */
+  if (t && detectFlag(t)) return converse(t);
+  if (t && (f.step === "offer" || f.step === "game")) {
+    const g = routeGame(t);
+    if (g) { st.ui.me = t; st.S.today.turns++; save(); checkDone(); return flowGame(g); }
+    if (f.step === "offer" && isYes(t)) { st.ui.me = t; st.S.today.turns++; st.ui.flow = { step: "game" }; save(); checkDone(); emit(); return; }
+    if (f.step === "offer" && isNo(t)) sitting = { ...sitting, declined: true };
   }
-  if (f.step !== "ask") return;
-  const beat = f.plan[f.idx];
-  if (beat && beat.kind === "memory") S.lastTopic = PLANTED_TOPIC[beat.mem % PLANTED_TOPIC.length];
-  if (t) { st.ui.me = t; S.today.turns++; save(); checkDone(); }
-  const next = f.idx + 1;
-  if (next < f.plan.length) {
-    const plan = f.plan.slice();
-    if (plan[next].kind === "follow") plan[next] = { ...plan[next], i: pickFollow(t) };
-    st.ui.flow = { ...f, plan, idx: next };
-    emit();
-    await sayFlow();
-  } else {
-    st.ui.flow = { ...f, step: "offer" };
-    emit();
-    await sayFlow();
-  }
-}
-
-export function systemPrompt() {
-  const S = getStore().S;
-  const h = new Date().getHours(), part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
-  const mem = S.mem.slice(-24).map((m) => `- [${m.src === "doctor" ? "doctor note" : m.src === "family" ? "family note" : "told Toto"}] ${m.fact}`).join("\n");
-  return `You are Toto (तोतो), a warm, playful parrot who is the daily friend of ${S.name}, an older person in India who may find speaking effortful. Address them by name with the affectionate honorific "ji" (like "Ramesh ji"), unless their name already ends in "ji" or they ask otherwise. You talk by voice, so keep it short and natural.
-STYLE: 1 or 2 short sentences, at most 28 words. Warm, curious, a little humour, never childish. No emoji, ever. Ask ONE easy question that invites them to talk about their own life (family, food, songs, hometown, today). Use at most one remembered fact per reply, naturally, so they feel remembered.
-LANGUAGE (the user picked "${S.lang}"): ${S.lang === "en" ? 'Reply in simple English. Set lang to "en", and set speak = the reply.' : S.lang === "hi" ? 'Reply in Hindi written in Devanagari. Set lang to "hi", and set speak = the reply.' : 'Reply in the natural Hinglish of an educated urban Indian texting a respected elder: mostly simple English words with light Hindi grammar, calm, warm, respectful. Use everyday English words the way people really text ("slow", "sorry", "call", "busy"), never formal or literary Hindi for common things. The reply field MUST be in Roman script (Latin letters), never Devanagari. No fillers like "arre wah", no slang, no baby-talk, no exaggerated exclamations. Example tone: "Aarav se baat hui? Acha laga sunke. Kaunsi team jeeti?" Set lang to "hinglish", and set speak = the same reply written in Devanagari Hindi (for the voice).'}
-SAFETY: Never mention or guess any illness, never diagnose, never give medical advice. Only when they mention pain, a fall, an injury, or feeling clearly unwell (not ordinary tiredness, boredom or a slightly low mood), respond with warmth first, then gently suggest they call their family or their doctor themselves. For everyday tiredness or sadness, simply be warm: acknowledge it kindly, suggest rest or a small comfort like chai or a favourite song, and keep the conversation going. NEVER say you will tell, inform or notify anyone - you cannot; never promise any action beyond talking. If a doctor note exists, you may encourage it kindly as a friendly reminder, never as an order. Always encouraging, never correct their speech.
-It is ${part}. Today they have done ${S.today.turns} chat turns; streak ${streak()} days.
-WHAT YOU REMEMBER:\n${mem || "(nothing yet)"}
-Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "memory": [{"fact": string, "kind": "family|food|music|place|health|routine|other"}], "mood": "warm|happy|gentle", "topic": string or null}. "topic" = the main thing the user talked about this turn, as a 1-3 word lowercase English noun phrase (like "cricket" or "morning walk"), null if nothing specific.
-"memory" = NEW durable facts the user just told you, short English third-person statements about them (empty array if none). If the user message is "[START]", greet them for this ${part} by name and mention one remembered thing.`;
-}
-
-export async function turn(userText: string, opts: { start?: boolean } = {}) {
-  const { start = false } = opts;
-  const st = getStore(); const S = st.S;
-  setPhase("thinking");
-  const hist = S.chat.slice(-12).map((m) => ({ role: m.role, content: m.text }));
-  const msgs = start ? [{ role: "user", content: "[START]" }] : [...hist, { role: "user", content: userText }];
-  if (!start) { S.chat.push({ role: "user", text: userText }); S.today.turns++; st.ui.me = userText; }
-  let j: { reply?: string; speak?: string; lang?: string; mood?: string; topic?: string | null; memory?: { fact?: string; kind?: string }[] };
-  try { j = await post("chat", { system: systemPrompt(), messages: msgs }); }
-  catch (e) {
-    if (start) {
-      const hh = new Date().getHours(), prt = hh < 12 ? "morning" : hh < 17 ? "afternoon" : "evening";
-      setSay(L(
-        (prt === "morning" ? "सुप्रभात" : "नमस्ते") + " " + S.name + "! आपको देखकर अच्छा लगा।",
-        "Good " + prt + ", " + S.name + "! It's good to see you.",
-        "Good " + prt + ", " + S.name + "! Aapko dekh ke acha laga."));
-      setPhase("idle"); return;
-    }
-    setSay(e instanceof CapError ? e.message
-      : e instanceof NoKeyError
-      ? L("आवाज़ और बातचीत अभी बंद है। बाकी सब कुछ चलता रहेगा।", "Voice and chat are resting. The games still work.", "Voice aur chat abhi band hai. Games chalte rahenge.")
-      : L("नेटवर्क थोड़ा धीमा है। एक बार फिर से बोलिए?", "The network is slow. Could you say that once more?", "Network thoda slow hai. Ek baar phir se boliye?"));
-    setPhase("idle"); return;
-  }
-  let reply = (j.reply || "").trim();
-  let speakT = (j.speak || "").trim();
-  if (S.lang === "hinglish" && hasDeva(reply)) {
-    if (speakT && !hasDeva(speakT)) { const t = reply; reply = speakT; speakT = t; }
-    else reply = "";
-  }
-  if (S.lang === "en" && hasDeva(reply)) reply = "";
-  if (!reply) reply = L("हूँ, बताइए, मैं सुन रही हूँ।", "Yes, go on, I am listening.", "Hmm, boliye, main sun rahi hoon.");
-  S.chat.push({ role: "assistant", text: reply });
-  (j.memory || []).forEach((m) => {
-    if (!m || !m.fact) return; const f = String(m.fact).trim();
-    if (S.mem.some((x) => normT(x.fact) === normT(f))) return;
-    S.mem.push({ fact: f, kind: KIND_ICON[m.kind || "other"] ? (m.kind as string) : "other", src: "talk", who: "From chat", fresh: true, ts: Date.now() });
-    const short = f.length > 42 ? f.slice(0, 42).replace(/\s+\S*$/, "") + "…" : f;
-    toast("Toto will remember: " + short);
-  });
-  save(); setSay(reply); checkDone();
-  if (j.topic) S.lastTopic = String(j.topic).toLowerCase().slice(0, 30);
-  if (j.mood === "happy") { setPhase("happy"); await sleep(900); }
-  await speak(speakT || reply, j.lang === "en" ? "en" : "hi", setPhase);
+  if (f.step === "idle") return;
+  return converse(t);
 }
 
 export async function talk() {
   const st = getStore();
-  if (busy) return;
   if (st.ui.phase === "listening" && st.ui.stopCtl) { st.ui.stopCtl.stop(); return; }
+  if (busy) return;
   if (st.ui.phase === "speaking" && player) { stopSpeaking(); setPhase("idle"); return; }
   else if (st.ui.phase !== "idle") return;
   unlockAudio(); busy = true; st.ui.confirm = null; buzz();
@@ -240,6 +330,7 @@ export async function talk() {
     });
     st.ui.stopCtl = null;
     if (rec.why === "cancel") { busy = false; setPhase("idle"); return; }
+    const gen = convGen;
     setPhase("thinking");
     if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
     // The talk flow never depends on the transcript: if speech to text is slow
@@ -254,9 +345,10 @@ export async function talk() {
       console.warn("listen failed, continuing the flow without a transcript", e);
       if (e instanceof CapError) toast(e.message);
     }
-    busy = false; setPhase("idle");
-    // The person may have left the talk screen while the transcript was coming back.
-    if (st.ui.tab !== "today" || st.ui.sub) return;
+    busy = false;
+    // The person may have left the screen, or started something else, while the transcript was coming back.
+    if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+    setPhase("idle");
     await flowAnswer(heard);
   } catch (e) {
     st.ui.stopCtl = null; setPhase("idle");
@@ -284,8 +376,8 @@ export function go(t: string) {
   react("hop");
   const st = getStore();
   ensureToday();
-  cancelRecording(); stopSpeaking(); setPhase("idle");
-  const isExercise = ["aaah", "read", "fluency", "loud", "breath", "melody"].includes(t);
+  cancelConversation(); cancelRecording(); stopSpeaking(); setPhase("idle");
+  const isExercise = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "breath", "melody"].includes(t);
   if (isExercise) { st.ui.sub = t; st.ui.tab = "play"; }
   else { st.ui.sub = null; st.ui.tab = t; }
   buzz(6); emit();
@@ -318,6 +410,6 @@ export function closeSheet(nav?: boolean) {
 export function pickConfirm(i: number) {
   const st = getStore();
   if (!st.ui.confirm) return;
-  const t = st.ui.confirm.alts[i]; st.ui.confirm = null; emit(); turn(t);
+  const t = st.ui.confirm.alts[i]; st.ui.confirm = null; emit(); void converse(t);
 }
 export function sayAgain() { const st = getStore(); st.ui.confirm = null; emit(); talk(); }

@@ -3,7 +3,7 @@ import { useToto } from "@/lib/store";
 import { Ic, KIND_ICON } from "@/lib/icons";
 import { useEffect } from "react";
 import { persist } from "@/lib/store";
-import { L } from "@/lib/helpers";
+import { L, normT } from "@/lib/helpers";
 
 /* Toto's memory book, grouped by the parts of a life.
    Everything here came from a real conversation or the family, and says so. */
@@ -57,7 +57,13 @@ export default function Memories() {
                   <span className={"chip " + (src[m.src]?.[1] || "talk")}>
                     {src[m.src]?.[0] || "Heard in chat"}{m.src !== "talk" && m.who ? " · " + m.who : ""}
                   </span>
+                  {m.sensitive && <span className="chip sample">{L("संवेदनशील: तोतो खुद नहीं छेड़ेगा", "Sensitive: Toto will not bring it up", "Sensitive: Toto khud nahi chhedega")}</span>}
                 </div>
+                {m.src === "talk" && (
+                  <button className="typebtn" onClick={() => { const at = S.mem.indexOf(m); if (at >= 0) { S.mem.splice(at, 1); delete S.ledger[normT(m.fact)]; persist(); } }}>
+                    {L("हटाएँ", "Remove", "Hataein")}
+                  </button>
+                )}
               </div>
             ))}
           </div>

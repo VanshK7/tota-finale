@@ -36,3 +36,33 @@ describe("pickFollow", () => {
 test("every planted memory has a family-message topic", () => {
   for (const l of ["hi", "hinglish", "en"] as const) expect(PLANTED_TOPIC.length).toBe(PLANTED[l].length);
 });
+
+import { isNo, isYes, scriptedLine } from "../lib/talkflow";
+import { EVERYDAY } from "../lib/planner";
+
+describe("yes and no", () => {
+  test("whole words only", () => {
+    expect(isNo("no thanks")).toBe(true);
+    expect(isNo("abhi nahi")).toBe(true);
+    expect(isNo("मुझे अभी नहीं करना")).toBe(true);
+    expect(isNo("I do it now")).toBe(false);
+    expect(isNo("nothing special")).toBe(false);
+    expect(isYes("haan chalo")).toBe(true);
+    expect(isYes("okay sure")).toBe(true);
+    expect(isYes("oktober")).toBe(false);
+  });
+});
+
+describe("scriptedLine", () => {
+  const topic = EVERYDAY[0];
+  test("an opener is a line for the time of day", () => {
+    expect(scriptedLine({ kind: "opener", topic }, "en", "morning", 0, "", null).length).toBeGreaterThan(5);
+  });
+  test("a planted memory gets its callback, a family-typed one gets a plain follow-up", () => {
+    expect(scriptedLine({ kind: "memory", idx: 0 }, "en", "morning", 0, "", "Daughter visited last Sunday and stayed for lunch")).toContain("daughter's visit");
+    expect(scriptedLine({ kind: "memory", idx: 4 }, "en", "morning", 0, "", "Has a dog named Moti")).not.toContain("Moti");
+  });
+  test("an offer is the spec line", () => {
+    expect(scriptedLine({ kind: "offer" }, "en", "evening", 3, "", null)).toBe("Want to keep talking, or play a quick game?");
+  });
+});

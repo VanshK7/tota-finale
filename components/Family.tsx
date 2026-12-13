@@ -3,6 +3,7 @@ import { useToto, streak, dayKey, addDays, persist, toast, resetDemo } from "@/l
 import { daily, sparkGeom } from "@/lib/helpers";
 import { buildReportHtml } from "@/lib/report";
 import { Ic } from "@/lib/icons";
+import { peopleGraph } from "@/lib/memory";
 import { useState } from "react";
 
 export default function Family() {
@@ -14,6 +15,7 @@ export default function Family() {
   const d = daily();
   const last = (k: "loud" | "pace" | "pause" | "aaah") => { const x = [...d].reverse().find((r) => r[k] != null); return x ? x[k] : null; };
   const week = Array.from({ length: 7 }, (_, i) => { const dt = addDays(i - 6); return { k: dayKey(dt), n: ["S", "M", "T", "W", "T", "F", "S"][dt.getDay()] }; });
+  const people = peopleGraph(S.mem);
   const fam = (S.famMode || ui.famMode || "family") === "family";
   const setFam = (m: string) => { S.famMode = m; persist(); };
 
@@ -74,13 +76,21 @@ export default function Family() {
           <h3><Ic n="heart" s={20} /> Add to Toto&#39;s memory</h3>
 
           <div className="note">
-            <input placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+            <input maxLength={140} placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
             <button className="btn green" onClick={() => {
               const v = famNote.trim();
               if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast("Toto will remember this"); setFamNote(""); }
             }}>Add</button>
           </div>
         </div>
+        {people.length > 0 && (
+          <div className="card">
+            <h3><Ic n="heart" s={20} /> People and places Toto has heard about</h3>
+            {people.slice(0, 6).map((p) => (
+              <p key={p.name} style={{ margin: "6px 0" }}><b>{p.name}</b> <span className="chip talk">{p.count} {p.count === 1 ? "memory" : "memories"}</span></p>
+            ))}
+          </div>
+        )}
         <p className="fine center"><button className="typebtn" onClick={resetDemo}>⟳ Restart demo</button></p>
       </>
     );
@@ -106,10 +116,12 @@ export default function Family() {
       <div className="card">
         <h3>Daily exercises</h3>
         <p>Turn one on and Toto adds it to today&#39;s goals as a game.</p>
-        {ex("wind", "Sustained \"aaah\" 10 sec", "phonation time, breath support", "aaah")}
+        {ex("heart", "Mouth warm-up", "tongue, jaw and lips (oromotor)", "oromotor")}
+        {ex("wind", "Sustained \"aaah\" 10 sec", "maximum phonation duration", "aaah")}
         {ex("note", "Strong Voice practice", "speaking up, loud and clear", "loud")}
         {ex("wave", "Melody Voice glides", "voice range, low to high", "melody")}
         {ex("book", "Read sentences aloud", "for loudness and clarity", "read")}
+        {ex("wave", "Voice movement", "pitch and loudness moving over a sentence (prosody)", "prosody")}
         {ex("tag", "Word fluency", "thinking and speaking together", "fluency")}
         {ex("leaf", "Calm breathing", "slow breath, steady voice", "breath")}
       </div>
@@ -119,17 +131,28 @@ export default function Family() {
         {row("Voice strength", "how loudly they speak", "loud", "#2FA85A", "/100")}
         {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
         {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}
-        {row("Longest aaah", "breath support, seconds", "aaah", "#7A4FD6", " s", 1)}
+        {row("Longest aaah", "maximum phonation duration, seconds", "aaah", "#7A4FD6", " s", 1)}
         <p className="fine">This is wellness tracking, not a diagnosis or treatment. Talk to the doctor about any change.</p>
       </div>
       <div className="card">
+        <h3>Alerts <span className="chip sample">demo: nothing is sent</span></h3>
+        {S.alerts.length === 0
+          ? <p>No alerts. If {first} mentions a fall, chest pain, or feeling very unwell, Toto would tell the family and the doctor, and the alert would appear here.</p>
+          : S.alerts.slice(0, 5).map((a) => (
+            <p key={a.ts} style={{ margin: "8px 0" }}>
+              <b>{a.level === "urgent" ? "Urgent" : "Worth a call"}</b> · {a.reason} · would tell {a.to.join(" and ")}
+              <br /><span className="fine">{new Date(a.ts).toLocaleString()} · heard: “{a.heard}”</span>
+            </p>
+          ))}
+      </div>
+      <div className="card">
         <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
-        <p>Toto will gently remind them in conversation.</p>
+        <p>Saved to Toto&#39;s memory book and the care summary. Toto does not bring health notes up in chat on his own.</p>
         <div className="note">
-          <input placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
+          <input maxLength={140} placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
-            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind them of this"); setDocNote(""); }
+            if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Saved to the care summary"); setDocNote(""); }
           }}>Add</button>
         </div>
       </div>

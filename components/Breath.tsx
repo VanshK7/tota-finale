@@ -1,10 +1,11 @@
 "use client";
-import { useToto, persist, buzz } from "@/lib/store";
+import { useToto, persist, buzz, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { record, unlockAudio, meterLevel } from "@/lib/audio";
+import { record, unlockAudio, meterLevel, cancelRecording } from "@/lib/audio";
 import { L } from "@/lib/helpers";
 import BirdArt, { react } from "./BirdArt";
+import Skip from "./Skip";
 import { useEffect, useRef, useState } from "react";
 
 /* Calm Breathing: 4 in, 2 hold, 6 out. Steady breath is the base of a steady voice.
@@ -23,7 +24,7 @@ const stepLabel = (k: Label) =>
   : k === "out" ? L("साँस छोड़िए", "Breathe out", "Saans chhodiye")
   : k === "calibrate" ? L("कमरा सुन रहे हैं", "Listening to your room", "Kamra sun rahe hain")
   : k === "done" ? L("शाबाश। पाँच शांत साँसें पूरी हुईं।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein poori hui.")
-  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths. Toto barely heard you - try a slow, steady whoosh next time.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
+  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
   : L("शुरू करने के लिए टैप कीजिए", "Tap to begin", "Shuru karne ke liye tap kijiye");
 const CYCLES = 5;
 const TOTAL_S = CYCLES * (4 + 2 + 6);
@@ -46,21 +47,26 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const stepRef = useRef<Label>("idle");
   const micOkRef = useRef(false);
   const stopRecRef = useRef<(() => void) | null>(null);
+  const longestRef = useRef(0);
+  const runRef = useRef(false);
+  const readyRef = useRef(false);
 
-  const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; };
+  const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; cancelRecording(); };
   useEffect(() => () => { stopRef.current = true; stopRecording(); }, []);
 
   const run = async (withMic: boolean) => {
-    if (running) return;
+    if (runRef.current) return;
+    runRef.current = true; readyRef.current = false;
     stopRef.current = false; setRunning(true); setDone(false); setCycles(0); setHeard([]); setPct(0); buzz();
     unlockAudio();
-    ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false;
+    ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false; longestRef.current = 0;
     if (withMic) {
       setMicState("listening"); micOkRef.current = true;
       record({
-        vad: false, fixedMs: (TOTAL_S + 3) * 1000,
+        raw: true, vad: false, fixedMs: (TOTAL_S + 3) * 1000,
         onStop: (c) => { stopRecRef.current = () => c.cancel(); },
         onLevel: (lv, _t, _v, el) => {
+          readyRef.current = true;
           if (el < 1000) { // calibration second
             ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
             return;
@@ -72,7 +78,13 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       }).catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
     } else setMicState("off");
 
-    if (withMic) { setLabel("calibrate"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
+    if (withMic) {
+      /* The permission prompt can take as long as the person likes. The room is only
+         listened to, and the circle only starts, once the microphone is really open. */
+      setLabel("calibrate");
+      for (let i = 0; i < 600 && !stopRef.current && micOkRef.current && !readyRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+    }
 
     let heardCount = 0;
     for (let c = 0; c < CYCLES && !stopRef.current; c++) {
@@ -86,6 +98,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           await new Promise((r) => setTimeout(r, 1000));
         }
       }
+      longestRef.current = Math.max(longestRef.current, hearRef.current);
       const wasHeard = hearRef.current >= 0.5;
       if (wasHeard) { heardCount++; react("hop"); buzz(12); }
       setHeard((h) => [...h, wasHeard]);
@@ -95,12 +108,14 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     stopRecording();
     setCount(""); setScale(1); setPct(0);
     if (!stopRef.current) {
-      S.today.breath = true; persist();
+      S.today.breath = true;
+      if (micOkRef.current) S.sessions.push({ d: dayKey(), loud: null, sample: false, src: "breath", breathHeard: heardCount, breathLongest: Math.round(longestRef.current * 10) / 10 });
+      persist();
       setDone(true);
       setLabel(micOkRef.current && heardCount === 0 ? "doneQuiet" : "done");
       confetti(); buzz(20);
     } else setLabel("idle");
-    setRunning(false);
+    setRunning(false); runRef.current = false;
   };
 
   return (
@@ -142,6 +157,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>{L("हो गया", "Done", "Ho gaya")}</button>}
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("स्थिर साँस से आवाज़ स्थिर रहती है।", "Steady breath supports a steady speaking voice.", "Sthir saans se awaaz sthir rehti hai.")}</div>
+      <Skip from="breath" done={done} />
     </>
   );
 }

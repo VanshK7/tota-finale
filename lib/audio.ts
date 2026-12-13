@@ -25,9 +25,15 @@ export const isMicDenied = (e: unknown) => {
   return n === "NotAllowedError" || n === "NotFoundError" || n === "SecurityError";
 };
 
-export async function getMic() {
-  if (micStream && micStream.getTracks().some((t) => t.readyState === "live")) return micStream;
-  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+/* Speech recognition does best with the browser's clean-up switched on. Loudness
+   exercises do not: automatic gain and noise suppression flatten exactly the swell
+   and fade they measure. So the two kinds of recording ask for different streams. */
+let micRaw = false;
+export async function getMic(raw = false) {
+  if (micStream && micRaw === raw && micStream.getTracks().some((t) => t.readyState === "live")) return micStream;
+  micStream?.getTracks().forEach((t) => t.stop());
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw } });
+  micRaw = raw;
   return micStream;
 }
 
@@ -46,7 +52,7 @@ export const meterLevel = (lv: number, ambient: number | null) => {
 };
 
 export async function record(opts: {
-  vad?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
+  vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
 } = {}): Promise<Rec> {
@@ -54,8 +60,8 @@ export async function record(opts: {
   cancelRecording();
   stopSpeaking();
   const gen = recordGen;
-  const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
-  const stream = await getMic();
+  const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
+  const stream = await getMic(raw);
   if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
   AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
   if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
@@ -210,7 +216,7 @@ function haltPlayer() {
 
 export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void): Promise<boolean> {
   const t = stripEmoji(text); const st = getStore();
-  if (!t || st.S.quiet) return true;
+  if (!t || st.S.quiet) { setPhase("idle"); return true; }
   haltPlayer();
   const gen = ++speakGen;
   const live = () => gen === speakGen;
@@ -238,7 +244,11 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
     await new Promise<void>((res) => {
       let d = false; const fin = () => { if (!d) { d = true; res(); } };
       player!.onended = fin; player!.onerror = fin;
-      player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
+      player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch((e) => {
+        console.warn("playback blocked", e);
+        if (live()) toast(e instanceof DOMException && e.name === "NotAllowedError" ? "Your browser blocked Toto's voice. Tap the page once, then try again." : "Toto's voice could not play. Check the sound on this device.");
+        fin();
+      });
     });
   } catch (e) {
     failed = true;
