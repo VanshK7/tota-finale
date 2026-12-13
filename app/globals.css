@@ -1077,7 +1077,7 @@ input:focus{border-color:var(--green)!important}
 /* laptop: the journey uses the width as a two-column grid of steps, the therapist's long
    exercise list sits beside two short cards instead of leaving the left half empty */
 @media(min-width:960px){
-  .jpath{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;max-width:1040px;padding-top:30px}
+  .jpath{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;max-width:none;padding-top:30px}
   .jpath:before{display:none}
   .jrow,.jrow.cur{margin-top:0;grid-template-columns:84px 1fr;grid-template-rows:auto auto;align-content:center;gap:0 18px;align-items:center;background:var(--card);border-radius:26px;padding:10px 20px 10px 10px;box-shadow:var(--shadow-sm)}
   #app .jpath .jrow .jnode{grid-column:1;grid-row:1/span 2;margin:0;width:84px;height:84px}
