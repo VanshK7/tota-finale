@@ -106,11 +106,13 @@ Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"
 export function chatMessages(chat: { role: string; text: string }[], name: string, heard: string): { role: "user"; content: string }[] {
   const turns = chat.slice(-8);
   const lastIsUser = turns.length > 0 && turns[turns.length - 1].role === "user";
-  const last = lastIsUser ? turns[turns.length - 1].text : heard || "[continue]";
+  const flat = (t: string) => t.replace(/\s+/g, " ").trim();
+  const last = flat(lastIsUser ? turns[turns.length - 1].text : heard) || "[continue]";
   const earlier = lastIsUser ? turns.slice(0, -1) : turns;
   if (!earlier.length) return [{ role: "user", content: last }];
-  const who = clean(name, 40) || "Them";
-  const lines = earlier.map((m) => `${m.role === "assistant" ? "Toto" : who}: ${m.text.replace(/\s+/g, " ").trim()}`);
+  const named = clean(name, 40);
+  const who = named && named.toLowerCase() !== "toto" ? named : "Them";
+  const lines = earlier.map((m) => `${m.role === "assistant" ? "Toto" : who}: ${flat(m.text)}`);
   return [{ role: "user", content: `The conversation so far, oldest first:\n${lines.join("\n")}\n\nTheir last message: ${last}` }];
 }
 
