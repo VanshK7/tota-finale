@@ -2,7 +2,7 @@
 import { useToto } from "@/lib/store";
 import { Ic, KIND_ICON } from "@/lib/icons";
 import { useEffect } from "react";
-import { persist } from "@/lib/store";
+import { persist, memText } from "@/lib/store";
 import { L, normT } from "@/lib/helpers";
 
 /* Toto's memory book, grouped by the parts of a life.
@@ -53,7 +53,7 @@ export default function Memories() {
             {[...byKind[k]].reverse().map((m, i) => (
               <div key={i} className={"mem" + (m.fresh ? " new" : "")}>
                 <div>
-                  <b>{m.fact}</b>
+                  <b>{memText(m)}</b>
                   <span className={"chip " + (src[m.src]?.[1] || "talk")}>
                     {src[m.src]?.[0] || "Heard in chat"}{m.src !== "talk" && m.who ? " · " + m.who : ""}
                   </span>

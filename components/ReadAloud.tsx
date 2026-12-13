@@ -86,7 +86,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
   return (
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("पढ़कर सुनाइए", "Read Aloud", "Padhkar sunaiye")}</div>
+      <div className="sec">{L("पढ़कर सुनाइए", "Read aloud", "Padhkar sunaiye")}</div>
       <div className="sub">{L(GAME_TEXT.read.hi, GAME_TEXT.read.en, GAME_TEXT.read.hinglish)}</div>
       <div className="card center">
         <div className="mascot-sm"><BirdArt width={96} /></div>

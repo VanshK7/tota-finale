@@ -42,6 +42,20 @@ describe("systemPrompt", () => {
     expect(p).toContain("Devanagari");
   });
 
+  test("each language states its own language rule over earlier history, after a switch", () => {
+    const recent = ["Good morning Ramesh ji. Koi gaana jo aaj hum karna chahenge, kaunsa hai?"];
+    const en = systemPrompt({ ...base, lang: "en", recent });
+    expect(en).toContain("simple English only, every word, even if earlier messages were Hindi or Hinglish");
+    expect(en).toContain("FINAL CHECK: write this reply in English only");
+    expect(en.indexOf("FINAL CHECK")).toBeGreaterThan(en.indexOf(recent[0]));
+    expect(en).toContain("just switched language");
+    const hi = systemPrompt({ ...base, lang: "hi", recent });
+    expect(hi).toContain("FINAL CHECK: write this reply in Hindi only, in Devanagari");
+    const hing = systemPrompt({ ...base, lang: "hinglish", recent });
+    expect(hing).toContain("FINAL CHECK: write this reply in Hinglish only");
+    expect(hing).not.toContain("English only, in Roman letters");
+  });
+
   test("recent lines are listed to avoid repeats", () => {
     expect(systemPrompt({ ...base, recent: ["How was your chai?"] })).toContain("How was your chai?");
   });

@@ -73,7 +73,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
   return (
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("ज़ोर की आवाज़", "Strong Voice", "Zor ki awaaz")}</div>
+      <div className="sec">{L("ज़ोर की आवाज़", "Strong voice", "Zor ki awaaz")}</div>
       <div className="sub">{L(GAME_TEXT.loud.hi, GAME_TEXT.loud.en, GAME_TEXT.loud.hinglish)}</div>
       <div className="card center">
         <div className="loudstage">

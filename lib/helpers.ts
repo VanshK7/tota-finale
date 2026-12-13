@@ -19,13 +19,27 @@ export const wdist = (a: string, b: string) => lev(a, b) / Math.max(a.length, b.
 export const stripEmoji = (s: string) =>
   (s || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
 
-export const L = (hi: string, en: string, hing?: string) => {
+export const L = (hi: string, en: string, hing: string) => {
   const l = getStore().S.lang;
-  return l === "hi" ? hi : l === "hinglish" ? (hing ?? en) : en;
+  return l === "hi" ? hi : l === "hinglish" ? hing : en;
 };
+export type ExId = "talk" | "oromotor" | "aaah" | "melody" | "read" | "fluency" | "prosody" | "loud" | "breath";
+/* One name per exercise, the same on the games list, the Today plan and each exercise screen. */
+const EX_NAMES: Record<ExId, [string, string, string]> = {
+  talk: ["बातचीत", "Talk", "Baat-cheet"],
+  oromotor: ["मुँह की कसरत", "Mouth warm-up", "Muh ki kasrat"],
+  aaah: ["तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye"],
+  melody: ["सुर वाली आवाज़", "Melody voice", "Sur wali awaaz"],
+  read: ["पढ़कर सुनाइए", "Read aloud", "Padhkar sunaiye"],
+  fluency: ["चीज़ों के नाम", "Name things", "Cheezon ke naam"],
+  prosody: ["आवाज़ की चाल", "Voice movement", "Awaaz ki chaal"],
+  loud: ["ज़ोर की आवाज़", "Strong voice", "Zor ki awaaz"],
+  breath: ["शांत साँस", "Calm breathing", "Shaant saans"],
+};
+export const exName = (id: ExId) => L(...EX_NAMES[id]);
 export const hasDeva = (s: string) => /[\u0900-\u097F]/.test(s || "");
 
-export const lastTalkedAbout = (): string => getStore().S.lastTopic || "their day";
+export const lastTalkedAbout = (): string => getStore().S.lastTopic || L("अपने दिन", "their day", "apne din");
 
 export function daily() {
   const S = getStore().S;

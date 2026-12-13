@@ -40,10 +40,19 @@ export const clean = (s: string, max = 140): string =>
    is worse than a plain one for an elder who is also reading it on the screen. */
 const PLAIN_WORDS = ' Use only common everyday words that an ordinary person uses every day. No rare, literary, poetic or invented words, no pet names or nicknames for them, no wordplay, and in Hindi no heavy Sanskritised words.';
 
+/* The person can switch language mid-session while the earlier lines of the conversation are still in the old
+   one. These rules say outright that this turn's language wins over what came before. */
+const SWITCH_NOTE = " The person may have just switched language, so earlier messages in this conversation may be in another language or script. Do not copy their language: it does not change what you write now.";
+const LANG_NAME: Record<Lang, string> = {
+  en: "English only, in Roman letters, with no Hindi or Hinglish words",
+  hi: "Hindi only, in Devanagari, with no Roman-letter sentences",
+  hinglish: 'Hinglish only: Roman letters in "reply", with no Devanagari in it',
+};
+
 const LANGUAGE: Record<Lang, string> = {
-  en: 'Reply in simple English. Set "lang" to "en" and "speak" to the same text as "reply".' + PLAIN_WORDS,
-  hi: 'Reply in Hindi written in Devanagari. Set "lang" to "hi" and "speak" to the same text as "reply".' + PLAIN_WORDS,
-  hinglish: 'Reply in the natural Hinglish of an educated urban Indian talking to a respected elder: mostly simple English words with light Hindi grammar. "reply" MUST be in Roman letters, never Devanagari. Set "lang" to "hinglish" and "speak" to the same sentence written in Devanagari Hindi, for the voice. No fillers like "arre wah", no baby talk.' + PLAIN_WORDS,
+  en: 'Reply in simple English only, every word, even if earlier messages were Hindi or Hinglish. Set "lang" to "en" and "speak" to the same text as "reply".' + SWITCH_NOTE + PLAIN_WORDS,
+  hi: 'Reply in Hindi written in Devanagari, every word, even if earlier messages were English or Hinglish. Set "lang" to "hi" and "speak" to the same text as "reply".' + SWITCH_NOTE + PLAIN_WORDS,
+  hinglish: 'Reply in the natural Hinglish of an educated urban Indian talking to a respected elder: mostly simple English words with light Hindi grammar. "reply" MUST be in Roman letters, never Devanagari. Set "lang" to "hinglish" and "speak" to the same sentence written in Devanagari Hindi, for the voice. No fillers like "arre wah", no baby talk.' + SWITCH_NOTE + PLAIN_WORDS,
 };
 
 const BANNED = [
@@ -84,6 +93,7 @@ NEVER say: "I missed you", "where were you", "you are my only friend", "I rememb
 HEALTH: Never name or guess an illness, never give medical advice or doses.
 LANGUAGE: ${LANGUAGE[i.lang]}
 ${beatInstruction(i)}${flag}${recent}
+FINAL CHECK: write this reply in ${LANG_NAME[i.lang]}, whatever language your last lines or the earlier messages were in.
 Reply ONLY as JSON: {"reply": string, "speak": string, "lang": "hi"|"hinglish"|"en", "mood": "warm"|"happy"|"gentle", "reaction": "flat"|"engaged"|"lit", "topic": string or null, "memory": [{"fact": string, "kind": "family"|"food"|"music"|"place"|"routine"|"other", "quote": string, "about": [string]}]}.
 "topic" = what they talked about, a 1-3 word lowercase English noun phrase, or null. "reaction" = how they sounded about it: flat, engaged or lit up. "memory" = ONLY lasting facts about their life that they stated plainly: people in their family and their names, pets, where they grew up, favourite foods, songs or hobbies, long-standing routines. NOT what they did or ate today, NOT how they feel, NOT health or pain. Short English third-person sentence. "quote" must be their exact words from this turn. "about" = the names of people or places in it. Most turns have none: use an empty array. Never invent a fact.`;
 }
