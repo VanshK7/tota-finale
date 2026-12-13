@@ -3,6 +3,7 @@
    no store access, no side effects. */
 
 import type { Beat } from "./planner";
+import { CARE_LINES } from "./safety";
 
 export type Lang = "hi" | "hinglish" | "en";
 
@@ -176,6 +177,8 @@ export function scriptedLine(beat: Beat, lang: Lang, part: Part, turn: number, h
       return FOLLOWS[lang][pickFollow(heard)];
     case "offer":
       return OFFER[lang];
+    case "care":
+      return CARE_LINES[lang];
   }
 }
 

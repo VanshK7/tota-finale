@@ -63,6 +63,29 @@ export function seed(): S {
   };
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/* Keep only well-formed ledger entries from the last 60 days. A bad entry is dropped, never trusted. */
+export function cleanLedger(raw: unknown): Ledger {
+  const out: Ledger = {};
+  if (!isObj(raw)) return out;
+  const cutoff = dayKey(addDays(-60));
+  for (const [k, v] of Object.entries(raw)) {
+    if (isObj(v) && typeof v.day === "string" && DAY.test(v.day) && v.day >= cutoff) out[k] = { day: v.day, n: typeof v.n === "number" && Number.isFinite(v.n) ? v.n : 0 };
+  }
+  return out;
+}
+
+export function cleanAlerts(raw: unknown): CareAlert[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((a): CareAlert[] => {
+    if (!isObj(a) || typeof a.ts !== "number" || typeof a.reason !== "string" || typeof a.heard !== "string" || !Array.isArray(a.to)) return [];
+    if (a.level !== "urgent" && a.level !== "concern") return [];
+    return [{ ts: a.ts, level: a.level, reason: a.reason, heard: a.heard, to: a.to.filter((x): x is string => typeof x === "string"), sent: false }];
+  }).slice(0, 20);
+}
+
 /* Saved state can come from an older build. */
 export function normalizeSaved(raw: unknown): S {
   const base = seed();
@@ -74,12 +97,12 @@ export function normalizeSaved(raw: unknown): S {
     sessions: Array.isArray(r.sessions) ? r.sessions : base.sessions,
     mem: Array.isArray(r.mem) ? r.mem : base.mem,
     chat: Array.isArray(r.chat) ? r.chat : [],
-    ledger: r.ledger && typeof r.ledger === "object" && !Array.isArray(r.ledger) ? r.ledger : {},
-    alerts: Array.isArray(r.alerts) ? r.alerts : [],
+    ledger: cleanLedger(r.ledger),
+    alerts: cleanAlerts(r.alerts),
     rx: { ...base.rx, ...(r.rx && typeof r.rx === "object" ? r.rx : {}) },
     today: { ...base.today, ...(r.today && typeof r.today === "object" ? r.today : {}) },
   };
-  s.lang = s.lang || "hinglish";
+  if (s.lang !== "hi" && s.lang !== "hinglish" && s.lang !== "en") s.lang = "hinglish";
   if (s.today.d !== dayKey()) { s.today = freshToday(); s.lastTopic = undefined; }
   return s;
 }

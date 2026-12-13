@@ -76,7 +76,7 @@ export default function Family() {
           <h3><Ic n="heart" s={20} /> Add to Toto&#39;s memory</h3>
 
           <div className="note">
-            <input placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
+            <input maxLength={140} placeholder="e.g. Aarav&#39;s exam is tomorrow" value={famNote} onChange={(e) => setFamNote(e.target.value)} />
             <button className="btn green" onClick={() => {
               const v = famNote.trim();
               if (v) { S.mem.push({ fact: v, kind: "family", src: "family", who: "Aarav", fresh: true }); persist(); toast("Toto will remember this"); setFamNote(""); }
@@ -85,7 +85,7 @@ export default function Family() {
         </div>
         {people.length > 0 && (
           <div className="card">
-            <h3><Ic n="heart" s={20} /> People Toto has heard about</h3>
+            <h3><Ic n="heart" s={20} /> People and places Toto has heard about</h3>
             {people.slice(0, 6).map((p) => (
               <p key={p.name} style={{ margin: "6px 0" }}><b>{p.name}</b> <span className="chip talk">{p.count} {p.count === 1 ? "memory" : "memories"}</span></p>
             ))}
@@ -147,7 +147,7 @@ export default function Family() {
         <h3><Ic n="clip" s={20} /> Doctor&#39;s note</h3>
         <p>Toto will gently remind them in conversation.</p>
         <div className="note">
-          <input placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
+          <input maxLength={140} placeholder="e.g. hum for 10 minutes every morning" value={docNote} onChange={(e) => setDocNote(e.target.value)} />
           <button className="btn" onClick={() => {
             const v = docNote.trim();
             if (v) { S.mem.push({ fact: "Dr. Mehta: " + v, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true }); persist(); toast("Toto will remind them of this"); setDocNote(""); }

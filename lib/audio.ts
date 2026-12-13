@@ -210,7 +210,7 @@ function haltPlayer() {
 
 export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void): Promise<boolean> {
   const t = stripEmoji(text); const st = getStore();
-  if (!t || st.S.quiet) return true;
+  if (!t || st.S.quiet) { setPhase("idle"); return true; }
   haltPlayer();
   const gen = ++speakGen;
   const live = () => gen === speakGen;

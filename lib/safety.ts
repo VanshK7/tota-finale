@@ -2,39 +2,57 @@
 
    This runs in code on every transcript, before the model is asked anything, so
    a model that misses it or is offline cannot make Toto miss a fall.
-   "urgent" = stop chatting now. "concern" = stay warm and tell the family.
+   "urgent" = stop chatting now. "concern" = stay warm and flag it to the family.
    It is a keyword net, not a diagnosis: it can miss things and it can fire on
-   a sentence about someone else, which is why the alert says what was heard. */
+   a sentence about someone else, which is why the alert records what was heard. */
 
 export type Level = "urgent" | "concern";
 export type Flag = { level: Level; reason: string };
 
+const EDGE = "[^\\p{L}\\p{M}]";
 /* A phrase must start and end on a word edge, so "pain" does not fire inside
    "painting". \b does not work for Devanagari, hence the letter-or-mark class. */
-const edge = "[^\\p{L}\\p{M}]";
-const starts = (words: string[]) => new RegExp("(?:^|" + edge + ")(?:" + words.join("|") + ")(?:$|" + edge + ")", "iu");
+const phrase = (words: string[]) => new RegExp("(?:^|" + EDGE + ")(?:" + words.join("|") + ")(?:$|" + EDGE + ")", "iu");
+/* Two stems close together, in either order: "chest ... pain", "pain in my chest". */
+const near = (a: string[], b: string[], gap = 30) => {
+  const A = "(?:" + a.join("|") + ")", B = "(?:" + b.join("|") + ")";
+  return new RegExp("(?:^|" + EDGE + ")(?:" + A + "[^.!?]{0," + gap + "}" + B + "|" + B + "[^.!?]{0," + gap + "}" + A + ")", "iu");
+};
+
+/* Chandrabindu and anusvara are written either way; fold them, and fold curly apostrophes. */
+const fold = (t: string) => t.toLowerCase().normalize("NFKC").replace(/ँ/g, "ं").replace(/[’‘]/g, "'");
+
+/* "no pain", "dard nahi", "koi dard nahi": the thing is denied, so it does not count. */
+const NEG_BEFORE = /(?:^|[^\p{L}\p{M}])(?:no|not|without|never|don't|dont|do not|didn't|doesn't|haven't|hasn't|koi|bina|बिना|कोई)\s+(?:\p{L}+\s+)?(?:\p{L}+\s+)?/u;
+const denied = (t: string, hit: RegExpMatchArray): boolean => {
+  const at = hit.index ?? 0;
+  const before = t.slice(Math.max(0, at - 24), at + 1);
+  const after = t.slice(at + hit[0].length, at + hit[0].length + 14);
+  return NEG_BEFORE.test(before) || /^\s*(?:nahi|nahin|nhi|नहीं|free|gone|ठीक)/u.test(after);
+};
 
 const URGENT: { reason: string; re: RegExp }[] = [
-  { reason: "a fall", re: starts(["fell down", "fallen down", "i fell over", "gir gaya", "gir gayi", "gir gaye", "gir pada", "gir padi", "गिर गया", "गिर गयी", "गिर गई", "गिर पड़ा", "गिर पड़ी", "गिर गए"]) },
-  { reason: "chest pain or trouble breathing", re: starts(["chest pain", "chest hurts", "seene mein dard", "seene me dard", "chhati mein dard", "chhati me dard", "saans nahi", "saans phool", "can't breathe", "cannot breathe", "short of breath", "सीने में दर्द", "छाती में दर्द", "सांस नहीं", "साँस नहीं", "सांस फूल"]) },
-  { reason: "feeling faint or unconscious", re: starts(["faint", "fainted", "blacked out", "behosh", "बेहोश", "होश नहीं"]) },
-  { reason: "words about not wanting to live", re: starts(["want to die", "wish i was dead", "end my life", "marna chahta", "marna chahti", "jeena nahi", "jine ka mann nahi", "मरना चाहता", "मरना चाहती", "जीना नहीं", "जीने का मन नहीं"]) },
-  { reason: "a call for help", re: starts(["bachao", "madad karo", "बचाओ", "मदद करो"]) },
+  { reason: "a fall", re: phrase(["fell down", "fallen down", "i fell(?! asleep)", "fell (?:in|off|on|over|from) (?:the|my|a)", "gir gaya", "gir gayi", "gir gai", "gir gaye", "gir pada", "gir padi", "gir pade", "chot lag(?:i|gayi|gaya)", "गिर गया", "गिर गयी", "गिर गई", "गिर पड़ा", "गिर पड़ी", "गिर पड़े", "गिर गए", "चोट लग(?:ी|गई|गयी)"]) },
+  { reason: "chest pain", re: near(["chest", "seene", "chhati", "chaati", "सीने", "छाती"], ["pain", "hurt", "tight", "pressure", "heavy", "dard", "bhaari", "bhari", "दर्द", "भारी", "जकड़न"]) },
+  { reason: "trouble breathing", re: phrase(["can't breathe", "cant breathe", "cannot breathe", "trouble breathing", "difficulty breathing", "hard to breathe", "short of breath", "gasping", "saans nahi", "saans nahin", "saans phool", "saans lene mein takleef", "dam ghut", "सांस नहीं", "सांस फूल", "सांस लेने में", "दम घुट"]) },
+  { reason: "feeling faint or unconscious", re: phrase(["fainting", "fainted", "feel faint", "feeling faint", "i faint", "passed out", "blacked out", "behosh", "बेहोश", "होश नहीं"]) },
+  { reason: "words about not wanting to live", re: phrase(["want to die", "wish i (?:was|were) dead", "end my life", "kill myself", "suicide", "(?:don't|dont|do not) want to live", "no reason to live", "marna chahta", "marna chahti", "jeena nahi", "jeene ka (?:man|mann) nahi", "jine ka mann nahi", "khud ko khatam", "मरना चाहता", "मरना चाहती", "जीना नहीं", "नहीं जीना", "जीने का मन नहीं", "आत्महत्या"]) },
+  { reason: "a call for help", re: phrase(["bachao", "madad karo", "बचाओ", "मदद करो"]) },
 ];
 
 const CONCERN: { reason: string; re: RegExp }[] = [
-  { reason: "pain", re: starts(["pain", "pains", "painful", "hurts", "hurting", "dard", "dukh raha", "दर्द", "दुख रहा"]) },
-  { reason: "dizziness", re: starts(["dizzy", "giddy", "chakkar", "चक्कर"]) },
-  { reason: "feeling unwell", re: starts(["not well", "feel sick", "feeling sick", "unwell", "tabiyat kharab", "tabiyat theek nahi", "bimar", "bimari", "तबीयत खराब", "तबीयत ठीक नहीं", "बीमार"]) },
-  { reason: "a low mood", re: starts(["very sad", "so lonely", "feel lonely", "feeling lonely", "akela", "akeli", "bahut udaas", "bahut udas", "अकेला", "अकेली", "बहुत उदास"]) },
-  { reason: "confusion", re: starts(["confused", "forgot where", "cannot remember", "can't remember", "bhool gaya", "bhool gayi", "भूल गया", "भूल गयी", "भूल गई"]) },
-  { reason: "a fall or tripping", re: starts(["tripped", "slipped", "phisal", "लड़खड़ा", "फिसल"]) },
+  { reason: "pain", re: phrase(["pain", "pains", "painful", "hurts", "hurting", "dard", "dukh raha", "दर्द", "दुख रहा"]) },
+  { reason: "dizziness", re: phrase(["dizzy", "giddy", "chakkar aa(?:te|ta|ti)?", "chakkar aa rahe", "चक्कर आ(?:ते|ता|ती|\\s?रहे)?"]) },
+  { reason: "feeling unwell", re: phrase(["not well", "feel sick", "feeling sick", "unwell", "tabiyat kharab", "tabiyat theek nahi", "bimar", "bimari", "तबीयत खराब", "तबीयत ठीक नहीं", "बीमार"]) },
+  { reason: "a low mood", re: phrase(["very sad", "so lonely", "feel lonely", "feeling lonely", "akela hoon", "akeli hoon", "bahut akela", "bahut akeli", "bahut udaas", "bahut udas", "अकेला हूँ", "अकेली हूँ", "बहुत उदास"]) },
+  { reason: "confusion", re: phrase(["confused", "forgot where i am", "don't know where i am", "kahan hoon main", "main kahan hoon", "कहाँ हूँ", "कहां हूं"]) },
+  { reason: "tripping", re: phrase(["tripped", "i slipped(?! my)", "slipped (?:on|and|down|in)", "phisal gaya", "phisal gayi", "फिसल गया", "फिसल गई", "लड़खड़ा"]) },
 ];
 
 export function detectFlag(text: string): Flag | null {
-  const t = (text || "").toLowerCase().normalize("NFKC");
-  for (const f of URGENT) if (f.re.test(t)) return { level: "urgent", reason: f.reason };
-  for (const f of CONCERN) if (f.re.test(t)) return { level: "concern", reason: f.reason };
+  const t = fold(text || "");
+  for (const f of URGENT) { const m = t.match(f.re); if (m && !denied(t, m)) return { level: "urgent", reason: f.reason }; }
+  for (const f of CONCERN) { const m = t.match(f.re); if (m && !denied(t, m)) return { level: "concern", reason: f.reason }; }
   return null;
 }
 
@@ -57,8 +75,17 @@ export function makeAlert(flag: Flag, heard: string, to: string[], now = Date.no
   return { ts: now, level: flag.level, reason: flag.reason, heard: heard.slice(0, 160), to, sent: false };
 }
 
+/* Toto urges the person to act and says the matter is flagged. It never claims
+   a message was sent, because in this build none is. */
 export const URGENT_LINES = {
-  en: "I'm here with you. Please sit down safely and call someone close to you now. I'm letting your family and your doctor know.",
-  hinglish: "Main aapke saath hoon. Aaram se baith jaiye aur abhi kisi apne ko phone kijiye. Main aapke parivaar aur doctor ko bata rahi hoon.",
-  hi: "मैं आपके साथ हूँ। आराम से बैठ जाइए और अभी किसी अपने को फ़ोन कीजिए। मैं आपके परिवार और डॉक्टर को बता रही हूँ।",
+  en: "I'm here with you. Please sit down safely and call someone close to you right now, or your doctor. I have flagged this for your family.",
+  hinglish: "Main aapke saath hoon. Aaram se baith jaiye aur abhi kisi apne ko ya doctor ko phone kijiye. Maine yeh aapke parivaar ke liye flag kar diya hai.",
+  hi: "मैं आपके साथ हूँ। आराम से बैठ जाइए और अभी किसी अपने को या डॉक्टर को फ़ोन कीजिए। मैंने यह आपके परिवार के लिए दर्ज कर दिया है।",
+} as const;
+
+/* Spoken when the model must not improvise: a health remark and the AI is down. */
+export const CARE_LINES = {
+  en: "I'm sorry to hear that. Please rest, and tell someone close to you. I have flagged it for your family.",
+  hinglish: "Yeh sunke bura laga. Aaram kijiye aur kisi apne ko bata dijiye. Maine yeh parivaar ke liye flag kar diya hai.",
+  hi: "यह सुनकर बुरा लगा। आराम कीजिए और किसी अपने को बता दीजिए। मैंने यह परिवार के लिए दर्ज कर दिया है।",
 } as const;

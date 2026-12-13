@@ -14,7 +14,9 @@ export type Beat =
   | { kind: "everyday"; topic: Topic }
   | { kind: "memory"; idx: number }
   | { kind: "followup" }
-  | { kind: "offer" };
+  | { kind: "offer" }
+  /* Replaces the plan when the person mentions pain or a fall. No topic, no game. */
+  | { kind: "care" };
 
 export type BeatKind = Beat["kind"];
 
@@ -64,9 +66,11 @@ export const OFFER_AFTER = 3;
 export const OFFER_GAP_TURNS = 6;
 export const OFFERS_MAX = 2;
 
+/* A bad date in a saved ledger counts as "long ago", never as NaN. */
 const dayNumber = (d: string): number => {
-  const [y, m, dd] = d.split("-").map(Number);
-  return Math.floor(Date.UTC(y, (m || 1) - 1, dd || 1) / 86400000);
+  const [y, m, dd] = String(d).split("-").map(Number);
+  const n = Math.floor(Date.UTC(y, (m || 1) - 1, dd || 1) / 86400000);
+  return Number.isFinite(n) ? n : 0;
 };
 const daysBetween = (a: string, b: string) => Math.max(0, dayNumber(b) - dayNumber(a));
 
@@ -106,7 +110,8 @@ function eligibleTopics(i: PlanIn): Topic[] {
   const forPart = EVERYDAY.filter((x) => x.parts.includes(i.part));
   const fresh = forPart.filter((x) => !i.sitting.keys.includes(x.key) && i.ledger[x.key]?.day !== i.day);
   if (fresh.length) return fresh;
-  const lastThree = new Set(i.sitting.keys.slice(-3));
+  const asked = i.sitting.keys.filter((_, n) => i.sitting.kinds[n] === "opener" || i.sitting.kinds[n] === "everyday");
+  const lastThree = new Set(asked.slice(-3));
   return forPart.filter((x) => !lastThree.has(x.key));
 }
 
