@@ -97,9 +97,9 @@ export default function App() {
   if (!mounted) return (
     <div id="phone" data-theme="today">
       <main id="app">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "72vh", gap: 14 }}>
-          <img src="/tota_proud.png" alt="Toto" width={120} height={120} style={{ objectFit: "contain" }} />
-          <div style={{ fontWeight: 800, fontSize: 24, letterSpacing: "-0.01em" }}>Toto</div>
+        <div className="splash">
+          <img src="/tota_proud.png" alt="Toto" width={120} height={120} />
+          <div className="splash-name">Toto</div>
         </div>
       </main>
       <nav id="tabs" hidden></nav>
@@ -131,7 +131,7 @@ export default function App() {
       <nav id="tabs" className={navOpen ? "open" : ""} hidden={!S.onboarded} aria-label="Sections">
         <span className="wordmark">Toto</span>
         <button className="navpill" aria-expanded={navOpen} aria-controls="navitems" aria-label={navOpen ? "Close menu" : "Open menu, currently " + cur.label} onClick={() => setNavOpen((o) => !o)}>
-          <Ic n={cur.icn} s={20} /><b>{cur.label}</b><span className="chev">▾</span>
+          <Ic n={cur.icn} s={20} /><b>{cur.label}</b><span className="chev" aria-hidden="true">▾</span>
         </button>
         <div className="navitems" id="navitems">
           {TABS.map((t) => (
@@ -148,7 +148,7 @@ export default function App() {
       </nav>
       <Sheets />
       <canvas id="confetti" ref={confettiRef}></canvas>
-      {toasts.map((t) => (<div key={t.id} className="toast">{t.msg}</div>))}
+      {toasts.map((t) => (<div key={t.id} className="toast" role="status">{t.msg}</div>))}
     </div>
   );
 }

@@ -20,11 +20,15 @@ export default function Journey() {
     { id: "loud", ex: "loud", icn: "note", done: t.loud, rx: !!S.rx.loud },
     { id: "breath", ex: "breath", icn: "leaf", done: t.breath, rx: !!S.rx.breath },
   ];
+  const doneCount = nodes.filter((n) => n.done).length;
   let curSet = false;
   return (
-    <>
-      <div className="jhead" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div className="sec" style={{ margin: 0 }}>Today&#39;s journey</div>
+    <div className="s-journey">
+      <div className="jhead">
+        <div>
+          <div className="sec">Today&#39;s journey</div>
+          <p className="jcount"><b>{doneCount}</b> of {nodes.length} done today</p>
+        </div>
         <BirdArt pose="flying" width={56} />
       </div>
       <div className="jpath">
@@ -40,7 +44,7 @@ export default function Journey() {
                 <b>{name}</b>
                 {n.done && <span className="jdone">✓ Done today</span>}
               </div>
-              <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.rx && !n.done ? name + ", from your doctor's plan" : name}>
+              <button className={"jnode " + (n.done ? "done" : cur ? "cur" : "todo")} onClick={() => go(n.id)} aria-label={n.rx && !n.done ? name + ", from your doctor's plan" : name} aria-current={cur ? "step" : undefined}>
                 {cur && <img className="jbird" src="/tota_flying.png" alt="Toto is waiting here" />}
                 {n.done ? <span className="jcheck">✓</span> : <Ic n={n.icn} s={26} />}
                 {n.rx && !n.done && <span className="jrx" aria-hidden="true"><Ic n="clip" s={16} /></span>}
@@ -50,6 +54,6 @@ export default function Journey() {
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

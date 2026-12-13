@@ -8,7 +8,7 @@ import { MicSvg } from "@/lib/icons";
 import { pitchOf, pitchSpan } from "@/lib/vocal";
 import BirdArt from "./BirdArt";
 import Skip from "./Skip";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!
    Say "ooo" and slide your voice from low to high, like a little siren.
@@ -23,6 +23,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const [pos, setPos] = useState(0.15);
   const [res, setRes] = useState<{ total: number } | null>(null);
   const [rec, setRec] = useState(false);
+  const [bad, setBad] = useState(false);
   const runRef = useRef(false);
   const aliveRef = useRef(true);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
@@ -30,7 +31,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); stopSpeaking(); buzz();
-    setRec(true); setRes(null); setMsg("Glide up, like a little siren");
+    setRec(true); setRes(null); setBad(false); setMsg("Glide up, like a little siren");
     let total = 0;
     let AC: AudioContext | null = null;
     try {
@@ -73,6 +74,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       setMsg(total >= 18 ? "What a melody!" : total >= 9 ? "Lovely glide." : "Lovely effort.");
       if (total >= 18) { confetti(); buzz(20); }
     } catch (e) {
+      if (aliveRef.current) setBad(true);
       if (aliveRef.current) setMsg(isMicDenied(e) ? "Please allow the mic"
         : "Something went wrong, tap to retry");
     } finally {
@@ -87,22 +89,22 @@ export default function Melody({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Melody voice</div>
       <div className="sub">{GAME_TEXT.melody.en}</div>
-      <div className="card center">
+      <div className={"card center g-melody" + (rec ? " is-rec" : "") + (res ? " is-done" : "")}>
         <div className="melstage">
-          <div className="meltrack" aria-hidden="true">
+          <div className="meltrack" aria-hidden="true" style={{ "--pos": pos } as CSSProperties}>
             <span className="melmark hi">high</span>
             <span className="melmark lo">low</span>
-            <div className="melfill" style={{ height: `${pos * 100}%` }} />
-            <div className="meldot" style={{ bottom: `calc(${pos * 100}% - 26px)` }}>
+            <div className="melfill" />
+            <div className="meldot">
               <BirdArt pose="stretching" width={52} />
             </div>
           </div>
           <div className="melside">
             <div className="melround">{res ? "done" : rec ? `glide ${round} of ${GLIDES}` : `${GLIDES} glides`}</div>
             <div className="meldots">{Array.from({ length: GLIDES }, (_, i) => <span key={i} className={"meld" + (res || round > i ? " on" : "")} />)}</div>
-            <div className="miclabel">{msg ?? "Tap, then glide low to high"}</div>
+            <div className={"miclabel" + (bad ? " bad" : "")} role="status" aria-live="polite">{msg ?? "Tap, then glide low to high"}</div>
             {res ? <div className="loudbest">{res.total} semitones of glide</div> : null}
-            <button className={"mic" + (rec ? " rec" : "")} style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start melody voice">
+            <button className={"mic" + (rec ? " rec" : "")} onClick={play} aria-label="Start melody voice">
               <span className="lvl"></span><MicSvg />
             </button>
           </div>

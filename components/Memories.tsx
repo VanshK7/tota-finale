@@ -34,7 +34,7 @@ export default function Memories() {
   const groups = GROUPS.filter((k) => byKind[k]?.length);
   Object.keys(byKind).forEach((k) => { if (!GROUPS.includes(k)) groups.push(k); });
   return (
-    <>
+    <div className="s-memories">
       <div className="sec">Toto&#39;s memory book</div>
       <div className="memhero">
         <img className="mascot-xs" src="/tota_reading.png" alt="Toto with her memory book" />
@@ -42,10 +42,11 @@ export default function Memories() {
           ? <>I keep <b>{S.mem.length} little {S.mem.length === 1 ? "thing" : "things"}</b> about you safe.</>
           : "Nothing yet. Talk to Toto and this book fills up."}</p>
       </div>
+      {S.mem.length === 0 && <div className="memempty" aria-hidden="true"><i /><i /><i /></div>}
       {groups.map((k) => (
         <div key={k} className="memgroup">
-          <div className="memghead"><span className={"memgic k-" + k}><Ic n={KIND_ICON[k] || "heart"} s={17} /></span>{glabel(k)}</div>
-          <div style={{ marginTop: 6 }}>
+          <div className="memghead"><span className={"memgic k-" + (GROUPS.includes(k) ? k : "other")}><Ic n={KIND_ICON[k] || "heart"} s={17} /></span>{glabel(k)}<span className="memn">{byKind[k].length}</span></div>
+          <div className="memlist">
             {[...byKind[k]].reverse().map((m, i) => (
               <div key={i} className={"mem" + (m.fresh ? " new" : "")}>
                 <div>
@@ -65,6 +66,6 @@ export default function Memories() {
           </div>
         </div>
       ))}
-    </>
+    </div>
   );
 }

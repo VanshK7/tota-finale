@@ -55,16 +55,16 @@ export default function Oromotor({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Mouth warm-up</div>
       <div className="sub">{GAME_TEXT.oromotor.en}</div>
-      <div className="card center">
+      <div className={"card center g-oromotor" + (done ? " is-done" : "")}>
         <BirdArt pose={done ? "proud" : "stretching"} width={110} />
         {!done ? (
           <>
-            <div className="dots7" style={{ justifyContent: "center", marginTop: 6 }} aria-label={`${i + 1} / ${MOVES.length}`}>
-              {MOVES.map((_, k) => <span key={k} className={"d7" + (k < i ? " on" : "")} />)}
+            <div className="dots7" aria-label={`${i + 1} / ${MOVES.length}`}>
+              {MOVES.map((_, k) => <span key={k} className={"d7" + (k < i ? " on" : k === i ? " cur" : "")} />)}
             </div>
             <div className="movetext" key={i}>{m.text}</div>
             <div className="fine">{m.why}</div>
-            <button className="btn green big" style={{ marginTop: 16, minWidth: 220 }} onClick={next}>
+            <button className="btn green big" onClick={next}>
               {last ? "All done" : "Done, next one"}
             </button>
           </>
@@ -72,7 +72,7 @@ export default function Oromotor({ confetti }: { confetti: () => void }) {
           <>
             <div className="movetext">Well done. Your mouth is warmed up.</div>
             <div className="fine">A little every day keeps the muscles in use.</div>
-            <button className="btn green big" style={{ marginTop: 16, minWidth: 220 }} onClick={() => go("play")}>Done</button>
+            <button className="btn green big" onClick={() => go("play")}>Done</button>
           </>
         )}
       </div>

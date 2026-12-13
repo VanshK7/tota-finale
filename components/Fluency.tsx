@@ -17,6 +17,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
   const [time, setTime] = useState("20");
   const [rec, setRec] = useState(false);
   const [busyCls, setBusyCls] = useState(false);
+  const [bad, setBad] = useState(false);
   const [res, setRes] = useState<{ n: number; toks: string[] } | null>(null);
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
@@ -30,7 +31,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); buzz();
-    setRec(true); setRes(null); setMsg("Keep going…");
+    setRec(true); setRes(null); setBad(false); setTime("20"); setMsg("Keep going…");
     try {
       const r = await record({
         tag: { kind: "fluency", prompt: c },
@@ -51,7 +52,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       setRes({ n, toks });
       setMsg("Go back for a new category");
       if (n >= 6) { confetti(); buzz(20); }
-    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? "Voice is resting"
+    } catch (e) { setBad(true); setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? "Voice is resting"
       : isMicDenied(e) ? "Please allow the mic"
       : "Something went wrong, tap to retry"); }
     setRec(false); setBusyCls(false); runRef.current = false;
@@ -62,20 +63,25 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>← Back</button>
       <div className="sec">Name things</div>
       <div className="sub">{GAME_TEXT.fluency.en}</div>
-      <div className="card center">
-        <div className="big" style={{ fontSize: 34, margin: "8px 0" }}>{c}</div>
-        <div className="orbwrap" style={{ height: 150 }}>
-          <div className="t" id="ftime" style={{ position: "static", fontSize: 64 }}>{time}</div>
+      <div className={"card center g-fluency" + (rec ? " is-rec" : "") + (res ? " is-done" : "")}>
+        <div className="flu-eyebrow">Category</div>
+        <div className="flu-cat">{c}</div>
+        <div className="flu-timer" role="timer" aria-label="Seconds left">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle className="trk" cx="60" cy="60" r="54" />
+            <circle className="prog" cx="60" cy="60" r="54" pathLength={100} style={{ strokeDashoffset: 100 - (rec ? clamp(Number(time) / 20, 0, 1) * 100 : 100) }} />
+          </svg>
+          <div className="t" id="ftime">{time}</div>
         </div>
-        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="fmic" ref={micRef} style={{ margin: "0 auto" }} onClick={play}>
+        <button className={"mic" + (rec ? " rec" : "") + (busyCls ? " busy" : "")} id="fmic" ref={micRef} onClick={play} aria-label="Start naming">
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="fmsg" style={{ marginTop: 8 }}>{msg ?? "Tap to start"}</div>
+        <div className={"miclabel" + (bad ? " bad" : "")} id="fmsg" role="status" aria-live="polite">{msg ?? "Tap to start"}</div>
         <div id="fres">
           {res && (
             <>
-              <div className="big" style={{ fontSize: 40 }}>{res.n} words</div>
-              <p className="center" style={{ color: "var(--ink2)", fontSize: 17 }}>{res.toks.slice(0, 12).join(" · ")}</p>
+              <div className="flu-count"><b>{res.n}</b> {res.n === 1 ? "word" : "words"}</div>
+              {res.toks.length > 0 && <ul className="flu-words">{res.toks.slice(0, 12).map((w) => <li key={w}>{w}</li>)}</ul>}
             </>
           )}
         </div>

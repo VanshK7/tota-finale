@@ -31,13 +31,17 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
   const runRef = useRef(false);
   const stopRef = useRef<{ stop: () => void } | null>(null);
 
+  const lift = (px: number, deg: number) => {
+    if (birdRef.current) birdRef.current.style.transform = `translateY(${-px}px) rotate(${deg}deg)`;
+  };
+
   const play = async () => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setMsg("Aaaaah… keep it going");
     let ticks = 0;
     setTime(0);
-    if (birdRef.current) birdRef.current.style.bottom = REST_PX + "px";
+    lift(0, 0);
     const held: number[] = [];
     try {
       const r = await record({
@@ -47,11 +51,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           if (v) { ticks++; held.push(l); }
           const sec = ticks * 0.05;
           setTime(sec);
-          if (birdRef.current) {
-            const room = Math.max(0, (stageRef.current?.clientHeight ?? STAGE_PX) - BIRD_PX - REST_PX - 8);
-            birdRef.current.style.bottom = (REST_PX + clamp(sec / TARGET, 0, 1) * room) + "px";
-            birdRef.current.style.transform = `rotate(${v ? -5 : 0}deg)`;
-          }
+          const room = Math.max(0, (stageRef.current?.clientHeight ?? STAGE_PX) - BIRD_PX - REST_PX - 8);
+          lift(clamp(sec / TARGET, 0, 1) * room, v ? -5 : 0);
         },
       });
       stopRef.current = null; setRec(false);
@@ -59,15 +60,15 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
       r.annotate?.({ note: sec < 1 ? "Aaah under 1 s" : "Held aaah for " + sec.toFixed(1) + " s" });
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = REST_PX + "px"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg("Toto is still sleepy. Once more?"); }
+      if (sec < 1) { setTime(0); lift(0, 0); setMsg("Toto is still sleepy. Once more?"); }
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
         S.sessions.push({ d: dayKey(), aaah: sec, aaahSteady: steadinessDb(held), loud: m ? m.loud : null, sample: false });
         persist(); checkDone();
         setRes(sec.toFixed(1) + "s");
-        setMsg(sec >= TARGET ? <b style={{ fontSize: 22 }}>Wide awake! {sec.toFixed(1)} seconds</b>
-          : <b style={{ fontSize: 22 }}>Toto flew {sec.toFixed(1)} seconds</b>);
+        setMsg(sec >= TARGET ? <b className="g-result">Wide awake! {sec.toFixed(1)} seconds</b>
+          : <b className="g-result">Toto flew {sec.toFixed(1)} seconds</b>);
         if (sec >= TARGET) { confetti(); buzz(20); }
       }
     } catch (e) {
@@ -82,22 +83,23 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
 
   return (
     <>
-      <button className="back" onClick={() => go("play")}>← Back</button>
+      <button className="back g-aaah" onClick={() => go("play")}>← Back</button>
       <div className="sec">Wake Toto</div>
       <div className="sub">{GAME_TEXT.aaah.en}</div>
-      <div ref={stageRef} className="wakestage" style={{ position: "relative", height: STAGE_PX, flexShrink: 0, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
-        <div style={{ position: "absolute", left: 16, right: 16, top: "28%", borderTop: "2px dashed #B9D9F5" }} />
+      <div ref={stageRef} className="wakestage" style={{ height: STAGE_PX }}>
+        <div className="wakeline" />
         <div className="wakelabel">{TARGET}s · the daily goal</div>
-        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -BIRD_PX / 2, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: BIRD_PX }}>
+        <div ref={birdRef} className="wakebird" style={{ marginLeft: -BIRD_PX / 2, bottom: REST_PX, width: BIRD_PX }}>
           <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={BIRD_PX} />
         </div>
         <div className="waketime">{res ? res : time.toFixed(1) + "s"}</div>
+        {rec && <div className="wakehint">Hold it steady</div>}
       </div>
-      <div className="center">
-        <button className={"mic" + (rec ? " rec" : "")} id="amic" style={{ margin: "14px auto 0" }} onClick={play} aria-label="Start waking Toto">
+      <div className="center g-aaah-ctl">
+        <button className={"mic" + (rec ? " rec" : "")} id="amic" onClick={play} aria-label="Start waking Toto">
           <span className="lvl"></span><MicSvg />
         </button>
-        <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? "Tap, then one long \"aaaah\""}</div>
+        <div className="miclabel" id="amsg" aria-live="polite">{msg ?? "Tap, then one long \"aaaah\""}</div>
       </div>
       <Skip from="aaah" done={!!res} />
     </>
