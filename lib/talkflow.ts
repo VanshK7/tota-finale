@@ -2,6 +2,8 @@
    Her strings, used exactly. This file is data plus pure helpers only:
    no store access, no side effects. */
 
+import type { Beat } from "./planner";
+
 export type Lang = "hi" | "hinglish" | "en";
 
 /* The short lines Toto can say outside the scripted flow. */
@@ -147,3 +149,39 @@ export function routeGame(text: string): "loud" | "breath" | null {
   if (BREATH_GAME.test(t)) return "breath";
   return null;
 }
+
+/* English text of the planted memories, as seeded in lib/store.ts, so the
+   offline script can tell a planted memory from one the family typed. */
+const PLANTED_FACTS = [
+  "Daughter visited last Sunday and stayed for lunch",
+  "Grandson's exam is this month",
+  "Neighbour sent sweets for the festival",
+];
+export const plantedIndex = (fact: string): number => PLANTED_FACTS.indexOf(fact);
+
+/* What Toto says when the AI cannot answer. Megha's lines, chosen by the same
+   beat the AI would have been given. */
+export function scriptedLine(beat: Beat, lang: Lang, part: Part, turn: number, heard: string, fact: string | null): string {
+  switch (beat.kind) {
+    case "opener":
+    case "everyday": {
+      const pool = openersFor(lang, part);
+      return pool[turn % pool.length];
+    }
+    case "memory": {
+      const pi = fact ? plantedIndex(fact) : -1;
+      return pi >= 0 ? callbackText(lang, pi, turn) : FOLLOWS[lang][turn % FOLLOWS[lang].length];
+    }
+    case "followup":
+      return FOLLOWS[lang][pickFollow(heard)];
+    case "offer":
+      return OFFER[lang];
+  }
+}
+
+/* Whole words only: "no" must not match "now" or "nothing". */
+const whole = (words: string[]) => new RegExp("(?:^|[^\\p{L}\\p{M}])(?:" + words.join("|") + ")(?:$|[^\\p{L}\\p{M}])", "u");
+const YES = whole(["yes", "yeah", "yep", "sure", "ok", "okay", "haan", "han", "ji haan", "theek", "chalo", "khelte", "khelen", "हाँ", "हां", "ठीक", "चलो", "खेल"]);
+const NO = whole(["no", "nope", "not now", "later", "nahi", "nahin", "baad mein", "abhi nahi", "नहीं", "बाद में", "अभी नहीं"]);
+export const isYes = (text: string): boolean => YES.test((text || "").toLowerCase());
+export const isNo = (text: string): boolean => NO.test((text || "").toLowerCase());

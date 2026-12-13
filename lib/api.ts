@@ -20,8 +20,8 @@ export const api = async (p: string, o: RequestInit = {}) => {
   return r;
 };
 
-export const post = async (p: string, body: unknown) => {
-  const r = await api(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+export const post = async (p: string, body: unknown, signal?: AbortSignal) => {
+  const r = await api(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   if (!r.ok) throw new Error(p + " " + r.status);
   return r.json();
 };

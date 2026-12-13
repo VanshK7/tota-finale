@@ -1,14 +1,15 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import type { Ledger } from "./planner";
+import type { CareAlert } from "./safety";
 
-export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean };
+export type Mem = { fact: string; kind: string; src: string; who: string; fresh?: boolean; ts?: number; kept?: boolean; quote?: string; about?: string[]; sensitive?: boolean };
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
 export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
-export type FlowBeat = { kind: "opener" | "memory" | "follow"; i: number; mem: number };
-export type Flow = { step: "idle" | "ask" | "offer" | "game"; plan: FlowBeat[]; idx: number; cyc: number };
+export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
 export type Today = { d: string; turns: number; aaah: boolean; read: boolean; fluency: boolean; loud: boolean; breath: boolean; melody: boolean; celebrated: boolean };
 export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, read: false, fluency: false, loud: false, breath: false, melody: false, celebrated: false });
@@ -20,12 +21,15 @@ export type S = {
   today: Today;
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
   famMode?: string; lastTopic?: string;
+  ledger: Ledger; alerts: CareAlert[];
 };
 export type Ui = {
   tab: string; sub: string | null; say: string | null; me: string | null; phase: Phase;
   confirm: Confirm; famMode: string; wstep: number;
   pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null;
+  /* true while Toto is speaking from the offline script instead of the AI */
+  scripted: boolean;
 };
 
 export const dayKey = (d = new Date()) =>
@@ -55,6 +59,7 @@ export function seed(): S {
     ],
     chat: [], today: freshToday(),
     rx: { aaah: true, read: true, fluency: false }, readIdx: 0, fluIdx: 0,
+    ledger: {}, alerts: [],
   };
 }
 
@@ -69,6 +74,8 @@ export function normalizeSaved(raw: unknown): S {
     sessions: Array.isArray(r.sessions) ? r.sessions : base.sessions,
     mem: Array.isArray(r.mem) ? r.mem : base.mem,
     chat: Array.isArray(r.chat) ? r.chat : [],
+    ledger: r.ledger && typeof r.ledger === "object" && !Array.isArray(r.ledger) ? r.ledger : {},
+    alerts: Array.isArray(r.alerts) ? r.alerts : [],
     rx: { ...base.rx, ...(r.rx && typeof r.rx === "object" ? r.rx : {}) },
     today: { ...base.today, ...(r.today && typeof r.today === "object" ? r.today : {}) },
   };
@@ -99,7 +106,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle", plan: [], idx: 0, cyc: 0 },
+    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false,
   },
   toasts: [],
 };
