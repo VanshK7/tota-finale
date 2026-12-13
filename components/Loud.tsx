@@ -89,7 +89,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
         </div>
         <div className="fine">{rec ? "your voice, live" : "the louder you go, the more it fills"}</div>
         <div className="loudtime" id="ltime">{res ? `${res.secs}s strong` : rec ? time : "15s"}</div>
-        <div className="miclabel" id="lmsg" aria-live="polite">{msg ?? "Tap, then speak up"}</div>
+        <div className="miclabel" id="lmsg">{msg ?? "Tap, then speak up"}</div>
         <button className={"mic" + (rec ? " rec" : "")} id="lmic" onClick={play} aria-label="Start strong voice">
           <span className="lvl"></span><MicSvg />
         </button>

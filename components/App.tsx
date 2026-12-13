@@ -148,7 +148,7 @@ export default function App() {
       </nav>
       <Sheets />
       <canvas id="confetti" ref={confettiRef}></canvas>
-      {toasts.map((t) => (<div key={t.id} className="toast" role="status">{t.msg}</div>))}
+      <div role="status">{toasts.map((t) => (<div key={t.id} className="toast">{t.msg}</div>))}</div>
     </div>
   );
 }

@@ -132,7 +132,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
             <BirdArt pose={done ? "proud" : "sleeping"} state={done ? "happy" : "sleeping"} width={120} />
           </div>
         </div>
-        <div className="breathlabel" id="blabel" aria-live="polite">{stepLabel(label)}{count ? ` · ${count}` : ""}</div>
+        <div className="breathlabel" id="blabel"><span aria-live="polite">{stepLabel(label)}</span>{count ? <span aria-hidden="true">{` · ${count}`}</span> : null}</div>
         {micState === "listening" && (
           <>
             <div className="loudmeter" aria-hidden="true">

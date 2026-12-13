@@ -42,7 +42,6 @@
 @keyframes gaBusy{50%{opacity:.4}}
 
 /* Strong voice */
-.g-loud-card{padding:20px 20px 22px}
 .g-loud-card .loudstage{margin:4px auto 8px}
 .g-loud-card .loudbird{transition:transform .2s var(--ease-out)}
 .g-loud-card .loudarc circle:last-child{stroke:var(--g-blue)}
@@ -50,7 +49,6 @@
 .g-loud-card .loudmeter-fill{width:100%;border-radius:999px;background:var(--g-blue);transform:scaleX(0);transform-origin:left center;transition:transform .12s linear}
 .g-loud-card .fine{margin-top:8px;font-size:14px}
 .g-loud-card .loudtime{font-size:36px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-top:6px;line-height:1.1}
-.g-loud-card .miclabel{margin-top:6px}
 .g-note{margin:10px auto 0;max-width:30ch;padding:9px 14px;border-radius:12px;background:var(--clay-soft);color:var(--clay-ink);font-size:14px;font-weight:600;text-wrap:pretty;animation:gaRise .25s var(--ease-out) both}
 .g-foot{text-align:center;margin-top:12px;font-size:14px;text-wrap:balance}
 
@@ -59,9 +57,7 @@
 .g-breath-card .breathstage{height:230px;margin:2px 0 6px}
 .g-breath-card .breathcircle{width:190px;height:190px;will-change:transform;box-shadow:0 0 0 14px rgba(0,113,227,.05),0 0 0 28px rgba(0,113,227,.03),0 12px 36px rgba(0,113,227,.12);background:radial-gradient(circle at 50% 38%,#F4F9FF,#DCEBFF)}
 .g-breath-card .breathlabel{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.015em;min-height:1.3em;text-wrap:balance}
-.g-breath-card .loudmeter{width:min(220px,100%);height:8px;border-radius:999px;background:var(--g-track);overflow:hidden;margin-top:12px}
-.g-breath-card .loudmeter-zone{display:none}
-.g-breath-card .loudmeter{overflow:visible}
+.g-breath-card .loudmeter{width:min(220px,100%);height:8px;border-radius:999px;background:var(--g-track);margin-top:12px}
 .g-breath-card .loudmeter-zone{display:block;top:-3px;bottom:-3px;width:2px;border-radius:2px;background:var(--g-ok)}
 .g-breath-card .loudmeter-fill{width:100%;border-radius:999px;background:var(--g-blue);transform:scaleX(0);transform-origin:left center;transition:transform .12s linear,background-color .2s var(--ease-out)}
 .g-breath-card .loudmeter-fill.heard{background:#34C759}
@@ -73,9 +69,6 @@
 .g-cta{margin-top:16px;min-width:200px;min-height:52px}
 .g-alt{margin-top:6px;min-height:44px}
 
-@media(hover:hover) and (pointer:fine){
-  .g-read-next .btn.ghost:hover:not(:disabled){transform:translateY(-1px)}
-}
 
 @media(max-width:380px){
   #app:has(>.back.g-read) .sent{font-size:24px}
@@ -85,11 +78,10 @@
 @media(prefers-reduced-motion:reduce){
   .wakebird,.g-loud-card .loudbird,.g-loud-card .loudmeter-fill,.g-breath-card .loudmeter-fill,.mic .lvl{transition:none}
   :is(#app:has(>.back.g-aaah),#app:has(>.back.g-read),#app:has(>.back.g-loud),#app:has(>.back.g-breath)) .mic.rec,.g-read-card .mic.busy,.g-result,.wakehint,.g-note,#app:has(>.back.g-read) #rres .big{animation:none}
-  .g-breath-card .breathcircle{transition:opacity .6s linear !important;transform:none !important}
-  .g-breath-card .breathcircle.live{opacity:.85}
+  .g-breath-card .breathcircle{transition:none !important}
 }
 
 .g-loud-card{padding:16px 20px 18px}
-.g-loud-card .miclabel{min-height:0}
-.g-loud-card .mic{margin-top:10px}
+#app:has(>.back.g-loud) .g-loud-card .miclabel{margin-top:6px;min-height:0}
+#app:has(>.back.g-loud) .g-loud-card .mic{margin-top:10px}
 #app:has(>.back.g-read) .g-read-card .mic{margin-top:18px}

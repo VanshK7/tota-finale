@@ -119,9 +119,6 @@
   .g-melody .melside{max-width:220px}
   .g-fluency .flu-timer{width:188px;height:188px}
 }
-@media (hover:hover) and (pointer:fine){
-  .g-melody .mic:hover:not(:disabled):not(.busy),.g-prosody .mic:hover:not(:disabled):not(.busy),.g-fluency .mic:hover:not(:disabled):not(.busy){transform:translateY(-1px)}
-}
 @media (prefers-reduced-motion:reduce){
   :is(.g-melody,.g-oromotor,.g-prosody,.g-fluency) *{animation:none}
   :is(.g-melody,.g-prosody,.g-fluency) .mic.rec::after{animation:none;opacity:.6;transform:scale(1.1)}
