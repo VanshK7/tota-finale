@@ -3,7 +3,7 @@ import { getStore, emit, persist, save, toast, buzz, dayKey, ensureToday, Phase,
 import { normT, sleep, clamp } from "./helpers";
 import { react } from "../components/BirdArt";
 import { post, listen, listen2, readingOf, NoKeyError, CapError } from "./api";
-import { gather, judge, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
+import { gather, judge, soloVerdict, scriptsDiffer, parseSame, MEANING_SYSTEM, meaningQuestion, type Verdict } from "./hear";
 import { record, measures, saveSession, speak, unlockAudio, getMic, player, stopSpeaking, cancelRecording, isMicDenied, startLiveLoop, clipUrl, loadClips } from "./audio";
 import { INTRO, gamePrompt } from "./gameVoice";
 import { routeGame, scriptedLine, isYes, isNo, partOfDay, type Lang } from "./talkflow";
@@ -98,7 +98,7 @@ type Spoken = { text: string; speakText: string; voice: "hi" | "en"; mood: Reply
 async function generate(beat: Beat, fact: string | null, heard: string, flag: Flag | null, askQuestion: boolean, ctl: AbortController, fresh = false): Promise<Reply> {
   const { S } = getStore(); const lang = langOf();
   const input: PromptIn = {
-    name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, flag, family: careNames().family,
+    name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, opening: sitting.turn === 0, flag, family: careNames().family,
     recent: fresh ? [] : S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
   };
   const msgs = chatMessages(fresh ? [] : S.chat, S.name, heard);
@@ -175,7 +175,8 @@ async function speakWithFallback(out: Spoken, fallback: Spoken | null, gen: numb
    get Toto's line, speak it. `prompt` is shown to the model instead of the
    person's words, for a button press that has no words.
    Any failure is logged and shown; the screen never stays on "thinking". */
-/* checked: both recognisers agreed on what the person said, or the person picked it.
+/* checked: the reading can be trusted for memory: both recognisers agreed, the person picked it, or the
+   double-check is off and Sarvam heard it.
    Only a checked turn may add to the memory book. */
 type TurnOpts = { prompt?: string; checked?: boolean };
 
@@ -362,13 +363,16 @@ export async function flowAnswer(text: string, o: { checked: boolean }) {
   return converse(t, o);
 }
 
-/* Sarvam answers the turn; Whisper reads the same recording at the same time as
-   a check (see gather in lib/hear.ts for how long Toto waits for it). */
+/* Sarvam answers the turn. With the double-check on (Settings), Whisper reads the same recording at the same
+   time as a check (see gather in lib/hear.ts for how long Toto waits for it). With it off, nothing else is called. */
 const SECOND_GRACE_MS = 2500;
 const MEANING_TIMEOUT_MS = 6000;
 const SECOND_TIMEOUT_MS = 25000;
+/* The re-read in the other language holds the turn, so it gets a short limit and the first reading stands if it runs out. */
+const REREAD_TIMEOUT_MS = 5000;
 
 async function hearBoth(rec: { blob: Blob }): Promise<{ v: Verdict; late: Promise<string> | null }> {
+  const dual = getStore().S.dualHear;
   const ctl = new AbortController();
   const stopSecond = setTimeout(() => ctl.abort(), SECOND_TIMEOUT_MS);
   let answered = false;
@@ -377,14 +381,26 @@ async function hearBoth(rec: { blob: Blob }): Promise<{ v: Verdict; late: Promis
     if (e instanceof CapError && !answered) toast(e.message);
     return { text: "", sarvam: "" };
   });
-  const secondP = listen2(rec, langOf() === "en" ? "en" : "hi", ctl.signal).catch((e) => {
+  const pin = langOf() === "en" ? "en" : "hi";
+  const secondP = dual ? listen2(rec, pin, ctl.signal).catch((e) => {
     console.warn("second reading failed, the turn goes unchecked", e);
     if (e instanceof CapError && !answered) toast(e.message);
     return "";
-  }).finally(() => clearTimeout(stopSecond));
+  }).finally(() => clearTimeout(stopSecond)) : Promise.resolve("");
+  if (!dual) clearTimeout(stopSecond);
   const h = await gather(firstP, secondP, SECOND_GRACE_MS);
   answered = true;
-  return { v: judge({ sarvam: h.first.sarvam, served: h.first.text, second: h.second }), late: h.late };
+  if (!dual) return { v: soloVerdict({ sarvam: h.first.sarvam, served: h.first.text }), late: null };
+  let second = h.second;
+  /* The voice setting is not the language being spoken. If one reading is Devanagari and the other is not, the second
+     recogniser was pinned to the wrong language, so it reads once more in the other one. */
+  if (!h.late && !detectFlag(h.first.text) && !detectFlag(second) && scriptsDiffer(h.first.sarvam, second)) {
+    try {
+      const again = await listen2(rec, pin === "en" ? "hi" : "en", AbortSignal.timeout(REREAD_TIMEOUT_MS));
+      if (again) second = again;
+    } catch (e) { console.warn("second reading in the other language failed, keeping the first one", e); }
+  }
+  return { v: judge({ sarvam: h.first.sarvam, served: h.first.text, second }), late: h.late };
 }
 
 /* A fall that only the slower engine heard is raised as soon as it arrives. */
@@ -402,7 +418,7 @@ type Next = { kind: "answer"; text: string; checked: boolean } | { kind: "ask"; 
    meaning differs too. Only then is the person asked which one they said. */
 async function settle(v: Verdict): Promise<Next> {
   if (v.kind === "answer") {
-    if (v.text && !v.checked) console.info("this turn was not checked by both recognisers; nothing from it is remembered");
+    if (v.text && !v.checked) console.info("this turn was not checked; nothing from it is remembered");
     return v;
   }
   let same: boolean | null = null;
@@ -505,6 +521,7 @@ export function pickLang(l: "hi" | "hinglish" | "en") {
   const st = getStore(); st.S.lang = l; if (!st.S.onboarded) st.ui.wstep = 2; persist(); flowRefresh();
 }
 
+export function setDualHear(on: boolean) { const st = getStore(); st.S.dualHear = on; save(); emit(); }
 export function openSettingsSheet() { const st = getStore(); st.ui.sheet = { kind: "settings" }; emit(); }
 export function openStreakSheet() { const st = getStore(); react("chirp"); buzz(8); st.ui.sheet = { kind: "streak" }; emit(); }
 export function closeSheet(nav?: boolean) {

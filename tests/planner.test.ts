@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { EVERYDAY, freshSitting, planBeat, recordBeat, MEMORY_GAP_TURNS, type Beat, type Ledger, type MemCand, type Sitting } from "../lib/planner";
+import { EVERYDAY, freshSitting, planBeat, recordBeat, MEMORY_GAP_TURNS, type Beat, type Ledger, type MemCand, type Part, type Sitting } from "../lib/planner";
 
 const mems: MemCand[] = [
   { key: "daughter", idx: 0 },
@@ -12,27 +12,45 @@ function lcg(seed: number) {
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-function run(turns: number, seed: number, day = "2026-12-13", part: "morning" | "evening" = "morning", startLedger: Ledger = {}) {
+function run(turns: number, seed: number, day = "2026-12-13", part: Part = "morning", startLedger: Ledger = {}, pool: MemCand[] = mems) {
   const rand = lcg(seed);
   let sitting: Sitting = freshSitting();
   let ledger = startLedger;
   const beats: Beat[] = [];
   for (let n = 0; n < turns; n++) {
-    const b = planBeat({ part, day, heard: n > 0, mems, ledger, sitting, rand });
+    const b = planBeat({ part, day, heard: n > 0, mems: pool, ledger, sitting, rand });
     beats.push(b);
-    ({ sitting, ledger } = recordBeat(b, mems, day, sitting, ledger));
+    ({ sitting, ledger } = recordBeat(b, pool, day, sitting, ledger));
   }
   return { beats, ledger, sitting };
 }
 
 describe("planBeat", () => {
-  test("the first beat is an everyday opener that fits the time of day", () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const { beats } = run(1, seed, "2026-12-13", "evening");
-      const b = beats[0];
-      expect(b.kind).toBe("opener");
-      if (b.kind === "opener") expect(b.topic.parts).toContain("evening");
+  test("the first beat is light small talk for the time of day, never a deep topic", () => {
+    for (const part of ["morning", "afternoon", "evening", "night"] as const) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const b = run(1, seed, "2026-12-13", part, {}, []).beats[0];
+        expect(b.kind).toBe("opener");
+        if (b.kind === "opener") {
+          expect(b.topic.parts).toContain(part);
+          expect(b.topic.light).toBe(true);
+        }
+      }
     }
+  });
+
+  test("a sitting can open with a remembered thing", () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) kinds.add(run(1, seed * 40503, "2026-12-13", "morning", {}, [{ key: "daughter visited", idx: 0 }]).beats[0].kind);
+    expect(kinds).toEqual(new Set(["opener", "memory"]));
+  });
+
+  test("deeper topics still come up after the opener", () => {
+    const deep = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      run(12, seed, "2026-12-13", "morning").beats.forEach((b) => { if (b.kind === "everyday" && !b.topic.light) deep.add(b.topic.key); });
+    }
+    expect(deep.size).toBeGreaterThan(3);
   });
 
   test("never two memory beats in a row, across many sittings", () => {

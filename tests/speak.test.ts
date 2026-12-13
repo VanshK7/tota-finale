@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { OPENERS, partOfDay } from "../lib/talkflow";
 
 type Phase = "speaking-wait" | "speaking" | "idle";
@@ -84,7 +84,12 @@ beforeAll(async () => {
   actions = await import("../lib/actions");
 });
 
+const realRandom = Math.random;
+/* A sitting opens with a remembered thing on a random draw; these tests are about the scripted opener. */
+afterEach(() => { Math.random = realRandom; });
+
 beforeEach(() => {
+  Math.random = () => 0.99;
   const st = store.getStore();
   st.S.lang = "en";
   st.S.onboarded = true;

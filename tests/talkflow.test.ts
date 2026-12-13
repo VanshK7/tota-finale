@@ -62,6 +62,11 @@ describe("scriptedLine", () => {
     expect(scriptedLine({ kind: "memory", idx: 0 }, "en", "morning", 0, "", "Daughter visited last Sunday and stayed for lunch")).toContain("daughter's visit");
     expect(scriptedLine({ kind: "memory", idx: 4 }, "en", "morning", 0, "", "Has a dog named Moti")).not.toContain("Moti");
   });
+  test("a sitting opening on a family-typed memory falls back to light small talk, not a mid-chat follow-up", () => {
+    const line = scriptedLine({ kind: "memory", idx: 4 }, "en", "morning", 0, "", "Has a dog named Moti");
+    expect(line).toBe("Good morning. How did you sleep?");
+    expect(scriptedLine({ kind: "memory", idx: 4 }, "en", "morning", 2, "", "Has a dog named Moti")).not.toBe(line);
+  });
   test("an offer is the spec line", () => {
     expect(scriptedLine({ kind: "offer" }, "en", "evening", 3, "", null)).toBe("Want to keep talking, or play a quick game?");
   });

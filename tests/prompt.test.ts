@@ -6,7 +6,7 @@ import { CARE_LINES, URGENT_LINES } from "../lib/safety";
 const base: PromptIn = {
   name: "Ramesh ji", lang: "en", part: "morning",
   beat: { kind: "everyday", topic: EVERYDAY[0] },
-  fact: null, heard: "I had poha", recent: [], askQuestion: true, flag: null, family: "Meena",
+  fact: null, heard: "I had poha", recent: [], askQuestion: true, opening: false, flag: null, family: "Meena",
 };
 
 describe("systemPrompt", () => {
@@ -19,6 +19,19 @@ describe("systemPrompt", () => {
   test("a non-memory beat never mentions any memory", () => {
     const p = systemPrompt({ ...base, fact: "Daughter visited last Sunday" });
     expect(p).not.toContain("Daughter visited");
+  });
+
+  test("an opener or everyday question must be open, never a choice between options", () => {
+    for (const beat of [{ kind: "opener", topic: EVERYDAY[0] }, { kind: "everyday", topic: EVERYDAY[0] }] as const) {
+      const p = systemPrompt({ ...base, beat });
+      expect(p).toContain("open question");
+      expect(p).toContain("Never offer a choice or a list of options");
+      expect(p).toContain("Never ask about the weather, the view");
+    }
+  });
+
+  test("no topic hint steers Toto to the view, the weather or a pick between options", () => {
+    for (const t of EVERYDAY) expect(t.hint).not.toMatch(/window|weather|can see/i);
   });
 
   test("question rule follows askQuestion", () => {

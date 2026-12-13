@@ -3,6 +3,17 @@ import { normalizeSaved, dayKey, addDays } from "../lib/store";
 import { activeDaysThisWeek } from "../lib/report";
 import { meterLevel } from "../lib/audio";
 
+describe("dualHear", () => {
+  test("the second listener is off by default and for saved state from an older build", () => {
+    expect(normalizeSaved(null).dualHear).toBe(false);
+    expect(normalizeSaved({ name: "Asha" }).dualHear).toBe(false);
+  });
+  test("only a real true turns it on", () => {
+    expect(normalizeSaved({ dualHear: true }).dualHear).toBe(true);
+    for (const bad of ["true", 1, {}, null]) expect(normalizeSaved({ dualHear: bad }).dualHear).toBe(false);
+  });
+});
+
 describe("normalizeSaved", () => {
   test("falls back to the seed for anything that is not an object", () => {
     for (const bad of [null, 5, "x", [], undefined]) expect(normalizeSaved(bad).today.d).toBe(dayKey());
