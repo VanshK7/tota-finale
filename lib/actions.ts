@@ -432,7 +432,6 @@ async function settle(v: Verdict): Promise<Next> {
   return same ? { kind: "answer", text: v.text, checked: true } : { kind: "ask", alts: [v.text, v.other] };
 }
 
-/* Both listeners heard something different and the meaning differs: put the two readings on screen. */
 async function askWhich(alts: [string, string]) {
   const st = getStore();
   st.ui.confirm = { alts };
@@ -441,10 +440,6 @@ async function askWhich(alts: [string, string]) {
   await speak(langOf() === "en" ? en : hi, voiceOf(), setPhase);
 }
 
-/* "Use sample" on the talk screen: Toto asks a fixed question and gets a fixed answer that the two
-   listeners read differently, so the "which did you say" screen can be shown on cue. It takes the
-   place of the recording and the two recognisers; the judge, the meaning check and what follows a
-   choice are the real ones. Nothing is recorded, so nothing is uploaded or saved as a session. */
 export async function talkSample() {
   const st = getStore();
   if (busy || st.ui.phase !== "idle") return;

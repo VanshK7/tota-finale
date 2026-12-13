@@ -36,8 +36,6 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     if (birdRef.current) birdRef.current.style.transform = `translateY(${-px}px) rotate(${deg}deg)`;
   };
 
-  /* useSample plays the bundled recording through the same meter instead of the mic, so
-     the exercise can be shown without anyone holding a note. */
   const play = async (useSample = false) => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();

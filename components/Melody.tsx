@@ -29,8 +29,6 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const aliveRef = useRef(true);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
-  /* useSample glides along the bundled recording instead of the mic: each glide starts
-     the clip afresh, and the five seconds of a glide cut it short. */
   const play = async (useSample = false) => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); stopSpeaking(); buzz();

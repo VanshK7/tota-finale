@@ -54,9 +54,10 @@ export const meterLevel = (lv: number, ambient: number | null) => {
   return clamp((lv - amb * 1.3) / Math.max(amb * 2.7, 0.02), 0, 1);
 };
 
+export const CALIBRATE_MS = 600;
+
 export async function record(opts: {
   vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
-  /* Record this stream instead of the microphone, as a sample clip does. */
   stream?: MediaStream;
   tag?: RecTag;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
@@ -89,7 +90,7 @@ export async function record(opts: {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
       levels.push(rms);
-      if (el < 600) noise = el < 100 ? rms : Math.min(noise, rms);
+      if (el < CALIBRATE_MS) noise = el < 100 ? rms : Math.min(noise, rms);
       const thr = Math.max(0.012, noise * 2.6);
       const voiced = rms > thr;
       if (voiced) { spoke = true; lastVoice = el; }

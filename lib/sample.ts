@@ -1,21 +1,15 @@
 "use client";
 
-/* Recorded voice clips that stand in for the microphone, so an exercise can be shown
-   without anyone performing it. A clip plays through a MediaStream, the same shape
-   getMic() returns, so the level meter, pitch tracking and recorder read it exactly
-   as they read a live voice. Nothing downstream knows the difference. */
+import { CALIBRATE_MS } from "./audio";
 
 export type SampleName = "aaah" | "melody";
 export const SAMPLE_URL: Record<SampleName, string> = { aaah: "/samples/aaah.mp3", melody: "/samples/melody.mp3" };
 
-/* record() calibrates its noise floor on the first 600 ms, so a clip that is already
-   voiced there would read as the room. The clip starts after that. */
-export const SAMPLE_LEAD_MS = 800;
+export const SAMPLE_LEAD_MS = CALIBRATE_MS + 200;
 
 export type Sample = {
   stream: MediaStream;
   durMs: number;
-  /* Start the clip after leadMs. maxMs cuts it short. Plays through the speakers too. */
   play: (leadMs: number, maxMs?: number) => void;
   stop: () => void;
   close: () => void;
@@ -43,7 +37,7 @@ export async function openSample(name: SampleName): Promise<Sample> {
     let current: AudioBufferSourceNode | null = null;
     const stop = () => {
       if (!current) return;
-      try { current.stop(); } catch { /* never started or already ended */ }
+      current.stop();
       current.disconnect();
       current = null;
     };

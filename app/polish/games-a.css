@@ -86,7 +86,6 @@
 #app:has(>.back.g-loud) .g-loud-card .mic{margin-top:10px}
 #app:has(>.back.g-read) .g-read-card .mic{margin-top:18px}
 
-/* "Use sample": a quiet second way to start an exercise, shared by Wake Toto and Melody voice */
 .samplebtn{min-height:44px;margin-top:8px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:600;color:var(--ink2);background:transparent;border:1.5px solid var(--line);cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-hover) var(--ease-out),opacity var(--dur-hover) var(--ease-out)}
 .samplebtn:active:not(:disabled){transform:scale(.97);background:var(--greensoft)}
 .samplebtn:disabled{opacity:.45;cursor:default}
