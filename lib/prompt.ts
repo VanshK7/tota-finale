@@ -39,7 +39,7 @@ export const clean = (s: string, max = 140): string =>
   (s || "").replace(/[\u0000-\u001f\u007f"`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /* The questions that make an elder talk are open ones. Appended to every beat that asks about a topic. */
-const OPEN_QUESTION = ' Make it an open question that invites a few sentences or a story, starting with "how", "what", "who" or "tell me". Never offer a choice or a list of options, such as "X or Y" or "a bird or a flower". Never ask a yes or no question. Never ask about the weather, the view or what they can see around them.';
+const OPEN_QUESTION = ' Ask exactly ONE question, with one question mark. Never add a second question, and never join two with "and" or "aur", such as "what is for dinner, and which dish do you like?". If the topic has several parts, ask only the first. Make it an open question that invites a few sentences or a story, starting with "how", "what", "who" or "tell me". Never offer a choice or a list of options, such as "X or Y" or "a bird or a flower". Never ask a yes or no question. Never ask about the weather, the view or what they can see around them.';
 
 /* Appended to every language rule: plain words only. A rare or invented word, or a pet name,
    is worse than a plain one for an elder who is also reading it on the screen. */

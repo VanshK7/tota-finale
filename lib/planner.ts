@@ -36,35 +36,36 @@ const ALL: Part[] = ["morning", "afternoon", "evening", "night"];
 const t = (key: string, hint: string, parts: Part[] = ALL, light = false): Topic => ({ key, hint, parts, light });
 const light = (key: string, hint: string, parts: Part[] = ALL): Topic => t(key, hint, parts, true);
 
-/* The hint is for the model, in English. Each one invites a few sentences or a story, never a pick from a short list:
-   no "X or Y", no yes or no, nothing about the weather or the view. */
+/* The hint is for the model, in English. Each one is a single thing to ask about, so the line holds one question.
+   It invites a few sentences or a story, never a pick from a short list: no "X or Y", no yes or no, nothing about
+   the weather or the view. Never join two asks in one hint ("the dish, and who made it"): the model asks both. */
 export const EVERYDAY: Topic[] = [
-  light("sleep", "how they slept last night, and how they feel this morning", ["morning"]),
-  light("breakfast", "what they had for breakfast today and who made it", ["morning", "afternoon"]),
-  light("chai", "their chai or tea: how they like it made and who they usually drink it with", ["morning", "afternoon", "evening"]),
-  light("lunch", "what they ate for lunch and how it tasted", ["afternoon"]),
+  light("sleep", "how they slept last night", ["morning"]),
+  light("breakfast", "what they had for breakfast today", ["morning", "afternoon"]),
+  light("chai", "how they like their chai or tea made", ["morning", "afternoon", "evening"]),
+  light("lunch", "what they ate for lunch today", ["afternoon"]),
   t("funnyFriends", "a funny incident with their friends: ask them to tell you the story", ALL),
   t("funnyFamily", "the funniest thing that ever happened in their family: ask them to tell you the story", ALL),
-  t("spouseFilm", "a film they enjoyed watching with their husband or wife or with the family, and what they loved about it", ALL),
-  t("song", "a song or singer they love, and what it reminds them of", ALL),
-  t("film", "an old film or actor they loved watching, and why", ALL),
-  t("festival", "their favourite festival: what the house was like, the food, the people", ALL),
-  t("hometown", "the town or street where they grew up: what it smelled and sounded like", ALL),
+  t("spouseFilm", "a film they enjoyed watching with their husband or wife or with the family", ALL),
+  t("song", "a song or singer they love", ALL),
+  t("film", "an old film or actor they loved watching", ALL),
+  t("festival", "their favourite festival", ALL),
+  t("hometown", "the town or street where they grew up", ALL),
   t("childhood", "a favourite memory from their childhood: ask them to tell you the story", ALL),
-  light("call", "who they last talked to today and what it was about", ["afternoon", "evening"]),
-  light("dinner", "what is for dinner tonight, and the dish they love most to cook or eat", ["afternoon", "evening"]),
-  light("tv", "a programme, a cricket match or the news they watch, and what they think of it", ["afternoon", "evening", "night"]),
+  light("call", "who they last talked to today", ["afternoon", "evening"]),
+  light("dinner", "what is for dinner tonight", ["afternoon", "evening"]),
+  light("tv", "a programme, a cricket match or the news they watch", ["afternoon", "evening", "night"]),
   light("dayWas", "how their day has gone so far, in their own words", ["afternoon", "evening", "night"]),
-  light("bestPart", "the best small thing that happened today, and who they would tell first", ["evening", "night"]),
+  light("bestPart", "the best small thing that happened today", ["evening", "night"]),
   t("tomorrow", "what they are looking forward to tomorrow", ["evening", "night"]),
   t("recipe", "a recipe or dish they are known for in the family: ask them how they make it", ALL),
   t("schoolFriend", "a friend from their school days: ask them directly to tell you about one", ALL),
   t("collegeFriend", "a friend from their college or early working years: ask them directly to tell you about one", ALL),
   t("bestFriend", "who their best friend is: ask it directly, as \"who is your best friend?\"", ALL),
   t("neighbours", "the neighbours and the small news around the house: ask what they have heard lately", ["morning", "afternoon", "evening"]),
-  t("firstJob", "their first job or something they were proud to do in their working life", ALL),
+  t("firstJob", "their first job", ALL),
   t("proud", "something they did that they are proud of: ask them to tell you about it", ALL),
-  t("advice", "the best advice they ever got, and who gave it", ALL),
+  t("advice", "the best advice they ever got", ALL),
 ];
 
 const WEIGHT = { everyday: 0.4, memory: 0.3, followup: 0.3 };

@@ -34,6 +34,18 @@ describe("systemPrompt", () => {
     for (const t of EVERYDAY) expect(t.hint).not.toMatch(/window|weather|can see/i);
   });
 
+  test("an opener or everyday question is exactly one question", () => {
+    for (const beat of [{ kind: "opener", topic: EVERYDAY[0] }, { kind: "everyday", topic: EVERYDAY[0] }] as const) {
+      const p = systemPrompt({ ...base, beat });
+      expect(p).toContain("Ask exactly ONE question, with one question mark");
+      expect(p).toContain('never join two with "and" or "aur"');
+    }
+  });
+
+  test("every topic hint is a single ask, never two joined by and", () => {
+    for (const t of EVERYDAY) expect(t.hint, t.key).not.toMatch(/,\s+and\s|\band who\b|\band how\b|\band what\b|\band why\b/i);
+  });
+
   test("question rule follows askQuestion", () => {
     expect(systemPrompt(base)).toContain("exactly ONE easy question");
     expect(systemPrompt({ ...base, askQuestion: false })).toContain("Ask NO question");
