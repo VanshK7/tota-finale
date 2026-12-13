@@ -29,7 +29,7 @@ export type Ui = {
   pose: string; sheet: Sheet; confettiAt: number; ruffleAt: number; navOpen: boolean; flow: Flow;
   stopCtl: { stop: () => void; cancel: () => void } | null;
   /* true while Toto is speaking from the offline script instead of the AI */
-  scripted: boolean;
+  scripted: boolean; scriptWhy: string;
 };
 
 export const dayKey = (d = new Date()) =>
@@ -129,7 +129,7 @@ const store: Store = {
   S: loadS(),
   ui: {
     tab: "today", sub: null, say: null, me: null, phase: "idle", confirm: null,
-    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false,
+    famMode: "family", wstep: 1, pose: "proud", sheet: null, confettiAt: 0, ruffleAt: 0, stopCtl: null, navOpen: false, flow: { step: "idle" }, scripted: false, scriptWhy: "",
   },
   toasts: [],
 };

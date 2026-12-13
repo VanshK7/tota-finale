@@ -56,7 +56,7 @@ export function setSay(text: string) { const st = getStore(); st.ui.say = text; 
 let sitting: Sitting = freshSitting();
 let convGen = 0;
 let inflight: AbortController | null = null;
-const AI_TIMEOUT_MS = 9000;
+const AI_TIMEOUT_MS = 15000;
 const langOf = (): Lang => (getStore().S.lang || "hinglish") as Lang;
 const voiceOf = (): "hi" | "en" => (langOf() === "en" ? "en" : "hi");
 
@@ -101,7 +101,14 @@ async function generate(beat: Beat, fact: string | null, heard: string, flag: Fl
     let why: string | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const system = systemPrompt(input) + (why ? `\nYour last answer broke a rule (${why}). Answer again and obey it.` : "");
-      const r = normaliseScripts(parseReply(await post("chat", { system, messages: msgs }, ctl.signal), lang), lang);
+      let raw: unknown;
+      try { raw = await post("chat", { system, messages: msgs }, ctl.signal); }
+      catch (e) {
+        if (ctl.signal.aborted || e instanceof CapError || e instanceof NoKeyError || attempt === 1) throw e;
+        console.warn("chat call failed, trying once more", e);
+        continue;
+      }
+      const r = normaliseScripts(parseReply(raw, lang), lang);
       why = lintReply(r, lang, { safety: !!flag });
       if (!why) return r;
       console.warn("reply rejected:", why, r.reply);
@@ -166,6 +173,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
   } catch (e) {
     if (gen !== convGen) return;
     console.warn("AI reply failed, using the script", e);
+    st.ui.scriptWhy = e instanceof CapError ? "service busy" : e instanceof NoKeyError ? "AI off" : e instanceof BadReply ? "reply rejected" : ctl.signal.aborted ? "slow connection" : "no connection";
     if (e instanceof CapError) toast(e.message);
     else if (e instanceof NoKeyError) toast(L("AI सेवा बंद है, लिखी हुई स्क्रिप्ट चल रही है", "The AI service is off, using the written script", "AI service band hai, likhi hui script chal rahi hai"));
     out = scriptedFor(beat, fact, said);
@@ -174,7 +182,7 @@ async function runTurn(user: string, o: { prompt?: string }, gen: number) {
 
   const rec = recordBeat(beat, mems, day, sitting, S.ledger);
   sitting = rec.sitting; S.ledger = rec.ledger;
-  st.ui.scripted = out.reply === null;
+  st.ui.scripted = out.reply === null; if (out.reply) st.ui.scriptWhy = "";
   st.ui.flow = { step: beat.kind === "offer" ? "offer" : "ask" };
   S.chat.push({ role: "assistant", text: out.text }); S.chat = S.chat.slice(-40);
   if (out.reply) {

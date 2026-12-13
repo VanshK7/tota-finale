@@ -36,10 +36,14 @@ export const askThisTurn = (turn: number, beat: Beat): boolean =>
 export const clean = (s: string, max = 140): string =>
   (s || "").replace(/[\u0000-\u001f\u007f"`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+/* Appended to every language rule: plain words only. A rare or invented word, or a pet name,
+   is worse than a plain one for an elder who is also reading it on the screen. */
+const PLAIN_WORDS = ' Use only common everyday words that an ordinary person uses every day. No rare, literary, poetic or invented words, no pet names or nicknames for them, no wordplay, and in Hindi no heavy Sanskritised words.';
+
 const LANGUAGE: Record<Lang, string> = {
-  en: 'Reply in simple English. Set "lang" to "en" and "speak" to the same text as "reply".',
-  hi: 'Reply in Hindi written in Devanagari. Set "lang" to "hi" and "speak" to the same text as "reply".',
-  hinglish: 'Reply in the natural Hinglish of an educated urban Indian talking to a respected elder: mostly simple English words with light Hindi grammar. "reply" MUST be in Roman letters, never Devanagari. Set "lang" to "hinglish" and "speak" to the same sentence written in Devanagari Hindi, for the voice. No fillers like "arre wah", no baby talk.',
+  en: 'Reply in simple English. Set "lang" to "en" and "speak" to the same text as "reply".' + PLAIN_WORDS,
+  hi: 'Reply in Hindi written in Devanagari. Set "lang" to "hi" and "speak" to the same text as "reply".' + PLAIN_WORDS,
+  hinglish: 'Reply in the natural Hinglish of an educated urban Indian talking to a respected elder: mostly simple English words with light Hindi grammar. "reply" MUST be in Roman letters, never Devanagari. Set "lang" to "hinglish" and "speak" to the same sentence written in Devanagari Hindi, for the voice. No fillers like "arre wah", no baby talk.' + PLAIN_WORDS,
 };
 
 const BANNED = [
@@ -63,7 +67,7 @@ export function beatInstruction(i: PromptIn): string {
     case "followup":
       return `${heard} THIS TURN: Stay with what they said. Repeat back one specific detail in their own words, and name the feeling softly ("that sounds like it was lovely"). Then ask for ONE more detail about it: the weather, a smell, a colour, or who was there. Do not change the subject.`;
     case "offer":
-      return `${heard} THIS TURN: React kindly to what they said in a few words. Then invite them, as a friendly game and never an order, to try a short voice game: either Strong Voice (saying something loudly) or Calm Breathing. Make it easy to say no. Praise effort, never accuracy.`;
+      return `${heard} THIS TURN: React kindly to what they said in a few words. Then invite them, as a friendly game and never an order, to try a short voice game: either Strong Voice (saying something loudly) or Calm Breathing. Do not name any word, phrase or sound for them to say, just offer the game in general terms. Make it easy to say no, and say that chatting more is just as good. Praise effort, never accuracy.`;
     case "care":
       return `THIS TURN: They mentioned something about their health. Answer with warmth only. Do not change the subject, do not mention any game, do not ask any question.`;
   }
