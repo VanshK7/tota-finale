@@ -1,6 +1,9 @@
 /* Public entry for the self-hosted build. Serves the Next app on PORT and
    forwards /api/* to an upstream that already holds the gate key, so this
-   host never needs the key itself. */
+   host never needs the key itself. /care/* is answered here by deploy/care.ts
+   and never forwarded. */
+import { createCareHandler, loadCareConfig } from "./care.ts";
+
 const UPSTREAM = (process.env.TOTA_API_UPSTREAM ?? "https://tota-finale.vercel.app").replace(/\/$/, "");
 const APP = `http://127.0.0.1:${process.env.APP_PORT ?? "3001"}`;
 const PORT = Number(process.env.PORT ?? "3000");
@@ -16,9 +19,13 @@ if (process.env.SPAWN_NEXT === "1") {
   for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { next.kill(); process.exit(0); });
 }
 
+const care = createCareHandler(loadCareConfig(process.env));
+
 Bun.serve({
   port: PORT,
   async fetch(req) {
+    const careReply = await care(req);
+    if (careReply) return careReply;
     const url = new URL(req.url);
     const target = (url.pathname.startsWith("/api/") ? UPSTREAM : APP) + url.pathname + url.search;
     const headers = new Headers(req.headers);
