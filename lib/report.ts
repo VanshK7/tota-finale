@@ -22,7 +22,7 @@ function spark(xs: (number | null)[], color: string): string {
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>${dots}</svg>`;
 }
 
-/* The colour of a trend tag follows its direction, never its wording, so it holds in every language. */
+/* The colour of a trend tag follows its direction, never its wording, so it holds if the wording changes. */
 type Tone = "good" | "watch" | "";
 type Trend = { tone: Tone; label: string };
 

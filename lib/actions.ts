@@ -258,6 +258,13 @@ export function startTalk() {
   void converse("");
 }
 
+/* What the person says when they decline the game offer, in the language they speak. */
+const KEEP_TALKING: Record<Lang, string> = {
+  hi: "नहीं, अभी बात करते हैं।",
+  hinglish: "Nahi, abhi baat karte hain.",
+  en: "No thanks, let's keep talking.",
+};
+
 export function flowChoose(k: "keep" | "game") {
   const st = getStore(); buzz();
   leaveTurn();
@@ -265,7 +272,7 @@ export function flowChoose(k: "keep" | "game") {
   if (k === "game") { st.ui.flow = { step: "game" }; emit(); return; }
   sitting = { ...sitting, declined: true };
   st.ui.flow = { step: "ask" }; emit();
-  void converse("", { prompt: "No thanks, let's keep talking." });
+  void converse("", { prompt: KEEP_TALKING[langOf()] });
 }
 
 export function flowGame(kind: "loud" | "breath") {

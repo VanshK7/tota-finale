@@ -177,7 +177,9 @@ const sameWords = (a: string, b: string) => {
   return f(a) === f(b);
 };
 
-const BANNED_LOCAL = ["parivaar", "pariwar", "parivar", "परिवार", "sehat", "सेहत", "aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
+const BANNED_LOCAL = ["परिवार", "सेहत", "aapko yaad hai", "yaad hai aapko", "आपको याद है", "याद है आपको", "aapne yeh pehle bataya", "आपने यह पहले बताया", "main aapko yaad", "मैंने आपको याद किया", "aap kahan the", "आप कहाँ थे"];
+/* Whole words only, so "parivartan" (change) is not mistaken for "parivar" (family). */
+const ENGLISH_ONLY_WORD = /(?<![a-z])(?:parivaar|pariwar|parivar|sehat)(?![a-z])/i;
 /* On a health reply Toto may say it flagged the matter, never that anyone was told: nothing is sent. */
 const SENT_CLAIMS: RegExp[] = [
   /\bi(?:'ve| have| just|'m| am|'ll| will)?\s+(?:told|informed|notified|alerted|messaged|texted|called|sent|telling|informing|notifying|alerting|messaging|texting|calling|sending)\b(?!\s+you\b)/iu,
@@ -205,6 +207,8 @@ export function lintReply(r: Reply, lang: Lang, o: { wordLimit?: number; safety?
   if (o.safety && claimsSent(text)) return "claims a message was sent";
   const low = text.toLowerCase();
   for (const b of [...BANNED, ...BANNED_LOCAL]) if (low.includes(b.toLowerCase())) return "banned phrase: " + b;
+  const romanWord = ENGLISH_ONLY_WORD.exec(text);
+  if (romanWord) return "banned phrase: " + romanWord[0];
   if (DOSE.test(text)) return "medicine or dose";
   if (!r.reply.trim() || !r.speak.trim()) return "empty reply";
   if (FORBIDDEN_STYLE.test(text)) return STYLE_WHY;

@@ -64,7 +64,7 @@ export default function Sheets() {
         <img className="mascot-sm" src="/tota_flying.png" alt="Toto flying with joy" />
         <h2>{`Well done, ${first}!`}</h2>
         <p className="center" style={{ fontSize: 18, color: "var(--ink2)", margin: "6px 0 14px" }}>
-          <>All of today&#39;s goals are done. <b>{n} days</b> in a row.</>
+          All of today&#39;s goals are done. <b>{n} days</b> in a row.
         </p>
         <div className="wa">
           <small>Message to the family · for Aarav</small>
