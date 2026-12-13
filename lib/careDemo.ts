@@ -6,6 +6,7 @@ export const DEMO_PATIENT_ID = "demo-sunita-devi-0001";
 const DAY_MS = 86_400_000;
 const IST_OFFSET_MS = 330 * 60_000;
 const LAST_SEEN_MS = 25 * 60_000;
+const URGENT_AGO_MS = 2 * 3_600_000;
 const REST_DAYS_AGO = new Set([3, 6, 10]);
 
 /* Day keys in India time, so the demo's "today" matches what an Indian viewer sees whatever the server's clock zone. */
@@ -36,7 +37,10 @@ export function demoSnapshot(nowMs: number): PatientSnapshot {
     ts: nowMs - LAST_SEEN_MS,
     sessions,
     days,
-    alerts: [{ ts: nowMs - 3 * DAY_MS, level: "concern", reason: "dizziness", heard: "Subah uthte hi thoda chakkar sa aaya", to: [], sent: false }],
+    alerts: [
+      { ts: nowMs - 3 * DAY_MS, level: "concern", reason: "dizziness", heard: "Subah uthte hi thoda chakkar sa aaya", to: [], sent: false },
+      { ts: nowMs - URGENT_AGO_MS, level: "urgent", reason: "a fall", heard: "Bathroom mein phisal gayi, ghutne mein bahut dard hai", to: [], sent: false },
+    ],
     today: { d: istDay(nowMs), turns: 4, aaah: true, read: true, fluency: false, loud: false, breath: false, melody: false, oromotor: false, prosody: false, celebrated: false },
     aaahBest,
     loudBest,

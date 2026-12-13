@@ -773,7 +773,7 @@ export function createCareHandler(config: CareConfig): CareHandler {
       const name = profile.name?.trim() || (await store.readSnapshot(id))?.name.trim() || "Unnamed";
       out.push({ id, name, lastSeen: profile.lastSeen, recordings: (await store.metaNames(id)).length });
     }
-    out.sort((a, b) => Number(a.id === DEMO_PATIENT_ID) - Number(b.id === DEMO_PATIENT_ID) || b.lastSeen - a.lastSeen);
+    out.sort((a, b) => Number(b.id === DEMO_PATIENT_ID) - Number(a.id === DEMO_PATIENT_ID) || b.lastSeen - a.lastSeen);
     return json(200, out);
   }
 
