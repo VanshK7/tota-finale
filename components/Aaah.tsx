@@ -15,6 +15,8 @@ import { useRef, useState } from "react";
    Held seconds are saved for the care team; the patient never sees a comparison
    with a past result. Encouraging only, no failure states. */
 const TARGET = 10;
+/* The bird must stay fully inside the 360px stage: rest height + rise + its own height + a margin. */
+const STAGE_PX = 360, BIRD_PX = 200, REST_PX = 54, RISE_PX = STAGE_PX - BIRD_PX - REST_PX - 14;
 
 export default function Aaah({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
@@ -40,8 +42,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
           const sec = ticks * 0.05;
           setTime(sec);
           if (birdRef.current) {
-            const h = clamp(sec / TARGET, 0, 1) * 60;
-            birdRef.current.style.bottom = (15 + h) + "%";
+            birdRef.current.style.bottom = (REST_PX + clamp(sec / TARGET, 0, 1) * RISE_PX) + "px";
             birdRef.current.style.transform = `rotate(${v ? -5 : 0}deg)`;
           }
         },
@@ -50,7 +51,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { runRef.current = false; return; }
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = "15%"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी नींद में है। एक बार और?", "Toto is still sleepy. Once more?", "Toto abhi neend mein hai. Ek baar aur?")); }
+      if (sec < 1) { setTime(0); if (birdRef.current) { birdRef.current.style.bottom = REST_PX + "px"; birdRef.current.style.transform = "rotate(0deg)"; } setMsg(L("तोतो अभी नींद में है। एक बार और?", "Toto is still sleepy. Once more?", "Toto abhi neend mein hai. Ek baar aur?")); }
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;
         if (sec >= 3) S.today.aaah = true;
@@ -76,10 +77,10 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye")}</div>
       <div className="sub">{L(GAME_TEXT.aaah.hi, GAME_TEXT.aaah.en, GAME_TEXT.aaah.hinglish)}</div>
-      <div className="wakestage" style={{ position: "relative", height: 360, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
-        <div style={{ position: "absolute", left: 16, right: 16, top: "18%", borderTop: "2px dashed #B9D9F5" }} />
-        <div style={{ position: "absolute", right: 20, top: "14%", fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
-        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: "15%", transition: "bottom .15s linear, transform .3s", width: 176 }}>
+      <div className="wakestage" style={{ position: "relative", height: STAGE_PX, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: 16, right: 16, top: "28%", borderTop: "2px dashed #B9D9F5" }} />
+        <div style={{ position: "absolute", left: 20, top: "28%", marginTop: -20, fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
+        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: 176 }}>
           <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={176} />
         </div>
         <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
