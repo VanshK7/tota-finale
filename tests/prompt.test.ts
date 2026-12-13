@@ -144,6 +144,11 @@ describe("prompt hardening", () => {
   test("the no-question rule applies to the voice line too", () => {
     expect(lintReply(parseReply({ reply: "Rest now.", speak: "Rest now. Shall I call?" }, "en"), "en", { safety: true })).toContain("question");
   });
+  test("English and Hindi voice lines must match the shown reply", () => {
+    expect(lintReply(parseReply({ reply: "Good morning, Ramesh ji.", speak: "Good evening. How was your day?" }, "en"), "en")).toBe("voice line does not match reply");
+    expect(lintReply(parseReply({ reply: "सुप्रभात रमेश जी।", speak: "नमस्ते, दिन कैसा था?" }, "hi"), "hi")).toBe("voice line does not match reply");
+    expect(lintReply(parseReply({ reply: "Good morning, Ramesh ji!", speak: "Good morning, Ramesh ji." }, "en"), "en")).toBeNull();
+  });
 });
 
 describe("safety replies never claim a message was sent", () => {
