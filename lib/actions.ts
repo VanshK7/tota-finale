@@ -14,6 +14,8 @@ import { candidates, fromChat } from "./memory";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
+/* Which talk() call owns `busy`. Leaving the screen hands it to nobody, so a turn that is still winding down cannot free a newer turn's lock. */
+let talkTurn = 0;
 /* Toto says the "let's play a game" line once per session, not before every exercise. */
 let introSaid = false;
 
@@ -72,7 +74,7 @@ export function cancelConversation() {
 /* The person moved to another screen: drop the turn, the recording and the voice, and free the mic button for next time. */
 function leaveTurn() {
   cancelConversation(); cancelRecording();
-  busy = false;
+  talkTurn++; busy = false;
   setPhase("idle");
 }
 
@@ -418,7 +420,8 @@ export async function talk() {
   if (st.ui.phase === "speaking" && player) { stopSpeaking(); setPhase("idle"); return; }
   else if (st.ui.phase !== "idle") return;
   unlockAudio(); busy = true; st.ui.confirm = null; buzz();
-  const gen = convGen;
+  const gen = convGen, turn = ++talkTurn;
+  const release = () => { if (turn === talkTurn) busy = false; };
   try {
     setPhase("listening");
     const rec = await record({
@@ -427,17 +430,17 @@ export async function talk() {
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
     st.ui.stopCtl = null;
-    if (rec.why === "cancel") { if (gen === convGen) { busy = false; setPhase("idle"); } return; }
+    if (rec.why === "cancel") { release(); if (gen === convGen) setPhase("idle"); return; }
     setPhase("thinking");
-    if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); busy = false; return; }
+    if (!rec.spoke || rec.durMs < 700) { setSay(L("मैं सुन नहीं पाई। फिर से बोलिए, आराम से।", "I could not hear that. Once more, slowly?", "Main sun nahi payi. Ek baar phir, aaram se?")); setPhase("idle"); release(); return; }
     // The talk flow never depends on the transcript: if speech to text is slow
     // or unavailable, Toto still moves to the next line of the session.
     const { v, late } = await hearBoth(rec);
     rec.annotate?.({ heard: v.text });
+    release();
     if (gen !== convGen) return;
     if (late) void late.then((t) => raiseLate(t, v.text));
     if (v.text) saveSession(measures(rec, normT(v.text).split(" ").filter(Boolean).length), { src: "talk" });
-    busy = false;
     // The person may have left the screen, or started something else, while the transcript was coming back.
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
     const next = await settle(v);
@@ -453,7 +456,7 @@ export async function talk() {
     await flowAnswer(next.text, { checked: next.checked });
   } catch (e) {
     console.error("talk turn failed", e);
-    if (gen !== convGen) return;
+    if (gen !== convGen) { release(); return; }
     st.ui.stopCtl = null; setPhase("idle");
     if (e instanceof CapError) setSay(e.message);
     else if (e instanceof NoKeyError)
@@ -462,7 +465,7 @@ export async function talk() {
       setSay(L("माइक चालू कीजिए, फिर बात करते हैं।", "Please allow the mic, then we can talk.", "Mic on kijiye, phir baat karte hain."));
     else setSay(L("कुछ गड़बड़ हो गई। एक बार फिर कोशिश कीजिए।", "Something went wrong. One more try?", "Kuch gadbad ho gayi. Ek baar phir try kijiye?"));
   }
-  busy = false;
+  release();
 }
 
 export function checkDone() {
