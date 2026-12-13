@@ -7,7 +7,7 @@ export type Mem = { fact: string; kind: string; src: string; who: string; fresh?
 export type Session = { d: string; loud?: number | null; pace?: number | null; pause?: number | null; aaah?: number | null; melody?: number | null; breathHeard?: number | null; breathLongest?: number | null; aaahSteady?: number | null; prosodySemi?: number | null; prosodyDb?: number | null; sample: boolean; src?: string };
 export type ChatMsg = { role: string; text: string };
 export type Phase = "idle" | "listening" | "thinking" | "speaking-wait" | "speaking" | "happy";
-export type Confirm = { text: string; alts: string[]; agree: boolean; engines: Record<string, string | undefined> } | null;
+export type Confirm = { alts: [string, string] } | null;
 export type Sheet = { kind: "streak" | "celebrate" } | null;
 export type Flow = { step: "idle" | "ask" | "offer" | "game" };
 
@@ -37,6 +37,24 @@ export type Ui = {
 export const dayKey = (d = new Date()) =>
   d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 export const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+
+/* The planted sample memories, in Hindi and Hinglish. Keyed by their English text, so a
+   saved browser from an older build gets them too. A memory the person told Toto never matches. */
+const SAMPLE_TEXT: Record<string, { hi: string; hinglish: string }> = {
+  "Daughter visited last Sunday and stayed for lunch": { hi: "बेटी पिछले इतवार आई थी और खाने तक रुकी", hinglish: "Beti pichhle Sunday aayi thi aur lunch tak ruki" },
+  "Grandson's exam is this month": { hi: "पोते का एग्ज़ाम इस महीने है", hinglish: "Pote ka exam is mahine hai" },
+  "Neighbour sent sweets for the festival": { hi: "पड़ोसी ने त्योहार पर मिठाई भेजी", hinglish: "Padosi ne festival pe mithai bheji" },
+  "Grandson Aarav lives in Bengaluru and studies engineering": { hi: "पोता आरव बेंगलुरु में रहता है और इंजीनियरिंग पढ़ता है", hinglish: "Pota Aarav Bengaluru mein rehta hai aur engineering padhta hai" },
+  "Daughter Meena calls every Sunday evening": { hi: "बेटी मीना हर इतवार शाम को फ़ोन करती है", hinglish: "Beti Meena har Sunday shaam ko call karti hai" },
+  "Was born in Indore and loves poha and jalebi for breakfast": { hi: "इंदौर में पैदा हुए, नाश्ते में पोहा और जलेबी बहुत पसंद है", hinglish: "Indore mein paida hue, breakfast mein poha aur jalebi bahut pasand hai" },
+  "Loves old Kishore Kumar songs": { hi: "किशोर कुमार के पुराने गाने बहुत पसंद हैं", hinglish: "Kishore Kumar ke purane gaane bahut pasand hain" },
+  "Dr. Mehta: walk for 20 minutes after breakfast and speak loud and slow in exercises": { hi: "डॉ. मेहता: नाश्ते के बाद 20 मिनट टहलिए और कसरत में ज़ोर से और धीरे बोलिए", hinglish: "Dr. Mehta: breakfast ke baad 20 minute walk kijiye aur exercises mein zor se aur dheere boliye" },
+};
+/* What to show for a memory in the current language. Sample memories are translated; the rest keep the person's own words. */
+export const memText = (m: Mem): string => {
+  const l = store.S.lang;
+  return l === "en" ? m.fact : SAMPLE_TEXT[m.fact]?.[l] ?? m.fact;
+};
 
 const KEY = "tota.v3";
 

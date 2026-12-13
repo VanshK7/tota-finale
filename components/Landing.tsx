@@ -14,9 +14,9 @@ export default function Landing() {
         <div className="wbird"><Stage pose="proud" /></div>
         <div className="wcopy">
           <div className="brand">Toto</div>
-          <h1>{L("तोतो से मिलिए।", S.lang === "hinglish" ? "Toto se miliye." : "Meet Toto.")}</h1>
-          <p className="lead">A little talk. A little play. Every day.</p>
-          <div className="wlbl">{L("अपनी भाषा चुनिए", "Choose your language")}</div>
+          <h1>{L("तोतो से मिलिए।", "Meet Toto.", "Toto se miliye.")}</h1>
+          <p className="lead">{L("थोड़ी बातें। थोड़ा खेल। हर दिन।", "A little talk. A little play. Every day.", "Thodi baatein. Thoda game. Har din.")}</p>
+          <div className="wlbl">{L("अपनी भाषा चुनिए", "Choose your language", "Apni language chuniye")}</div>
           <div className="langs">
             {(["hi", "hinglish", "en"] as const).map((l) => (
               <button key={l} data-lang={l} className={S.lang === l ? "on" : ""} onClick={() => pickLang(l)}>
@@ -33,18 +33,18 @@ export default function Landing() {
       <div className="wbird"><Stage pose="proud" /></div>
       <div className="wcopy">
         <div className="brand">Toto</div>
-        <h1>{L("आपका नाम?", "Your name?")}</h1>
+        <h1>{L("आपका नाम?", "Your name?", "Aapka naam?")}</h1>
         
         <input
           className="winput"
-          placeholder={L("जैसे: रमेश जी", "e.g. Ramesh ji")}
+          placeholder={L("जैसे: रमेश जी", "e.g. Ramesh ji", "jaise: Ramesh ji")}
           autoComplete="off"
           maxLength={24}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <button className="btn green big" data-act="begin" style={{ minWidth: 230 }} onClick={() => begin(name)}>
-          {L("शुरू करें", "Begin")} &rarr;
+          {L("शुरू करें", "Begin", "Shuru karein")} &rarr;
         </button>
         <p className="fine" style={{ maxWidth: 320 }}>{L(
           "आपकी आवाज़ समझने के लिए भेजी जाती है। रिकॉर्डिंग सँभालकर रखी जाती हैं, ताकि आपके थेरेपिस्ट उन्हें सुन सकें।",

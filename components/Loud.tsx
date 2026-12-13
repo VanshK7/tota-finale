@@ -74,7 +74,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
   return (
     <>
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
-      <div className="sec">{L("ज़ोर की आवाज़", "Strong Voice", "Zor ki awaaz")}</div>
+      <div className="sec">{L("ज़ोर की आवाज़", "Strong voice", "Zor ki awaaz")}</div>
       <div className="sub">{L(GAME_TEXT.loud.hi, GAME_TEXT.loud.en, GAME_TEXT.loud.hinglish)}</div>
       <div className="card center">
         <div className="loudstage">
@@ -91,7 +91,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
         <div className="fine">{rec ? L("आपकी आवाज़, लाइव", "your voice, live", "Aapki awaaz, live") : L("जितनी ज़ोर की आवाज़, उतना भरता घेरा", "the louder you go, the more it fills", "Jitni zor ki awaaz, utna bharta ghera")}</div>
         <div className="loudtime" id="ltime">{res ? `${res.secs}${L("s ज़ोर", "s strong", "s zor")}` : rec ? time : "15s"}</div>
         <div className="miclabel" id="lmsg">{msg ?? L("टैप कीजिए, फिर ज़ोर से बोलिए", "Tap, then speak up", "Tap kijiye, phir zor se boliye")}</div>
-        <button className={"mic" + (rec ? " rec" : "")} id="lmic" style={{ margin: "10px auto 0" }} onClick={play} aria-label="Start strong voice">
+        <button className={"mic" + (rec ? " rec" : "")} id="lmic" style={{ margin: "10px auto 0" }} onClick={play} aria-label={L("ज़ोर की आवाज़ शुरू कीजिए", "Start strong voice", "Strong voice shuru kijiye")}>
           <span className="lvl"></span><MicSvg />
         </button>
         {blocked && <div className="fine" style={{ marginTop: 6 }}>{L("आवाज़ नहीं आई। ब्राउज़र में इस साइट के लिए माइक की अनुमति देखिए।", "No sound came through. Check the browser's mic permission for this site.", "Awaaz nahi aayi. Browser mein is site ke liye mic ki permission dekhiye.")}</div>}
