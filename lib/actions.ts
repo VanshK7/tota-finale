@@ -175,7 +175,8 @@ async function speakWithFallback(out: Spoken, fallback: Spoken | null, gen: numb
    get Toto's line, speak it. `prompt` is shown to the model instead of the
    person's words, for a button press that has no words.
    Any failure is logged and shown; the screen never stays on "thinking". */
-/* checked: both recognisers agreed on what the person said, or the person picked it.
+/* checked: the reading can be trusted for memory: both recognisers agreed, the person picked it, or the
+   double-check is off and Sarvam heard it.
    Only a checked turn may add to the memory book. */
 type TurnOpts = { prompt?: string; checked?: boolean };
 
@@ -367,6 +368,8 @@ export async function flowAnswer(text: string, o: { checked: boolean }) {
 const SECOND_GRACE_MS = 2500;
 const MEANING_TIMEOUT_MS = 6000;
 const SECOND_TIMEOUT_MS = 25000;
+/* The re-read in the other language holds the turn, so it gets a short limit and the first reading stands if it runs out. */
+const REREAD_TIMEOUT_MS = 5000;
 
 async function hearBoth(rec: { blob: Blob }): Promise<{ v: Verdict; late: Promise<string> | null }> {
   const dual = getStore().S.dualHear;
@@ -393,7 +396,7 @@ async function hearBoth(rec: { blob: Blob }): Promise<{ v: Verdict; late: Promis
      recogniser was pinned to the wrong language, so it reads once more in the other one. */
   if (!h.late && !detectFlag(h.first.text) && !detectFlag(second) && scriptsDiffer(h.first.sarvam, second)) {
     try {
-      const again = await listen2(rec, pin === "en" ? "hi" : "en", AbortSignal.timeout(SECOND_TIMEOUT_MS));
+      const again = await listen2(rec, pin === "en" ? "hi" : "en", AbortSignal.timeout(REREAD_TIMEOUT_MS));
       if (again) second = again;
     } catch (e) { console.warn("second reading in the other language failed, keeping the first one", e); }
   }
@@ -415,7 +418,7 @@ type Next = { kind: "answer"; text: string; checked: boolean } | { kind: "ask"; 
    meaning differs too. Only then is the person asked which one they said. */
 async function settle(v: Verdict): Promise<Next> {
   if (v.kind === "answer") {
-    if (v.text && !v.checked) console.info("this turn was not checked by both recognisers; nothing from it is remembered");
+    if (v.text && !v.checked) console.info("this turn was not checked; nothing from it is remembered");
     return v;
   }
   let same: boolean | null = null;

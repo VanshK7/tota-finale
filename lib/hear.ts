@@ -73,10 +73,12 @@ const DEVA = /[ऀ-ॿ]/;
 export const scriptsDiffer = (a: string, b: string): boolean => !!a.trim() && !!b.trim() && DEVA.test(a) !== DEVA.test(b);
 
 /* With the second recogniser off, Sarvam's reading is the only one and it is enough: it counts as checked,
-   so a plainly stated fact can be remembered. A fall or health worry still wins, as in judge. */
+   so a plainly stated fact can be remembered. Text the server took from another engine because Sarvam heard
+   nothing is one unconfirmed reading from a different engine, so it stays unchecked. A fall or health worry
+   still wins, as in judge. */
 export function soloVerdict(r: { sarvam: string; served: string }): Verdict {
   const v = judge({ ...r, second: "" });
-  return v.kind === "answer" ? { ...v, checked: true } : v;
+  return v.kind === "answer" ? { ...v, checked: !!r.sarvam.trim() } : v;
 }
 
 export const MEANING_SYSTEM =

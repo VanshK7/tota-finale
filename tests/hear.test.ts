@@ -69,10 +69,10 @@ describe("gather", () => {
 describe("soloVerdict", () => {
   test("Sarvam alone is enough, and counts as checked so a plain fact can be remembered", () =>
     expect(soloVerdict({ sarvam: "I had fish for dinner today.", served: "I had fish for dinner today." })).toEqual({ kind: "answer", text: "I had fish for dinner today.", checked: true }));
-  test("when Sarvam heard nothing, the server's own text is used", () =>
-    expect(soloVerdict({ sarvam: "", served: "hello" })).toEqual({ kind: "answer", text: "hello", checked: true }));
+  test("when Sarvam heard nothing, the server's own text is used but is not checked", () =>
+    expect(soloVerdict({ sarvam: "", served: "hello" })).toEqual({ kind: "answer", text: "hello", checked: false }));
   test("nothing heard stays empty", () =>
-    expect(soloVerdict({ sarvam: "", served: "" })).toEqual({ kind: "answer", text: "", checked: true }));
+    expect(soloVerdict({ sarvam: "", served: "" })).toEqual({ kind: "answer", text: "", checked: false }));
   test("a fall is still raised as the answer", () => {
     const v = soloVerdict({ sarvam: "I fell down", served: "I fell down" });
     expect(v.kind).toBe("answer");

@@ -39,7 +39,7 @@ describe("planBeat", () => {
     }
   });
 
-  test("a sitting can open with a remembered thing, and then greets first", () => {
+  test("a sitting can open with a remembered thing", () => {
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) kinds.add(run(1, seed * 40503, "2026-12-13", "morning", {}, [{ key: "daughter visited", idx: 0 }]).beats[0].kind);
     expect(kinds).toEqual(new Set(["opener", "memory"]));
