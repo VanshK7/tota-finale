@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { gather, judge, parseSame } from "../lib/hear";
+import { gather, judge, parseSame, scriptsDiffer, soloVerdict } from "../lib/hear";
 
 const r = (sarvam: string, second: string, served = sarvam) => judge({ sarvam, served, second });
 
@@ -63,5 +63,32 @@ describe("gather", () => {
     const h = await gather(after(10, heard("I fell down in the bathroom")), after(400, "x"), 1000);
     expect(Date.now() - t0).toBeLessThan(200);
     expect(h.first.text).toBe("I fell down in the bathroom");
+  });
+});
+
+describe("soloVerdict", () => {
+  test("Sarvam alone is enough, and counts as checked so a plain fact can be remembered", () =>
+    expect(soloVerdict({ sarvam: "I had fish for dinner today.", served: "I had fish for dinner today." })).toEqual({ kind: "answer", text: "I had fish for dinner today.", checked: true }));
+  test("when Sarvam heard nothing, the server's own text is used", () =>
+    expect(soloVerdict({ sarvam: "", served: "hello" })).toEqual({ kind: "answer", text: "hello", checked: true }));
+  test("nothing heard stays empty", () =>
+    expect(soloVerdict({ sarvam: "", served: "" })).toEqual({ kind: "answer", text: "", checked: true }));
+  test("a fall is still raised as the answer", () => {
+    const v = soloVerdict({ sarvam: "I fell down", served: "I fell down" });
+    expect(v.kind).toBe("answer");
+    expect(v.text).toBe("I fell down");
+  });
+});
+
+describe("scriptsDiffer", () => {
+  test("English against Devanagari means the recognisers heard different languages", () => {
+    expect(scriptsDiffer("I had fish for dinner today.", "आपका दिनर तोड़ा दिनर तोड़ा")).toBe(true);
+    expect(scriptsDiffer("आज मैंने मछली खाई", "I had fish")).toBe(true);
+  });
+  test("the same script, or an empty reading, is not a difference", () => {
+    expect(scriptsDiffer("I had fish", "I had fish today")).toBe(false);
+    expect(scriptsDiffer("आज मैंने मछली खाई", "मैंने मछली खाई")).toBe(false);
+    expect(scriptsDiffer("", "I had fish")).toBe(false);
+    expect(scriptsDiffer("I had fish", "  ")).toBe(false);
   });
 });

@@ -66,6 +66,19 @@ export function judge(r: Readings): Verdict {
   return agree ? { kind: "answer", text: sarvam, checked: true } : { kind: "check", text: sarvam, other: second };
 }
 
+const DEVA = /[ऀ-ॿ]/;
+
+/* True when exactly one reading is in Devanagari. The two recognisers were then listening for different
+   languages (one pinned to Hindi heard English, or the other way round), and one reading is noise. */
+export const scriptsDiffer = (a: string, b: string): boolean => !!a.trim() && !!b.trim() && DEVA.test(a) !== DEVA.test(b);
+
+/* With the second recogniser off, Sarvam's reading is the only one and it is enough: it counts as checked,
+   so a plainly stated fact can be remembered. A fall or health worry still wins, as in judge. */
+export function soloVerdict(r: { sarvam: string; served: string }): Verdict {
+  const v = judge({ ...r, second: "" });
+  return v.kind === "answer" ? { ...v, checked: true } : v;
+}
+
 export const MEANING_SYSTEM =
   "Two speech recognisers transcribed the same short recording of an older person speaking Hindi, English or Hinglish. " +
   "Decide whether the two readings mean the same thing. They are the same if they differ only in spelling, script " +

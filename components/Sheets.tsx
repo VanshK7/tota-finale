@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useToto, streak, dayKey, addDays, resetDemo } from "@/lib/store";
-import { closeSheet } from "@/lib/actions";
+import { closeSheet, setDualHear } from "@/lib/actions";
 import { weekdayLetter } from "@/lib/lang";
 import { lastTalkedAbout } from "@/lib/helpers";
 import { Ic } from "@/lib/icons";
 
 function SettingsSheet() {
+  const { S } = useToto();
   const [armed, setArmed] = useState(false);
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t); }, [armed]);
   useEffect(() => {
@@ -18,6 +19,13 @@ function SettingsSheet() {
     <div id="sheet" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(false); }}>
       <div className="in" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
+        <div className="setrow">
+          <button type="button" role="switch" aria-checked={S.dualHear} aria-labelledby="dual-title" aria-describedby="dual-note" className="switchrow" onClick={() => setDualHear(!S.dualHear)}>
+            <span id="dual-title">Double-check what I hear</span>
+            <span className="switch" aria-hidden="true"><i /></span>
+          </button>
+          <p id="dual-note" className="fine">{S.dualHear ? "Two listeners read each recording. If they disagree, Toto asks which one you said. A little slower." : "One listener (Sarvam) reads each recording. Turn this on for a second listener to check it."}</p>
+        </div>
         <div className="setrow">
           <button className={"resetbtn" + (armed ? " armed" : "")} onClick={() => (armed ? resetDemo() : setArmed(true))}>
             <Ic n="restart" s={20} />

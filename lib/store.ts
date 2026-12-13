@@ -18,6 +18,8 @@ export const freshToday = (): Today => ({ d: dayKey(), turns: 0, aaah: false, re
 export type S = {
   name: string; onboarded: boolean; lang: "hi" | "hinglish" | "en";
   days: Record<string, boolean>; sessions: Session[]; aaahBest: number; loudBest: number; melodyBest: number; quiet: boolean;
+  /* Off: Sarvam alone hears. On: a second recogniser checks every recording. */
+  dualHear: boolean;
   mem: Mem[]; chat: ChatMsg[];
   today: Today;
   rx: Record<string, boolean>; readIdx: number; fluIdx: number;
@@ -64,7 +66,7 @@ export function seed(): S {
     Z = [11, 12, 11, 10, 10, 9, 9, 8, 8, 8, 7, 7, 7], A = [5.8, 6.1, 6.0, 6.6, 7.0, 6.9, 7.4, 7.9, 8.1, 8.0, 8.6, 9.0, 9.3];
   for (let i = 0; i < 13; i++) sessions.push({ d: dayKey(addDays(i - 13)), loud: LA[i], pace: P[i], pause: Z[i], aaah: A[i], sample: true });
   return {
-    name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false,
+    name: "Ramesh ji", onboarded: false, lang: "en", days, sessions, aaahBest: 9.3, loudBest: 0, melodyBest: 0, quiet: false, dualHear: false,
     mem: [
       // planted demo memories, kept by the person: the talk flow calls one back
       { fact: "Daughter visited last Sunday and stayed for lunch", kind: "family", src: "talk", who: "Told Toto", kept: true },
@@ -121,6 +123,7 @@ export function normalizeSaved(raw: unknown): S {
     rx: { ...base.rx, ...(r.rx && typeof r.rx === "object" ? r.rx : {}) },
     today: { ...base.today, ...(r.today && typeof r.today === "object" ? r.today : {}) },
   };
+  s.dualHear = r.dualHear === true;
   if (s.lang !== "hi" && s.lang !== "hinglish" && s.lang !== "en") s.lang = "hinglish";
   if (s.today.d !== dayKey()) { s.today = freshToday(); s.lastTopic = undefined; }
   return s;

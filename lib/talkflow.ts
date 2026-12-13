@@ -171,6 +171,8 @@ export function scriptedLine(beat: Beat, lang: Lang, part: Part, turn: number, h
     }
     case "memory": {
       const pi = fact ? plantedIndex(fact) : -1;
+      /* A sitting that opens on a family-typed memory has no written line for it: open with light small talk. */
+      if (pi < 0 && turn === 0) return openersFor(lang, part)[0];
       return pi >= 0 ? callbackText(lang, pi, turn) : FOLLOWS[lang][turn % FOLLOWS[lang].length];
     }
     case "followup":
