@@ -4,14 +4,14 @@ import { L } from "@/lib/helpers";
 
 const ORDER = ["oromotor", "aaah", "read", "fluency", "prosody", "loud", "melody", "breath"] as const;
 
-/* Every exercise ends with a way out that never reads as failing: it moves on
-   to the next exercise and records nothing for the one left behind. */
-export default function Skip({ from }: { from: (typeof ORDER)[number] }) {
+/* Every exercise ends with a way out that never reads as failing. Before the exercise is
+   done it says Skip and records nothing; once done the same button says Next. */
+export default function Skip({ from, done = false }: { from: (typeof ORDER)[number]; done?: boolean }) {
   const next = ORDER[(ORDER.indexOf(from) + 1) % ORDER.length];
   return (
     <div className="skiprow">
       <button className="skipbtn" onClick={() => go(next)}>
-        {L("आज रहने दीजिए, अगला", "Not today, next one", "Aaj rehne dijiye, agla")} <span aria-hidden="true">→</span>
+        {done ? L("अगला", "Next", "Agla") : L("छोड़िए", "Skip", "Skip")} <span aria-hidden="true">→</span>
       </button>
     </div>
   );

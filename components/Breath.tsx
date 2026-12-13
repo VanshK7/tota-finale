@@ -60,7 +60,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     if (withMic) {
       setMicState("listening"); micOkRef.current = true;
       record({
-        vad: false, fixedMs: (TOTAL_S + 3) * 1000,
+        raw: true, vad: false, fixedMs: (TOTAL_S + 3) * 1000,
         onStop: (c) => { stopRecRef.current = () => c.cancel(); },
         onLevel: (lv, _t, _v, el) => {
           if (el < 1000) { // calibration second
@@ -147,7 +147,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
         {done && <button className="btn green big" style={{ marginTop: 14, minWidth: 200 }} onClick={() => go("play")}>{L("हो गया", "Done", "Ho gaya")}</button>}
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("स्थिर साँस से आवाज़ स्थिर रहती है।", "Steady breath supports a steady speaking voice.", "Sthir saans se awaaz sthir rehti hai.")}</div>
-      <Skip from="breath" />
+      <Skip from="breath" done={done} />
     </>
   );
 }

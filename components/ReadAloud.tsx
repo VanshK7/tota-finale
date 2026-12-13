@@ -104,7 +104,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       <div className="center" style={{ marginTop: 12 }}>
         <button className="btn ghost" onClick={() => { S.readIdx++; persist(); setMarks([]); setRes(null); setMsg(null); }}>{L("अगला वाक्य →", "Next sentence →", "Agla vakya →")}</button>
       </div>
-      <Skip from="read" />
+      <Skip from="read" done={!!res} />
     </>
   );
 }

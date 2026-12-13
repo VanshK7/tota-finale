@@ -34,7 +34,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
     let total = 0;
     let AC: AudioContext | null = null;
     try {
-      const stream = await getMic();
+      const stream = await getMic(true);
       AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const ctx = AC;
       if (ctx.state === "suspended") ctx.resume().catch(() => {});
@@ -108,7 +108,7 @@ export default function Melody({ confetti }: { confetti: () => void }) {
         </div>
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("आवाज़ का अभ्यास, SPEAK OUT! से प्रेरित।", "Voice practice inspired by SPEAK OUT!", "Awaaz ka abhyas, SPEAK OUT! se prerit.")}</div>
-      <Skip from="melody" />
+      <Skip from="melody" done={!!res} />
     </>
   );
 }

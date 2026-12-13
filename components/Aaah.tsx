@@ -16,8 +16,9 @@ import { useRef, useState } from "react";
    Held seconds are saved for the care team; the patient never sees a comparison
    with a past result. Encouraging only, no failure states. */
 const TARGET = 10;
-/* The bird must stay fully inside the 360px stage: rest height + rise + its own height + a margin. */
-const STAGE_PX = 360, BIRD_PX = 200, REST_PX = 54, RISE_PX = STAGE_PX - BIRD_PX - REST_PX - 14;
+/* The bird must stay fully inside the stage. The stage can be squeezed by a short screen, so the
+   rise is measured from the stage as it really is, never from a constant. */
+const STAGE_PX = 320, BIRD_PX = 150, REST_PX = 28;
 
 export default function Aaah({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
@@ -26,6 +27,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
   const [rec, setRec] = useState(false);
   const [res, setRes] = useState<string | null>(null);
   const birdRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const runRef = useRef(false);
   const stopRef = useRef<{ stop: () => void } | null>(null);
 
@@ -37,14 +39,15 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     const held: number[] = [];
     try {
       const r = await record({
-        noSpeechMs: 15000, maxMs: 30000,
+        raw: true, noSpeechMs: 15000, maxMs: 30000,
         onStop: (c) => { stopRef.current = c; },
         onLevel: (l, _t, v) => {
           if (v) { ticks++; held.push(l); }
           const sec = ticks * 0.05;
           setTime(sec);
           if (birdRef.current) {
-            birdRef.current.style.bottom = (REST_PX + clamp(sec / TARGET, 0, 1) * RISE_PX) + "px";
+            const room = Math.max(0, (stageRef.current?.clientHeight ?? STAGE_PX) - BIRD_PX - REST_PX - 8);
+            birdRef.current.style.bottom = (REST_PX + clamp(sec / TARGET, 0, 1) * room) + "px";
             birdRef.current.style.transform = `rotate(${v ? -5 : 0}deg)`;
           }
         },
@@ -79,11 +82,11 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       <button className="back" onClick={() => go("play")}>{L("← वापस", "← Back", "← Wapas")}</button>
       <div className="sec">{L("तोतो को जगाइए", "Wake Toto", "Toto ko jagaiye")}</div>
       <div className="sub">{L(GAME_TEXT.aaah.hi, GAME_TEXT.aaah.en, GAME_TEXT.aaah.hinglish)}</div>
-      <div className="wakestage" style={{ position: "relative", height: STAGE_PX, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
+      <div ref={stageRef} className="wakestage" style={{ position: "relative", height: STAGE_PX, flexShrink: 0, margin: "0 auto", maxWidth: 420, width: "100%", background: "linear-gradient(180deg,#EAF4FF 0%,#F7FBFF 70%,#FFF6E8 100%)", borderRadius: 28, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: "28%", borderTop: "2px dashed #B9D9F5" }} />
         <div style={{ position: "absolute", left: 20, top: "28%", marginTop: -20, fontSize: 12, fontWeight: 700, color: "#7FB3E8" }}>{TARGET}{L("s · आज का लक्ष्य", "s · the daily goal", "s · aaj ka target")}</div>
-        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -88, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: 176 }}>
-          <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={176} />
+        <div ref={birdRef} style={{ position: "absolute", left: "50%", marginLeft: -BIRD_PX / 2, bottom: REST_PX, transition: "bottom .15s linear, transform .3s", width: BIRD_PX }}>
+          <BirdArt pose={pose as "sleeping" | "stretching" | "flying"} width={BIRD_PX} />
         </div>
         <div style={{ position: "absolute", bottom: 14, left: 0, right: 0, textAlign: "center", fontSize: 26, fontWeight: 800, color: "#1D1D1F" }}>{res ? res : time.toFixed(1) + "s"}</div>
       </div>
@@ -93,7 +96,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         </button>
         <div className="miclabel" id="amsg" style={{ marginTop: 10 }}>{msg ?? L("टैप कीजिए, फिर एक लंबी \"आआआ\"", "Tap, then one long \"aaaah\"", "Tap kijiye, phir ek lambi \"aaah\"")}</div>
       </div>
-      <Skip from="aaah" />
+      <Skip from="aaah" done={!!res} />
     </>
   );
 }

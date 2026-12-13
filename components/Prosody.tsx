@@ -33,6 +33,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
   const [rec, setRec] = useState(false);
   const [busy, setBusy] = useState(false);
   const [happy, setHappy] = useState(false);
+  const [tried, setTried] = useState(false);
   const runRef = useRef(false);
 
   const play = async () => {
@@ -40,7 +41,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
     runRef.current = true; setBusy(true); setRec(true); setHappy(false); unlockAudio(); buzz();
     setMsg(L("बोलिए… जैसे रोज़ बोलते हैं।", "Speak… the way you usually do.", "Boliye… jaise roz bolte hain."));
     try {
-      const r = await record({ noSpeechMs: 8000, maxMs: 12000 });
+      const r = await record({ raw: true, noSpeechMs: 8000, maxMs: 12000 });
       setRec(false);
       if (!r.spoke) {
         setMsg(L("आवाज़ नहीं आई। एक बार फिर बोलिए।", "Nothing came through. Say it once more.", "Awaaz nahi aayi. Ek baar phir boliye."));
@@ -59,7 +60,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
             ? L("ज़ोर ऊपर-नीचे चला। अब सुर को भी चलने दीजिए।", "The loudness moved. Now let the pitch move too.", "Zor upar-neeche chala. Ab sur ko bhi chalne dijiye.")
             : L("अच्छा प्रयास। इस बार ज़रा ऊपर-नीचे करके बोलिए।", "Nice try. This time let your voice rise and fall a little.", "Achha prayas. Is baar zara upar-neeche karke boliye."));
       S.sessions.push({ d: dayKey(), loud: null, sample: false, src: "prosody", prosodySemi: m.semi, prosodyDb: m.db });
-      S.today.prosody = true; persist(); checkDone();
+      S.today.prosody = true; persist(); checkDone(); setTried(true);
       if (semiMoved || dbMoved) { setHappy(true); confetti(); }
     } catch (e) {
       console.warn("voice movement failed", e);
@@ -84,7 +85,7 @@ export default function Prosody({ confetti }: { confetti: () => void }) {
         </button>
       </div>
       <div className="fine" style={{ textAlign: "center", marginTop: 10 }}>{L("बोलते समय आवाज़ का ऊपर-नीचे चलना बातचीत को जीवंत रखता है।", "A voice that rises and falls keeps speech lively and easy to follow.", "Bolte samay awaaz ka upar-neeche chalna baat ko jeevant rakhta hai.")}</div>
-      <Skip from="prosody" />
+      <Skip from="prosody" done={tried} />
     </>
   );
 }

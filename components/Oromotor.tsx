@@ -87,7 +87,7 @@ export default function Oromotor({ confetti }: { confetti: () => void }) {
           </>
         )}
       </div>
-      {!done && <Skip from="oromotor" />}
+      <Skip from="oromotor" done={done} />
     </>
   );
 }

@@ -88,13 +88,13 @@ function raiseAlert(flag: Flag, heard: string) {
 type Spoken = { text: string; speakText: string; voice: "hi" | "en"; mood: Reply["mood"]; reply: Reply | null };
 
 /* Ask the model once or twice, within one overall time limit. */
-async function generate(beat: Beat, fact: string | null, heard: string, flag: Flag | null, askQuestion: boolean, ctl: AbortController): Promise<Reply> {
+async function generate(beat: Beat, fact: string | null, heard: string, flag: Flag | null, askQuestion: boolean, ctl: AbortController, fresh = false): Promise<Reply> {
   const { S } = getStore(); const lang = langOf();
   const input: PromptIn = {
     name: S.name, lang, part: partOfDay(), beat, fact, heard, askQuestion, flag, family: careNames().family,
     recent: S.chat.filter((m) => m.role === "assistant").slice(-3).map((m) => m.text),
   };
-  const msgs = S.chat.slice(-8).map((m) => ({ role: m.role, content: m.text }));
+  const msgs = fresh ? [] : S.chat.slice(-8).map((m) => ({ role: m.role, content: m.text }));
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") msgs.push({ role: "user", content: heard || "[continue]" });
   const timer = setTimeout(() => ctl.abort(), AI_TIMEOUT_MS);
   try {
@@ -221,6 +221,32 @@ export function flowGame(kind: "loud" | "breath") {
   go(kind);
 }
 
+/* The same moment, said again in the new language. It is not a new turn: it plans nothing,
+   records nothing in the topic ledger and leaves the offer buttons exactly as they were. The
+   old-language history is left out so the model is not pulled back into it. */
+async function reVoice(gen: number) {
+  const st = getStore();
+  const beat: Beat = st.ui.flow.step === "offer" ? { kind: "offer" } : { kind: "followup" };
+  const said = "[The person just changed the app language. Say again, in the language you are now speaking, what you were just saying. One or two short sentences.]";
+  setPhase("thinking");
+  const ctl = new AbortController();
+  inflight = ctl;
+  let out: Spoken;
+  try {
+    const r = await generate(beat, null, said, null, beat.kind !== "offer", ctl, true);
+    out = { text: r.reply, speakText: r.speak, voice: r.lang === "en" ? "en" : "hi", mood: r.mood, reply: r };
+  } catch (e) {
+    if (gen !== convGen) return;
+    console.warn("language re-say failed, using the script", e);
+    out = scriptedFor(beat, null, "");
+  } finally { if (inflight === ctl) inflight = null; }
+  if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
+  st.ui.scripted = out.reply === null;
+  st.S.chat.push({ role: "assistant", text: out.text }); st.S.chat = st.S.chat.slice(-40);
+  save(); setSay(out.text);
+  await speak(out.speakText, out.voice, setPhase);
+}
+
 /* A language switch stops what is being said. The next line comes in the new language. */
 export function flowRefresh() {
   const st = getStore();
@@ -228,10 +254,7 @@ export function flowRefresh() {
   cancelConversation();
   if (s === "ask" || s === "offer") { stopSpeaking(); setPhase("idle"); }
   /* The line already on screen is in the old language. Toto says it again in the new one. */
-  if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) {
-    stopSpeaking();
-    void converse("", { prompt: "[The person just changed the app language. Say what you were just saying again, in the new language, in one or two short sentences.]" });
-  }
+  if (st.S.onboarded && st.ui.tab === "today" && !st.ui.sub && st.ui.say) void reVoice(convGen);
 }
 
 /* Toto opens the exercise out loud, then reads the prompt the screen is showing.

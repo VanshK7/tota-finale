@@ -80,7 +80,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
           )}
         </div>
       </div>
-      <Skip from="fluency" />
+      <Skip from="fluency" done={!!res} />
     </>
   );
 }
