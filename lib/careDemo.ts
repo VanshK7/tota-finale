@@ -48,6 +48,6 @@ export function demoPlan(nowMs: number): CarePlan {
   return {
     rev: 1,
     rx: { aaah: true, read: true, breath: true },
-    notes: [{ id: "demo-note-0001", ts: nowMs - 2 * DAY_MS, text: "Sip warm water before the aaah. Stop if the throat feels tight." }],
+    notes: [{ id: "demo-note-0001", ts: nowMs - 2 * DAY_MS, text: "Sip warm water before the aaah. Stop if the throat feels tight.", from: "doctor" }],
   };
 }

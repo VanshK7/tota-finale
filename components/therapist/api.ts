@@ -26,8 +26,16 @@ export async function call(path: string, init: RequestInit = {}): Promise<Respon
     throw new NetworkDown();
   }
   if (res.status === 401) throw new SessionExpired();
-  if (!res.ok) throw new CareHttpError(res.status, `The server answered ${res.status}.`);
+  if (!res.ok) throw new CareHttpError(res.status, await serverMessage(res));
   return res;
+}
+
+async function serverMessage(res: Response): Promise<string> {
+  try {
+    const body: { error?: string } = await res.json();
+    if (typeof body.error === "string" && body.error) return body.error;
+  } catch {}
+  return `The server answered ${res.status}.`;
 }
 
 export async function jsonOf<T>(res: Response): Promise<T> {

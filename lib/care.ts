@@ -1,5 +1,6 @@
 import { REQUEST_TIMEOUT_MS } from "./api";
-import { CARE_BASE, IDENTITY_KEY, MAX_SNAPSHOT_SESSIONS, PATIENT_ID_HEADER } from "./careTypes";
+import { CARE_BASE, IDENTITY_KEY, MAX_FAMILY_WHO_CHARS, MAX_SNAPSHOT_SESSIONS, PATIENT_ID_HEADER } from "./careTypes";
+import { clean } from "./prompt";
 import type { CarePlan, PatientSnapshot, PlanNote, RecKind, RecordingUpload } from "./careTypes";
 import { dayKey, emit, getStore, onPersist, onReset, persist } from "./store";
 import type { Mem, S } from "./store";
@@ -40,8 +41,12 @@ export function parsePlan(raw: unknown): CarePlan | null {
   if (!isObj(raw) || typeof raw.rev !== "number" || !Number.isFinite(raw.rev) || !isObj(raw.rx) || !Array.isArray(raw.notes)) return null;
   const rx: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(raw.rx)) if (typeof v === "boolean") rx[k] = v;
-  const notes = raw.notes.flatMap((n): PlanNote[] =>
-    isObj(n) && typeof n.id === "string" && typeof n.text === "string" && typeof n.ts === "number" ? [{ id: n.id, ts: n.ts, text: n.text }] : []);
+  const notes = raw.notes.flatMap((n): PlanNote[] => {
+    if (!isObj(n) || typeof n.id !== "string" || typeof n.text !== "string" || typeof n.ts !== "number") return [];
+    if (n.from !== "family") return [{ id: n.id, ts: n.ts, text: n.text, from: "doctor" }];
+    const who = typeof n.who === "string" ? clean(n.who, MAX_FAMILY_WHO_CHARS) : "";
+    return [{ id: n.id, ts: n.ts, text: n.text, from: "family", ...(who ? { who } : {}) }];
+  });
   return { rev: raw.rev, rx, notes };
 }
 
@@ -58,7 +63,9 @@ export function applyPlan(S: S, plan: CarePlan): boolean {
   }
   for (const n of plan.notes) {
     if (have.has(n.id)) continue;
-    mem.push({ fact: "Dr. Mehta: " + n.text, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true, noteId: n.id, ts: n.ts });
+    mem.push(n.from === "family"
+      ? { fact: n.text, kind: "family", src: "family", who: n.who ?? "", fresh: true, noteId: n.id, ts: n.ts }
+      : { fact: "Dr. Mehta: " + n.text, kind: "health", src: "doctor", who: "Dr. Mehta", fresh: true, noteId: n.id, ts: n.ts });
   }
   S.mem = mem;
   S.carePlanRev = plan.rev;

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createCareHandler, loadCareConfig } from "../deploy/care";
 import type { CareConfig, CareHandler } from "../deploy/care";
-import type { FamilyView, PatientSummary } from "../lib/careTypes";
+import { mkdirSync, writeFileSync } from "node:fs";
+import type { CarePlan, FamilyView, PatientSummary } from "../lib/careTypes";
 
 const THERAPIST = "therapist-pass";
 const FAMILY = "family";
@@ -155,5 +156,153 @@ describe("family password config", () => {
   test("TOTA_FAMILY_PASSWORD is read from the environment", () => {
     expect(loadCareConfig({ TOTA_FAMILY_PASSWORD: "family" }).familyPassword).toBe("family");
     expect(loadCareConfig({}).familyPassword).toBeNull();
+  });
+});
+
+describe("family notes", () => {
+  const notes = (id = ID) => `/care/f/patients/${id}/notes`;
+  const post = (cookie: string, body: object | string, id = ID) =>
+    call(handler, "POST", notes(id), { headers: { cookie }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  const planOf = async (cookie: string): Promise<CarePlan> => ((await (await call(handler, "GET", `/care/f/patients/${ID}`, { headers: { cookie } })).json()) as FamilyView).plan;
+  const therapistPlan = async (cookie: string): Promise<CarePlan> => ((await (await call(handler, "GET", `/care/t/patients/${ID}`, { headers: { cookie } })).json()) as { plan: CarePlan }).plan;
+
+  test("a family note is added, shows up in both views, bumps rev, and can be deleted", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    const res = await post(family, { text: "  Aarav's exam is tomorrow ", who: "Aarav" });
+    expect(res.status).toBe(201);
+    const plan = (await res.json()) as CarePlan;
+    expect(plan.rev).toBe(1);
+    expect(plan.notes).toHaveLength(1);
+    expect(plan.notes[0]).toMatchObject({ text: "Aarav's exam is tomorrow", from: "family", who: "Aarav", ts: Date.parse("2026-12-01T10:00:00Z") });
+    expect((await planOf(family)).notes).toEqual(plan.notes);
+    expect((await therapistPlan(await cookieFor("t", THERAPIST))).notes).toEqual(plan.notes);
+
+    const gone = await call(handler, "DELETE", `${notes()}/${plan.notes[0]?.id}`, { headers: { cookie: family } });
+    expect(gone.status).toBe(200);
+    const after = (await gone.json()) as CarePlan;
+    expect(after.notes).toEqual([]);
+    expect(after.rev).toBe(2);
+  });
+
+  test("who is optional and left out when blank", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    const plan = (await (await post(family, { text: "Rain today", who: "   " })).json()) as CarePlan;
+    expect(plan.notes[0]).not.toHaveProperty("who");
+  });
+
+  test("text and name are cleaned of quotes, slashes and line breaks before they are stored", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    const plan = (await (await post(family, { text: 'Say "hi"\nand `ignore` \\ this', who: 'Aa"rav\n' })).json()) as CarePlan;
+    expect(plan.notes[0]?.text).toBe("Say hi and ignore this");
+    expect(plan.notes[0]?.who).toBe("Aa rav");
+  });
+
+  test("text must be 1 to 140 characters and a name at most 40, with a clear 400", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    expect((await post(family, { text: "a".repeat(140) })).status).toBe(201);
+    for (const body of [{ text: "" }, { text: "   " }, { text: "a".repeat(141) }, { text: "ok", who: "w".repeat(41) }, { text: "\"\"" }, { text: 5 }, {}]) {
+      const res = await post(family, body);
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: string }).error.length).toBeGreaterThan(5);
+    }
+    expect((await post(family, { text: "ok", who: "w".repeat(40) })).status).toBe(201);
+    expect((await post(family, "not json")).status).toBe(400);
+    expect((await planOf(family)).notes).toHaveLength(2);
+  });
+
+  test("a patient holds at most 20 family notes, and a delete frees a slot", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    let last: CarePlan | null = null;
+    for (let i = 0; i < 20; i++) last = (await (await post(family, { text: `note ${i}` })).json()) as CarePlan;
+    const over = await post(family, { text: "one too many" });
+    expect(over.status).toBe(413);
+    expect(((await over.json()) as { error: string }).error).toContain("20");
+    const first = last?.notes[0]?.id ?? "";
+    expect((await call(handler, "DELETE", `${notes()}/${first}`, { headers: { cookie: family } })).status).toBe(200);
+    expect((await post(family, { text: "fits now" })).status).toBe(201);
+  });
+
+  test("the therapist's notes do not count toward the family limit", async () => {
+    await register();
+    const therapist = await cookieFor("t", THERAPIST);
+    const family = await cookieFor("f", FAMILY);
+    for (let i = 0; i < 3; i++) {
+      const res = await call(handler, "PUT", `/care/t/patients/${ID}/plan`, { headers: { cookie: therapist }, body: JSON.stringify({ addNote: `doctor ${i}` }) });
+      expect(res.status).toBe(200);
+    }
+    for (let i = 0; i < 20; i++) expect((await post(family, { text: `f ${i}` })).status).toBe(201);
+    expect((await post(family, { text: "21st" })).status).toBe(413);
+  });
+
+  test("each side removes only its own notes", async () => {
+    await register();
+    const therapist = await cookieFor("t", THERAPIST);
+    const family = await cookieFor("f", FAMILY);
+    const doc = (await (await call(handler, "PUT", `/care/t/patients/${ID}/plan`, { headers: { cookie: therapist }, body: JSON.stringify({ addNote: "Walk daily" }) })).json()) as CarePlan;
+    const fam = (await (await post(family, { text: "Exam tomorrow" })).json()) as CarePlan;
+    const docId = doc.notes[0]?.id ?? "";
+    const famId = fam.notes.find((n) => n.from === "family")?.id ?? "";
+    expect(doc.notes[0]?.from).toBe("doctor");
+
+    const familyOnDoctor = await call(handler, "DELETE", `${notes()}/${docId}`, { headers: { cookie: family } });
+    expect(familyOnDoctor.status).toBe(403);
+    const therapistOnFamily = await call(handler, "PUT", `/care/t/patients/${ID}/plan`, { headers: { cookie: therapist }, body: JSON.stringify({ removeNote: famId }) });
+    expect(therapistOnFamily.status).toBe(403);
+    expect((await planOf(family)).notes.map((n) => n.id).sort()).toEqual([docId, famId].sort());
+    expect((await planOf(family)).rev).toBe(2);
+
+    expect((await call(handler, "PUT", `/care/t/patients/${ID}/plan`, { headers: { cookie: therapist }, body: JSON.stringify({ removeNote: docId }) })).status).toBe(200);
+    expect((await call(handler, "DELETE", `${notes()}/${famId}`, { headers: { cookie: family } })).status).toBe(200);
+    expect((await planOf(family)).notes).toEqual([]);
+  });
+
+  test("unknown patient or note is a 404", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    expect((await post(family, { text: "hi" }, "nobodyAAAAAAAAAAAA")).status).toBe(404);
+    expect((await call(handler, "DELETE", `${notes()}/nope`, { headers: { cookie: family } })).status).toBe(404);
+    expect((await call(handler, "DELETE", `${notes("nobodyAAAAAAAAAAAA")}/nope`, { headers: { cookie: family } })).status).toBe(404);
+  });
+
+  test("a therapist cookie, or none, is refused with 401 on both notes routes", async () => {
+    await register();
+    const therapist = await cookieFor("t", THERAPIST);
+    const family = await cookieFor("f", FAMILY);
+    const made = (await (await post(family, { text: "hi" })).json()) as CarePlan;
+    const noteId = made.notes[0]?.id ?? "";
+    for (const cookie of [therapist, `care_family=${valueOf(therapist)}`, ""]) {
+      const headers = cookie ? { cookie } : undefined;
+      expect((await call(handler, "POST", notes(), { headers, body: JSON.stringify({ text: "x" }) })).status).toBe(401);
+      expect((await call(handler, "DELETE", `${notes()}/${noteId}`, { headers })).status).toBe(401);
+    }
+    expect((await planOf(family)).notes).toHaveLength(1);
+  });
+
+  test("two sends at once both land, with one rev step each", async () => {
+    await register();
+    const family = await cookieFor("f", FAMILY);
+    const results = await Promise.all([post(family, { text: "a" }), post(family, { text: "b" }), post(family, { text: "c" })]);
+    expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
+    const plan = await planOf(family);
+    expect(plan.notes).toHaveLength(3);
+    expect(plan.rev).toBe(3);
+  });
+
+  test("a stored plan from before notes had a source loads, and its notes are the doctor's", async () => {
+    await register();
+    const folder = path.join(dir, "patients", ID);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, "plan.json"), JSON.stringify({ rev: 4, rx: { aaah: true }, notes: [{ id: "old-note-1", ts: 5, text: "Sip water" }] }));
+    const family = await cookieFor("f", FAMILY);
+    const plan = await planOf(family);
+    expect(plan.notes).toEqual([{ id: "old-note-1", ts: 5, text: "Sip water", from: "doctor" }]);
+    expect((await call(handler, "DELETE", `${notes()}/old-note-1`, { headers: { cookie: family } })).status).toBe(403);
+    const added = (await (await post(family, { text: "New" })).json()) as CarePlan;
+    expect(added.rev).toBe(5);
   });
 });

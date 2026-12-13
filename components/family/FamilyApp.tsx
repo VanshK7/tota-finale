@@ -2,15 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ic } from "@/lib/icons";
 import { IDENTITY_KEY } from "@/lib/careTypes";
-import type { FamilyView, PatientSummary } from "@/lib/careTypes";
+import type { CarePlan, FamilyView, PatientSummary } from "@/lib/careTypes";
 import { t } from "@/lib/lang";
 import type { Lang } from "@/lib/lang";
 import { CareHttpError, fetchEnabled, SessionExpired } from "@/components/therapist/api";
 import Login from "@/components/therapist/Login";
 import type { LoginCopy } from "@/components/therapist/Login";
 import { familyLogin, familyLogout, familyMe, familyPatients, familyView } from "./api";
-import { aaahRow, ago, firstName, heroOf, planItems, strengthRow, weekOf } from "./model";
+import { aaahRow, ago, firstName, heroOf, notesFrom, planItems, strengthRow, weekOf } from "./model";
 import type { Direction, VoiceRow } from "./model";
+import TellToto from "./TellToto";
 
 const REFRESH_MS = 60_000;
 
@@ -135,6 +136,11 @@ function Home({ onExpired, onSignedOut, onOff }: { onExpired: () => void; onSign
 
   useEffect(() => { void load(); }, [load, now]);
 
+  const setPlan = useCallback((id: string, plan: CarePlan) => {
+    setData((d) => (d?.view?.id === id ? { ...d, view: { ...d.view, plan } } : d));
+    void load();
+  }, [load]);
+
   async function signOut() {
     try { await familyLogout(); } catch (e) {
       if (!(e instanceof SessionExpired)) { setError(e instanceof Error ? e.message : "Could not sign out."); return; }
@@ -171,7 +177,7 @@ function Home({ onExpired, onSignedOut, onOff }: { onExpired: () => void; onSign
       ) : snap === null ? (
         <Empty lang={lang} title={current?.name ?? ""} body={t(lang, "उनके फ़ोन ने अभी कुछ नहीं भेजा है। उनके फ़ोन पर एक बार तोतो खोलिए, तब यहाँ दिखेगा।", "Their phone hasn't sent anything yet. Open Toto on their phone once and it will appear here.", "Unke phone ne abhi kuch nahi bheja hai. Unke phone par ek baar Toto kholiye, tab yahan dikhega.")} />
       ) : (
-        <Dashboard key={view.id} view={view} snap={snap} lang={lang} nowMs={now} />
+        <Dashboard key={view.id} view={view} snap={snap} lang={lang} nowMs={now} onPlan={setPlan} onExpired={onExpired} />
       )}
     </div>
   );
@@ -189,13 +195,16 @@ function Empty({ lang, title, body }: { lang: Lang; title: string; body: string 
 
 const ARROW: Record<Direction, string> = { up: "▲", same: "●", down: "▼" };
 
-function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number }) {
+type DashboardProps = { view: FamilyView; snap: NonNullable<FamilyView["snapshot"]>; lang: Lang; nowMs: number; onPlan: (id: string, plan: CarePlan) => void; onExpired: () => void };
+
+function Dashboard({ view, snap, lang, nowMs, onPlan, onExpired }: DashboardProps) {
   const now = new Date(nowMs);
   const hero = heroOf(lang, snap, view.plan, now);
   const week = weekOf(lang, snap, now);
   const rows = [aaahRow(lang, snap, now), strengthRow(lang, snap, now)];
   const plan = planItems(lang, snap, view.plan, now);
   const first = firstName(snap.name);
+  const doctorNotes = notesFrom(view.plan, "doctor");
   const when = ago(lang, snap.ts, nowMs);
 
   return (
@@ -253,12 +262,14 @@ function Dashboard({ view, snap, lang, nowMs }: { view: FamilyView; snap: NonNul
               ))}
             </ul>
           ) : <p className="fm-note">{t(lang, "डॉक्टर ने अभी कोई कसरत नहीं चुनी है।", "The doctor hasn't picked any exercises yet.", "Doctor ne abhi koi exercise nahi chuni hai.")}</p>}
-          {view.plan.notes.length ? (
+          {doctorNotes.length ? (
             <ul className="fm-notes">
-              {view.plan.notes.map((n) => <li key={n.id}>{n.text}</li>)}
+              {doctorNotes.map((n) => <li key={n.id}>{n.text}</li>)}
             </ul>
           ) : null}
         </section>
+
+        <TellToto patientId={view.id} first={first} lang={lang} nowMs={nowMs} notes={notesFrom(view.plan, "family")} index={4} onPlan={onPlan} onExpired={onExpired} />
       </div>
     </div>
   );

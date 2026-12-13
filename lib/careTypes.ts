@@ -52,7 +52,14 @@ export type PatientSnapshot = {
   melodyBest: number;
 };
 
-export type PlanNote = { id: string; ts: number; text: string };
+export const MAX_FAMILY_NOTE_CHARS = 140;
+export const MAX_FAMILY_WHO_CHARS = 40;
+export const MAX_FAMILY_NOTES = 20;
+
+export type NoteFrom = "doctor" | "family";
+export type PlanNote = { id: string; ts: number; text: string; from: NoteFrom; who?: string };
+
+export type FamilyNoteInput = { text: string; who?: string };
 
 /* Written by the therapist, pulled by the patient's phone. rev only ever goes up. */
 export type CarePlan = {
@@ -90,4 +97,6 @@ export const ROUTES = {
   familyMe: "GET /care/f/me",                                  // -> 204 | 401
   familyPatients: "GET /care/f/patients",                      // -> PatientSummary[]
   familyPatient: "GET /care/f/patients/:id",                   // -> FamilyView
+  addFamilyNote: "POST /care/f/patients/:id/notes",            // FamilyNoteInput -> CarePlan | 400 | 413 past 20 notes
+  removeFamilyNote: "DELETE /care/f/patients/:id/notes/:noteId", // -> CarePlan | 403 for a doctor note | 404
 } as const;
