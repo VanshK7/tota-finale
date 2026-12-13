@@ -1,6 +1,6 @@
 "use client";
 import { useToto, streak } from "@/lib/store";
-import { go, talk, openSettingsSheet, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
+import { go, talk, talkSample, openSettingsSheet, openStreakSheet, pickConfirm, sayAgain, flowChoose, flowGame, startTalk, MIC_LABELS } from "@/lib/actions";
 import { exName } from "@/lib/lang";
 import { partOfDay } from "@/lib/talkflow";
 import { Ic, MicSvg } from "@/lib/icons";
@@ -99,6 +99,7 @@ export default function Today() {
             <div className="miclabel" id="miclabel">
               {label}
             </div>
+            <button className="samplebtn" onClick={talkSample} disabled={ui.phase !== "idle"}>Use sample</button>
           </div>
         </div>
         <div className="tright">

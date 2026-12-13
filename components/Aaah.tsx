@@ -3,6 +3,7 @@ import { useToto, dayKey, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go, checkDone } from "@/lib/actions";
 import { record, measures, unlockAudio, isMicDenied } from "@/lib/audio";
+import { openSample, SAMPLE_LEAD_MS, type Sample } from "@/lib/sample";
 import { clamp } from "@/lib/helpers";
 import { steadinessDb } from "@/lib/vocal";
 import { MicSvg } from "@/lib/icons";
@@ -35,7 +36,9 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     if (birdRef.current) birdRef.current.style.transform = `translateY(${-px}px) rotate(${deg}deg)`;
   };
 
-  const play = async () => {
+  /* useSample plays the bundled recording through the same meter instead of the mic, so
+     the exercise can be shown without anyone holding a note. */
+  const play = async (useSample = false) => {
     if (runRef.current) { stopRef.current?.stop(); return; }
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setMsg("Aaaaah… keep it going");
@@ -43,9 +46,13 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
     setTime(0);
     lift(0, 0);
     const held: number[] = [];
+    let clip: Sample | null = null;
     try {
+      if (useSample) clip = await openSample("aaah");
+      clip?.play(SAMPLE_LEAD_MS);
       const r = await record({
         raw: true, noSpeechMs: 15000, maxMs: 30000, tag: { kind: "aaah" },
+        stream: clip?.stream, fixedMs: clip ? SAMPLE_LEAD_MS + clip.durMs + 300 : 0,
         onStop: (c) => { stopRef.current = c; },
         onLevel: (l, _t, v) => {
           if (v) { ticks++; held.push(l); }
@@ -59,7 +66,8 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { runRef.current = false; return; }
       const sec = Math.round(ticks * 5) / 100;
       const m = measures(r, 0);
-      r.annotate?.({ note: sec < 1 ? "Aaah under 1 s" : "Held aaah for " + sec.toFixed(1) + " s" });
+      const noteText = sec < 1 ? "Aaah under 1 s" : "Held aaah for " + sec.toFixed(1) + " s";
+      r.annotate?.({ note: clip ? "Sample clip. " + noteText : noteText });
       if (sec < 1) { setTime(0); lift(0, 0); setMsg("Toto is still sleepy. Once more?"); }
       else {
         if (sec > S.aaahBest) S.aaahBest = sec;
@@ -75,7 +83,7 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
       setRec(false);
       setMsg(isMicDenied(e) ? "Please allow the mic"
         : "Something went wrong, tap to retry");
-    }
+    } finally { clip?.close(); }
     runRef.current = false;
   };
 
@@ -96,10 +104,11 @@ export default function Aaah({ confetti }: { confetti: () => void }) {
         {rec && <div className="wakehint">Hold it steady</div>}
       </div>
       <div className="center g-aaah-ctl">
-        <button className={"mic" + (rec ? " rec" : "")} id="amic" onClick={play} aria-label="Start waking Toto">
+        <button className={"mic" + (rec ? " rec" : "")} id="amic" onClick={() => play()} aria-label="Start waking Toto">
           <span className="lvl"></span><MicSvg />
         </button>
         <div className="miclabel" id="amsg" aria-live="polite">{msg ?? "Tap, then one long \"aaaah\""}</div>
+        <button className="samplebtn" onClick={() => play(true)} disabled={rec}>Use sample</button>
       </div>
       <Skip from="aaah" done={!!res} />
     </>

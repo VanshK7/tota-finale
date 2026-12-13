@@ -11,6 +11,7 @@ import { planBeat, recordBeat, freshSitting, type Beat, type Sitting } from "./p
 import { chatMessages, systemPrompt, parseReply, lintReply, askThisTurn, normaliseScripts, stripStyle, isSoftFail, STYLE_WHY, BadReply, type PromptIn, type Reply } from "./prompt";
 import { detectFlag, makeAlert, whoToTell, URGENT_LINES, CARE_LINES, type Flag } from "./safety";
 import { candidates, fromChat } from "./memory";
+import { SAMPLE_TURN } from "./talkSample";
 
 let sleepTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let busy = false;
@@ -431,6 +432,46 @@ async function settle(v: Verdict): Promise<Next> {
   return same ? { kind: "answer", text: v.text, checked: true } : { kind: "ask", alts: [v.text, v.other] };
 }
 
+/* Both listeners heard something different and the meaning differs: put the two readings on screen. */
+async function askWhich(alts: [string, string]) {
+  const st = getStore();
+  st.ui.confirm = { alts };
+  const hi = "मैंने दो तरह से सुना। आपने कौन सा कहा?", en = "I heard it two ways. Which did you say?";
+  setSay(en);
+  await speak(langOf() === "en" ? en : hi, voiceOf(), setPhase);
+}
+
+/* "Use sample" on the talk screen: Toto asks a fixed question and gets a fixed answer that the two
+   listeners read differently, so the "which did you say" screen can be shown on cue. It takes the
+   place of the recording and the two recognisers; the judge, the meaning check and what follows a
+   choice are the real ones. Nothing is recorded, so nothing is uploaded or saved as a session. */
+export async function talkSample() {
+  const st = getStore();
+  if (busy || st.ui.phase !== "idle") return;
+  unlockAudio(); busy = true; st.ui.confirm = null; buzz();
+  const gen = convGen, turn = ++talkTurn;
+  const release = () => { if (turn === talkTurn) busy = false; };
+  const sample = SAMPLE_TURN[langOf()];
+  const stale = () => gen !== convGen || st.ui.tab !== "today" || !!st.ui.sub;
+  try {
+    st.ui.me = null; st.ui.scripted = false;
+    st.S.chat.push({ role: "assistant", text: sample.question }); st.S.chat = st.S.chat.slice(-40);
+    setSay(sample.question);
+    if (!(await speak(sample.question, voiceOf(), setPhase)) || stale()) { release(); return; }
+    setPhase("thinking");
+    const v = judge({ sarvam: sample.sarvam, served: sample.sarvam, second: sample.second });
+    const next = await settle(v);
+    if (stale()) { release(); return; }
+    setPhase("idle");
+    if (next.kind === "ask") await askWhich(next.alts);
+    else await flowAnswer(next.text, { checked: next.checked });
+  } catch (e) {
+    console.error("sample turn failed", e);
+    if (gen === convGen) { setPhase("idle"); setSay("Something went wrong. One more try?"); }
+  }
+  release();
+}
+
 export async function talk() {
   const st = getStore();
   if (st.ui.phase === "listening" && st.ui.stopCtl) { st.ui.stopCtl.stop(); return; }
@@ -464,13 +505,7 @@ export async function talk() {
     const next = await settle(v);
     if (gen !== convGen || st.ui.tab !== "today" || st.ui.sub) return;
     setPhase("idle");
-    if (next.kind === "ask") {
-      st.ui.confirm = { alts: next.alts };
-      const hi = "मैंने दो तरह से सुना। आपने कौन सा कहा?", en = "I heard it two ways. Which did you say?";
-      setSay(en);
-      await speak(langOf() === "en" ? en : hi, voiceOf(), setPhase);
-      return;
-    }
+    if (next.kind === "ask") return askWhich(next.alts);
     await flowAnswer(next.text, { checked: next.checked });
   } catch (e) {
     console.error("talk turn failed", e);

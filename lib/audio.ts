@@ -56,6 +56,8 @@ export const meterLevel = (lv: number, ambient: number | null) => {
 
 export async function record(opts: {
   vad?: boolean; raw?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
+  /* Record this stream instead of the microphone, as a sample clip does. */
+  stream?: MediaStream;
   tag?: RecTag;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
@@ -65,7 +67,7 @@ export async function record(opts: {
   stopSpeaking();
   const gen = recordGen;
   const { vad = true, raw = false, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, tag, onLevel, onStop } = opts;
-  const stream = await getMic(raw);
+  const stream = opts.stream ?? await getMic(raw);
   if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
   AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
   if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
