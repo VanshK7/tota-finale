@@ -115,7 +115,7 @@ export default function Family() {
       </div>
       <div className="card">
         <h3>Voice trends <span className="chip sample">sample history + today&#39;s real sessions</span></h3>
-        <p>Toto measures these quietly during conversation; Ramesh only ever sees encouragement.</p>
+        <p>Toto measures these quietly during conversation; {first} only ever sees encouragement.</p>
         {row("Voice strength", "how loudly they speak", "loud", "#2FA85A", "/100")}
         {row("Speaking pace", "words per minute", "pace", "#4DB6E8", " wpm")}
         {row("Pauses", "per minute (fewer is better)", "pause", "#FF9A1F", "/min")}

@@ -82,6 +82,9 @@ export const PLANTED: Record<Lang, { about: string; said: string }[]> = {
   ],
 };
 
+/* What the family message says they talked about, in the same order as PLANTED. */
+export const PLANTED_TOPIC: string[] = ["their daughter's visit", "their grandson's exam", "the sweets their neighbour sent"];
+
 /* Two callback templates from the spec; the session alternates between them so a
    second cycle does not repeat the same sentence. */
 export function callbackText(lang: Lang, mem: number, variant: number): string {
@@ -100,10 +103,14 @@ export function callbackText(lang: Lang, mem: number, variant: number): string {
 /* The follow up builds on what the person just said, using only the spec's three
    follow up lines: people -> "who was there", a feeling -> "how did that make you
    feel", anything else -> "what happened next". */
-const PEOPLE =
-  /(who|with|mother|father|mummy|papa|beti|beta|pote|poti|behen|bhai|dost|padosi|neighbour|neighbor|family|sister|brother|son|daughter|grandson|granddaughter|saath|sang|माँ|मां|बेटी|बेटा|पोता|पोती|बहन|भाई|दोस्त|पड़ोसी|परिवार|साथ)/;
-const FEELING =
-  /(happy|glad|good|nice|great|acha|achha|khush|mazaa|maza|pyar|pyaar|loved|miss|sad|bura|अच्छा|अच्छी|खुश|मज़ा|मजा|प्यार|याद|दुख)/;
+/* Each word must START a word, so "son" does not fire inside "reason" and "loud"
+   not inside "aloud". Endings stay open, so "betiyan" still matches "beti".
+   \b is no use for Devanagari, hence the letter-or-mark class. */
+const wordStart = (words: string[]) => new RegExp("(?:^|[^\\p{L}\\p{M}])(?:" + words.join("|") + ")", "u");
+const PEOPLE = wordStart(["who", "with", "mother", "father", "mummy", "papa", "beti", "beta", "pote", "poti", "behen", "bhai", "dost", "padosi", "neighbour", "neighbor", "family", "sister", "brother", "son", "daughter", "grandson", "granddaughter", "saath", "sang", "माँ", "मां", "बेटी", "बेटा", "पोता", "पोती", "बहन", "भाई", "दोस्त", "पड़ोसी", "परिवार", "साथ"]);
+const FEELING = wordStart(["happy", "glad", "good", "nice", "great", "acha", "achha", "khush", "mazaa", "maza", "pyar", "pyaar", "loved", "miss", "sad", "bura", "अच्छा", "अच्छी", "खुश", "मज़ा", "मजा", "प्यार", "याद", "दुख"]);
+const LOUD_GAME = wordStart(["loud", "louder", "strong voice", "voice practice", "zordaar", "zor", "awaaz", "aawaz", "ऊँची", "ऊंची", "ज़ोर", "जोर", "आवाज़", "आवाज"]);
+const BREATH_GAME = wordStart(["breath", "breathe", "breathing", "saans", "साँस", "सांस", "सांसें"]);
 
 export function pickFollow(text: string): number {
   const t = (text || "").toLowerCase();
@@ -136,7 +143,7 @@ export function memoryFollow(lang: Lang, mem: number, kind: number): string {
 /* Game routing on what the person asks for, never on how they sound. */
 export function routeGame(text: string): "loud" | "breath" | null {
   const t = (text || "").toLowerCase();
-  if (/(loud|louder|strong voice|voice practice|zordaar|zor se|zor|awaaz|aawaz|ऊँची|ऊंची|ज़ोर|जोर|आवाज़|आवाज)/.test(t)) return "loud";
-  if (/(breath|breathe|breathing|saans|साँस|सांस|सांसें)/.test(t)) return "breath";
+  if (LOUD_GAME.test(t)) return "loud";
+  if (BREATH_GAME.test(t)) return "breath";
   return null;
 }

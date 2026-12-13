@@ -21,7 +21,8 @@ const glabel = (k: string) => { const l = GROUP_LABEL[k] || GROUP_LABEL.other; r
 
 export default function Memories() {
   const { S } = useToto();
-  useEffect(() => {
+  // New memories stay highlighted while the book is open and are marked seen on leaving.
+  useEffect(() => () => {
     let changed = false;
     S.mem.forEach((m) => { if (m.fresh) { delete m.fresh; changed = true; } });
     if (changed) persist();

@@ -2,8 +2,8 @@
 import { useToto, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
-import { clamp, L } from "@/lib/helpers";
+import { record, measures, saveSession, unlockAudio, meterLevel } from "@/lib/audio";
+import { L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
 import { useRef, useState } from "react";
@@ -42,9 +42,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
             if (el > 800) setMsg(L("ज़ोर से, थोड़ा और स्पष्ट बोलिए!", "Speak up, loud and clear!", "Zor se, thoda aur achhe se boliye!"));
             return;
           }
-          const amb = ambRef.current ?? 0.005;
-          const span = Math.max(amb * 2.7, 0.02);
-          const p = clamp((lv - amb * 1.3) / span, 0, 1);
+          const p = meterLevel(lv, ambRef.current);
           setPct(Math.round(p * 100));
           setTime(String(Math.max(0, 15 - Math.floor((el - 1000) / 1000))));
           document.documentElement.style.setProperty("--l", p.toFixed(3));
@@ -57,6 +55,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
           lastRef.current = el;
         },
       });
+      if (r.why === "cancel") { document.documentElement.style.setProperty("--l", "0"); setPct(0); setRec(false); runRef.current = false; return; }
       const secs = Math.round((strongRef.current / 1000) * 10) / 10;
       const best = secs > (S.loudBest || 0);
       if (best) { S.loudBest = secs; }

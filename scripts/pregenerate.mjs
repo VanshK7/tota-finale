@@ -7,6 +7,8 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 import { writeFile, mkdir, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { OPENERS, FOLLOWS, OFFER, PLANTED, callbackText, memoryFollow } from "../lib/talkflow.ts";
 import { INTRO, GAME_TEXT } from "../lib/gameVoice.ts";
@@ -109,6 +111,8 @@ await Promise.all(Array.from({ length: Number(process.env.PREGEN_POOL || 3) }, a
 }));
 await writeFile(new URL("manifest.json", OUT), JSON.stringify(manifest, null, 1));
 console.log("wrote", done, "clips,", failed.length, "failed,", retried.length, "needed more than two takes,", outOfBand.length, "out of band after five");
-require("node:fs").writeFileSync("/tmp/tota/pool-log.json", JSON.stringify({ done, failed, retried, outOfBand }, null, 1));
+const logDir = join(tmpdir(), "tota");
+await mkdir(logDir, { recursive: true });
+await writeFile(join(logDir, "pool-log.json"), JSON.stringify({ done, failed, retried, outOfBand }, null, 1));
 if (outOfBand.length) console.log("OUT OF BAND:", outOfBand.slice(0, 10).map((o) => o.key + " " + o.wpm).join(" | "));
 if (failed.length) console.log(failed.slice(0, 4).join("\n"));

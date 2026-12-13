@@ -43,11 +43,13 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
         onStop: (c) => { stopRef.current = c; },
         onLevel: (lv) => micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2)),
       });
-      stopRef.current = null; setRec(false); setBusyCls(true);
+      stopRef.current = null; setRec(false);
+      if (r.why === "cancel") { runRef.current = false; return; }
+      setBusyCls(true);
       setMsg(L("सुन रहे हैं…", "Listening…", "Sun rahe hain…"));
       if (!r.spoke) { setMsg(L("एक बार फिर, थोड़ा ज़ोर से", "Once more, a bit louder", "Ek baar phir, thoda zor se")); setBusyCls(false); runRef.current = false; return; }
       const out = await listen(r, lk === "en" ? "en-IN" : "hi-IN");
-      const heard = [...new Set([out.engines.sarvam, out.engines.gemini, out.text].filter(Boolean).flatMap((x: string) => normT(x).split(" ")))];
+      const heard = [...new Set([out.engines?.sarvam, out.engines?.gemini, out.text].filter(Boolean).flatMap((x: string) => normT(x).split(" ")))];
       const ref = sentence.split(" "); let ok = 0;
       const newMarks: ("ok" | "miss")[] = ref.map((w) => {
         const hit = heard.some((h) => wdist(normT(w), h) < 0.34);
@@ -60,7 +62,7 @@ export default function ReadAloud({ confetti }: { confetti: () => void }) {
       }
       const frac = ok / ref.length, stars = frac >= 0.7 ? 3 : frac >= 0.4 ? 2 : 1;
       const m = measures(r, normT(out.text).split(" ").length); saveSession(m, { src: "read" });
-      S.today.read = true; S.readIdx++; persist();
+      S.today.read = true; persist();
       await sleep(ref.length * 140 + 200);
       setRes({ stars });
       setMsg(L("फिर पढ़ने के लिए टैप कीजिए", "Tap to read again", "Phir padhne ke liye tap kijiye"));

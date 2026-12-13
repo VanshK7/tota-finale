@@ -2,7 +2,7 @@
 import { useToto, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { record, measures, saveSession, unlockAudio } from "@/lib/audio";
+import { record, measures, saveSession, unlockAudio, isMicDenied } from "@/lib/audio";
 import { listen, NoKeyError, CapError } from "@/lib/api";
 import { clamp, normT, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
@@ -24,7 +24,10 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
   const [res, setRes] = useState<{ n: number; toks: string[] } | null>(null);
   const micRef = useRef<HTMLButtonElement>(null);
   const runRef = useRef(false);
-  const c = CATS[S.fluIdx % CATS.length];
+  // Pinned for this visit: the saved index moves on once a round finishes, and the
+  // category on screen must not change under the result.
+  const [catIdx] = useState(S.fluIdx);
+  const c = CATS[catIdx % CATS.length];
 
   const play = async () => {
     if (runRef.current) return;
@@ -38,6 +41,7 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
           micRef.current?.style.setProperty("--l", (1 + clamp(lv * 9, 0, 0.35)).toFixed(2));
         },
       });
+      if (r.why === "cancel") { runRef.current = false; return; }
       setRec(false); setBusyCls(true); setMsg(L("गिन रहे हैं…", "Counting…", "Gin rahe hain…"));
       const out = await listen(r);
       const toks = [...new Set(normT(out.text || "").split(" ").filter((w) => w.length > 1))];
@@ -46,7 +50,9 @@ export default function Fluency({ confetti }: { confetti: () => void }) {
       setRes({ n, toks });
       setMsg(L("नई श्रेणी के लिए वापस जाइए", "Go back for a new category", "Nayi category ke liye wapas jaiye"));
       if (n >= 6) { confetti(); buzz(20); }
-    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai") : L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch (e) { setMsg(e instanceof CapError ? e.message : e instanceof NoKeyError ? L("आवाज़ अभी आराम कर रही है", "Voice is resting", "Awaaz abhi rest kar rahi hai")
+      : isMicDenied(e) ? L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")
+      : L("कुछ गड़बड़ हुई, फिर टैप कीजिए", "Something went wrong, tap to retry", "Kuch gadbad hui, phir tap kijiye")); }
     setRec(false); setBusyCls(false); runRef.current = false;
   };
 

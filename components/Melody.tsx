@@ -1,12 +1,12 @@
 "use client";
-import { useToto, persist, buzz, getStore, save, dayKey } from "@/lib/store";
+import { useToto, persist, buzz, save, dayKey } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { getMic, unlockAudio } from "@/lib/audio";
+import { getMic, unlockAudio, isMicDenied } from "@/lib/audio";
 import { clamp, L } from "@/lib/helpers";
 import { MicSvg } from "@/lib/icons";
 import BirdArt from "./BirdArt";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /* Melody Voice: gentle pitch glides, inspired by SPEAK OUT!
    Say "ooo" and slide your voice from low to high, like a little siren.
@@ -43,17 +43,21 @@ export default function Melody({ confetti }: { confetti: () => void }) {
   const [res, setRes] = useState<{ total: number; best: boolean } | null>(null);
   const [rec, setRec] = useState(false);
   const runRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
   const play = async () => {
     if (runRef.current) return;
     runRef.current = true; unlockAudio(); buzz();
     setRec(true); setRes(null); setMsg(L("सीटी जैसी आवाज़ में ऊपर ले जाइए", "Glide up, like a little siren", "Seeti jaisi awaaz mein upar le jaiye"));
     let total = 0;
+    let AC: AudioContext | null = null;
     try {
       const stream = await getMic();
-      const AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      if (AC.state === "suspended") AC.resume();
-      const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 2048; src.connect(an);
+      AC = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      const ctx = AC;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
       const buf = new Float32Array(an.fftSize);
       for (let g = 0; g < GLIDES; g++) {
         setRound(g + 1);
@@ -65,29 +69,34 @@ export default function Melody({ confetti }: { confetti: () => void }) {
             let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
             const rms = Math.sqrt(s / buf.length);
             document.documentElement.style.setProperty("--l", clamp(rms * 28, 0, 1).toFixed(3));
-            const f = pitchOf(buf, AC.sampleRate);
+            const f = pitchOf(buf, ctx.sampleRate);
             if (f) {
               lo = Math.min(lo, f); hi = Math.max(hi, f);
               setPos(clamp((Math.log2(f / 70) / Math.log2(400 / 70)), 0.05, 1));
             }
-            if (Date.now() - t0 > GLIDE_MS) { clearInterval(iv); done(); }
+            if (!aliveRef.current || Date.now() - t0 > GLIDE_MS) { clearInterval(iv); done(); }
           }, 66);
         });
+        if (!aliveRef.current) break;
         if (lo < Infinity && hi > lo) total += Math.round(12 * Math.log2(hi / lo));
         if (g < GLIDES - 1) { setMsg(L("और एक बार", "And once more", "Aur ek baar")); await new Promise((r) => setTimeout(r, 1200)); }
       }
-      try { src.disconnect(); } catch { /* ignore */ }
-      AC.close().catch(() => {});
+      try { src.disconnect(); } catch { /* already disconnected */ }
+      if (!aliveRef.current) { document.documentElement.style.setProperty("--l", "0"); runRef.current = false; return; }
       const best = total > (S.melodyBest || 0);
       if (best) S.melodyBest = total;
       S.today.melody = true; persist();
-      const st = getStore();
-      st.S.sessions.push({ d: dayKey(), loud: null, pace: null, pause: null, sample: false, src: "melody", melody: total } as never);
+      S.sessions.push({ d: dayKey(), loud: null, pace: null, pause: null, sample: false, src: "melody", melody: total });
       save();
       setRes({ total, best });
       setMsg(total >= 18 ? L("क्या सुर है!", "What a melody!", "Kya sur hai!") : total >= 9 ? L("बढ़िया ग्लाइड।", "Lovely glide.", "Badhiya glide.") : L("अच्छी शुरुआत। अगली बार थोड़ा और खींचिए।", "Good start. Stretch a little more next time.", "Achhi shuruaat. Agli baar thoda aur kheenchiye."));
       if (total >= 18) { confetti(); buzz(20); }
-    } catch { setMsg(L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")); }
+    } catch (e) {
+      if (aliveRef.current) setMsg(isMicDenied(e) ? L("कृपया माइक की अनुमति दीजिए", "Please allow the mic", "Kripya mic ki permission dijiye")
+        : L("कुछ गड़बड़ हुई, फिर टैप कीजिए", "Something went wrong, tap to retry", "Kuch gadbad hui, phir tap kijiye"));
+    } finally {
+      if (AC) AC.close().catch(() => {});
+    }
     document.documentElement.style.setProperty("--l", "0");
     setPos(0.15); setRec(false); runRef.current = false;
   };

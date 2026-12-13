@@ -1,11 +1,10 @@
 "use client";
-import { getStore, emit, save } from "./store";
+import { getStore, emit, save, toast, dayKey } from "./store";
 import { clamp, stripEmoji } from "./helpers";
 import { demoLines } from "./demoLines";
 import type { Lang } from "./talkflow";
 import { VOICE } from "./voice";
-import { api } from "./api";
-import { dayKey } from "./store";
+import { api, CapError } from "./api";
 
 export type Rec = { blob: Blob; why: string; spoke: boolean; levels: number[]; thr: number; durMs: number };
 
@@ -15,7 +14,16 @@ const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAA
 export function unlockAudio() {
   if (!player) player = new Audio();
   player.src = SILENT; player.play().catch(() => {});
+  // Must happen inside the tap: iOS keeps an AudioContext suspended otherwise, and
+  // the player's output is routed through it once liveAttach runs.
+  liveAttach();
+  if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
 }
+
+export const isMicDenied = (e: unknown) => {
+  const n = e instanceof DOMException ? e.name : "";
+  return n === "NotAllowedError" || n === "NotFoundError" || n === "SecurityError";
+};
 
 export async function getMic() {
   if (micStream && micStream.getTracks().some((t) => t.readyState === "live")) return micStream;
@@ -24,42 +32,48 @@ export async function getMic() {
 }
 
 let AC: AudioContext | null = null;
-export function record(opts: {
+let activeRec: { cancel: () => void } | null = null;
+let recordGen = 0;
+/* Ends the running recording, or one still waiting on the mic permission. Its promise resolves with why === "cancel". */
+export function cancelRecording() { recordGen++; if (activeRec) activeRec.cancel(); }
+
+/* The room's quietest moment during a calibration second. Never below this floor:
+   a first analyser frame can read exactly 0, which would make any noise "strong". */
+const AMBIENT_FLOOR = 0.004;
+export const meterLevel = (lv: number, ambient: number | null) => {
+  const amb = Math.max(ambient ?? 0, AMBIENT_FLOOR);
+  return clamp((lv - amb * 1.3) / Math.max(amb * 2.7, 0.02), 0, 1);
+};
+
+export async function record(opts: {
   vad?: boolean; maxMs?: number; noSpeechMs?: number; fixedMs?: number;
   onLevel?: (rms: number, thr: number, voiced: boolean, el: number) => void;
   onStop?: (c: { stop: () => void; cancel: () => void }) => void;
 } = {}): Promise<Rec> {
   // The person's voice always wins: starting a recording stops Toto mid-sentence.
+  cancelRecording();
   stopSpeaking();
+  const gen = recordGen;
   const { vad = true, maxMs = 32000, noSpeechMs = 12000, fixedMs = 0, onLevel, onStop } = opts;
-  return new Promise(async (resolve, reject) => {
-    let stream: MediaStream;
-    try { stream = await getMic(); } catch (e) { return reject(e); }
-    AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (AC.state === "suspended") AC.resume();
-    const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
-    const buf = new Float32Array(an.fftSize);
-    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
-      (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
-    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const stream = await getMic();
+  if (gen !== recordGen) return { blob: new Blob(), why: "cancel", spoke: false, levels: [], thr: 0, durMs: 0 };
+  AC = AC || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume().catch((e) => console.warn("audio resume failed", e));
+  const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
+    (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  let mr: MediaRecorder;
+  try { mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+  catch (e) { src.disconnect(); throw e; }
+  return new Promise<Rec>((resolve, reject) => {
     const chunks: Blob[] = [];
     mr.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
     const levels: number[] = [];
-    let noise = 0.01, t0 = Date.now(), lastVoice = 0, spoke = false, done = false, iv: ReturnType<typeof setInterval>;
+    let noise = 0.01, lastVoice = 0, spoke = false, done = false;
+    const t0 = Date.now();
     const ctrl = { stop: () => finish("manual"), cancel: () => finish("cancel") };
-    if (onStop) onStop(ctrl);
-    function finish(why: string) {
-      if (done) return; done = true; clearInterval(iv);
-      try { src.disconnect(); } catch { /* ignore */ }
-      mr.onstop = () => {
-        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        const thr = Math.max(0.012, noise * 2.6);
-        resolve({ blob, why, spoke, levels, thr, durMs: Date.now() - t0 });
-      };
-      if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop") as unknown as Event);
-    }
-    mr.start();
-    iv = setInterval(() => {
+    const iv = setInterval(() => {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length), el = Date.now() - t0;
       levels.push(rms);
@@ -75,6 +89,20 @@ export function record(opts: {
       }
       if (el > maxMs) finish("max");
     }, 50);
+    function finish(why: string) {
+      if (done) return; done = true; clearInterval(iv);
+      if (activeRec === ctrl) activeRec = null;
+      try { src.disconnect(); } catch { /* already disconnected */ }
+      mr.onstop = () => {
+        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+        const thr = Math.max(0.012, noise * 2.6);
+        resolve({ blob, why, spoke, levels, thr, durMs: Date.now() - t0 });
+      };
+      if (mr.state !== "inactive") mr.stop(); else mr.onstop(new Event("stop"));
+    }
+    try { mr.start(); } catch (e) { clearInterval(iv); src.disconnect(); reject(e); return; }
+    activeRec = ctrl;
+    if (onStop) onStop(ctrl);
   });
 }
 
@@ -135,10 +163,12 @@ let clipManifestP: Promise<void> | null = null;
 const warmKeep: HTMLAudioElement[] = [];
 export function loadClips(): Promise<void> {
   if (!clipManifestP) {
-    clipManifestP = fetch("/audio/manifest.json")
-      .then((r) => (r.ok ? r.json() : {}))
+    // "no-cache": the manifest changes whenever clips are added, so an older copy
+    // in the browser (it used to be served as immutable) must never win.
+    clipManifestP = fetch("/audio/manifest.json", { cache: "no-cache" })
+      .then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })
       .then((j) => { clipManifest = (j || {}) as Record<string, string>; })
-      .catch(() => { clipManifest = {}; });
+      .catch((e) => { console.warn("clip manifest unavailable, speaking live", e); clipManifestP = null; });
   }
   return clipManifestP;
 }
@@ -169,33 +199,61 @@ export function warmLine(text: string, lang: string) {
   });
 }
 
-export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void) {
+/* Every speak() takes a generation number. stopSpeaking() and any newer speak()
+   advance it, so a line that was cut off never touches the phase or the player
+   again. speak() resolves true only when the line played to the end. */
+let speakGen = 0;
+let endPhase: (() => void) | null = null;
+function haltPlayer() {
+  if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
+}
+
+export async function speak(text: string, lang: string, setPhase: (p: "speaking-wait" | "speaking" | "idle") => void): Promise<boolean> {
   const t = stripEmoji(text); const st = getStore();
-  if (!t || st.S.quiet) return;
+  if (!t || st.S.quiet) return true;
+  haltPlayer();
+  const gen = ++speakGen;
+  const live = () => gen === speakGen;
+  let failed = false;
+  endPhase = () => setPhase("idle");
   setPhase("speaking-wait");
   try {
     if (!player) player = new Audio();
-    liveAttach(); if (actx && actx.state === "suspended") actx.resume();
+    liveAttach();
+    if (actx && actx.state === "suspended") actx.resume().catch((e) => console.warn("audio resume failed", e));
     await loadClips();
+    if (!live()) return false;
     const staticUrl = clipUrl(t, lang);
-    if (staticUrl) {
-      player.src = staticUrl;
-    } else {
+    let src: string;
+    if (staticUrl) src = staticUrl;
+    else {
       const r = await api("speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, lang: lang === "en" ? "en-IN" : "hi-IN", model: VOICE.model, speaker: VOICE.speaker, pace: VOICE.pace }) });
-      if (!r.ok) throw 0; const j = await r.json();
-      player.src = "data:audio/wav;base64," + j.audio;
+      if (!r.ok) throw new Error("speak " + r.status);
+      const j = await r.json();
+      src = "data:audio/wav;base64," + j.audio;
     }
+    if (!live()) return false;
+    player.src = src;
     setPhase("speaking");
     await new Promise<void>((res) => {
       let d = false; const fin = () => { if (!d) { d = true; res(); } };
       player!.onended = fin; player!.onerror = fin;
       player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
     });
-  } catch { /* ignore */ }
+  } catch (e) {
+    failed = true;
+    console.warn("speak failed", e);
+    if (e instanceof CapError && live()) toast(e.message);
+  }
+  if (!live()) return false;
+  endPhase = null;
   setPhase("idle");
+  return !failed;
 }
 
 export function stopSpeaking() {
-  if (player) { player.pause(); player.dispatchEvent(new Event("ended")); }
+  speakGen++;
+  haltPlayer();
+  if (endPhase) { const f = endPhase; endPhase = null; f(); }
 }
 export { emit };

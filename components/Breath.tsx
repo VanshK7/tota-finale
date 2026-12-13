@@ -2,8 +2,8 @@
 import { useToto, persist, buzz } from "@/lib/store";
 import { GAME_TEXT } from "@/lib/gameVoice";
 import { go } from "@/lib/actions";
-import { record, unlockAudio } from "@/lib/audio";
-import { clamp, L } from "@/lib/helpers";
+import { record, unlockAudio, meterLevel } from "@/lib/audio";
+import { L } from "@/lib/helpers";
 import BirdArt, { react } from "./BirdArt";
 import { useEffect, useRef, useState } from "react";
 
@@ -11,15 +11,19 @@ import { useEffect, useRef, useState } from "react";
    The mic listens for the exhale, calibrated to the room's ambient level, and the
    meter follows the breath live. If the mic is blocked or missing, the guided
    circle still runs - tap "Begin without mic". */
+type Label = "idle" | "calibrate" | "in" | "hold" | "out" | "done" | "doneQuiet";
 const STEPS = [
-  { k: "Breathe in", s: 4, scale: 1.35 },
-  { k: "Hold", s: 2, scale: 1.35 },
-  { k: "Breathe out", s: 6, scale: 1 },
+  { k: "in", s: 4, scale: 1.35 },
+  { k: "hold", s: 2, scale: 1.35 },
+  { k: "out", s: 6, scale: 1 },
 ] as const;
-const stepLabel = (k: string) =>
-  k === "Breathe in" ? L("साँस लीजिए", "Breathe in", "Saans lijiye")
-  : k === "Hold" ? L("रोकिए", "Hold", "Rokiye")
-  : k === "Breathe out" ? L("साँस छोड़िए", "Breathe out", "Saans chhodiye")
+const stepLabel = (k: Label) =>
+  k === "in" ? L("साँस लीजिए", "Breathe in", "Saans lijiye")
+  : k === "hold" ? L("रोकिए", "Hold", "Rokiye")
+  : k === "out" ? L("साँस छोड़िए", "Breathe out", "Saans chhodiye")
+  : k === "calibrate" ? L("कमरा सुन रहे हैं", "Listening to your room", "Kamra sun rahe hain")
+  : k === "done" ? L("शाबाश। पाँच शांत साँसें पूरी हुईं।", "Well done. Five calm breaths.", "Shabaash. Paanch shaant saansein poori hui.")
+  : k === "doneQuiet" ? L("शाबाश। पाँच शांत साँसें। तोतो को आवाज़ कम सुनाई दी - अगली बार धीरे और लगातार फूँकिए।", "Well done. Five calm breaths. Toto barely heard you - try a slow, steady whoosh next time.", "Shabaash. Paanch shaant saansein. Toto ko awaaz kam sunai di - agli baar dheere aur lagaatar phoonkiye.")
   : L("शुरू करने के लिए टैप कीजिए", "Tap to begin", "Shuru karne ke liye tap kijiye");
 const CYCLES = 5;
 const TOTAL_S = CYCLES * (4 + 2 + 6);
@@ -28,7 +32,7 @@ const HEAR_P = 0.2;
 export default function Breath({ confetti }: { confetti: () => void }) {
   const { S } = useToto();
   const [running, setRunning] = useState(false);
-  const [label, setLabel] = useState("Tap to begin");
+  const [label, setLabel] = useState<Label>("idle");
   const [count, setCount] = useState("");
   const [scale, setScale] = useState(1);
   const [cycles, setCycles] = useState(0);
@@ -39,7 +43,8 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const stopRef = useRef(false);
   const ambRef = useRef<number | null>(null);
   const hearRef = useRef(0);
-  const stepRef = useRef("");
+  const stepRef = useRef<Label>("idle");
+  const micOkRef = useRef(false);
   const stopRecRef = useRef<(() => void) | null>(null);
 
   const stopRecording = () => { const f = stopRecRef.current as (() => void) | null; if (f) f(); stopRecRef.current = null; };
@@ -49,9 +54,9 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     if (running) return;
     stopRef.current = false; setRunning(true); setDone(false); setCycles(0); setHeard([]); setPct(0); buzz();
     unlockAudio();
-    ambRef.current = null; hearRef.current = 0; stepRef.current = ""; stopRecRef.current = null;
+    ambRef.current = null; hearRef.current = 0; stepRef.current = "idle"; stopRecRef.current = null; micOkRef.current = false;
     if (withMic) {
-      setMicState("listening");
+      setMicState("listening"); micOkRef.current = true;
       record({
         vad: false, fixedMs: (TOTAL_S + 3) * 1000,
         onStop: (c) => { stopRecRef.current = () => c.cancel(); },
@@ -60,16 +65,14 @@ export default function Breath({ confetti }: { confetti: () => void }) {
             ambRef.current = ambRef.current == null ? lv : Math.min(ambRef.current, lv);
             return;
           }
-          const amb = ambRef.current ?? 0.005;
-          const span = Math.max(amb * 2.7, 0.02);
-          const p = clamp((lv - amb * 1.3) / span, 0, 1);
+          const p = meterLevel(lv, ambRef.current);
           setPct(Math.round(p * 100));
-          if (stepRef.current === "Breathe out" && p >= HEAR_P) hearRef.current += 0.05;
+          if (stepRef.current === "out" && p >= HEAR_P) hearRef.current += 0.05;
         },
-      }).catch(() => { setMicState("blocked"); setPct(0); });
+      }).catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
     } else setMicState("off");
 
-    if (withMic) { setLabel("Listening to your room"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
+    if (withMic) { setLabel("calibrate"); for (let i = 0; i < 10 && !stopRef.current; i++) await new Promise((r) => setTimeout(r, 100)); }
 
     let heardCount = 0;
     for (let c = 0; c < CYCLES && !stopRef.current; c++) {
@@ -88,16 +91,15 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       setHeard((h) => [...h, wasHeard]);
       setCycles((x) => x + 1);
     }
-    stepRef.current = "";
+    stepRef.current = "idle";
     stopRecording();
+    setCount(""); setScale(1); setPct(0);
     if (!stopRef.current) {
       S.today.breath = true; persist();
-      setDone(true); setCount(""); setScale(1); setPct(0);
-      setLabel(withMic && micState === "listening" && heardCount === 0
-        ? "Well done. Five calm breaths. Toto barely heard you - try a slow, steady whoosh next time."
-        : "Well done. Five calm breaths.");
+      setDone(true);
+      setLabel(micOkRef.current && heardCount === 0 ? "doneQuiet" : "done");
       confetti(); buzz(20);
-    }
+    } else setLabel("idle");
     setRunning(false);
   };
 
@@ -108,7 +110,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       <div className="sub">{L(GAME_TEXT.breath.hi, GAME_TEXT.breath.en, GAME_TEXT.breath.hinglish)}</div>
       <div className="card center">
         <div className="breathstage">
-          <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "Hold" ? 0.3 : label === "Breathe in" ? 4 : 6}s ease-in-out` }}>
+          <div className="breathcircle" style={{ transform: `scale(${scale})`, transition: `transform ${label === "hold" ? 0.3 : label === "in" ? 4 : 6}s ease-in-out` }}>
             <BirdArt pose={done ? "proud" : "sleeping"} state={done ? "happy" : "sleeping"} width={120} />
           </div>
         </div>
