@@ -48,6 +48,7 @@ export default function Breath({ confetti }: { confetti: () => void }) {
   const micOkRef = useRef(false);
   const stopRecRef = useRef<(() => void) | null>(null);
   const longestRef = useRef(0);
+  const finishRecRef = useRef<(() => void) | null>(null);
   const runRef = useRef(false);
   const readyRef = useRef(false);
 
@@ -63,8 +64,8 @@ export default function Breath({ confetti }: { confetti: () => void }) {
     if (withMic) {
       setMicState("listening"); micOkRef.current = true;
       record({
-        raw: true, vad: false, fixedMs: (TOTAL_S + 3) * 1000,
-        onStop: (c) => { stopRecRef.current = () => c.cancel(); },
+        raw: true, vad: false, fixedMs: (TOTAL_S + 3) * 1000, tag: { kind: "breath" },
+        onStop: (c) => { stopRecRef.current = () => c.cancel(); finishRecRef.current = () => c.stop(); },
         onLevel: (lv, _t, _v, el) => {
           readyRef.current = true;
           if (el < 1000) { // calibration second
@@ -75,7 +76,8 @@ export default function Breath({ confetti }: { confetti: () => void }) {
           setPct(Math.round(p * 100));
           if (stepRef.current === "out" && p >= HEAR_P) hearRef.current += 0.05;
         },
-      }).catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
+      }).then((r) => r.annotate?.({ note: "Longest out-breath heard " + longestRef.current.toFixed(1) + " s" }))
+        .catch((e) => { console.warn("breathing mic failed", e); micOkRef.current = false; setMicState("blocked"); setPct(0); });
     } else setMicState("off");
 
     if (withMic) {
@@ -105,6 +107,9 @@ export default function Breath({ confetti }: { confetti: () => void }) {
       setCycles((x) => x + 1);
     }
     stepRef.current = "idle";
+    /* A round that ran to the end stops the recording as finished, so it reaches the therapist; Stop and Back cancel it. */
+    if (!stopRef.current) finishRecRef.current?.();
+    finishRecRef.current = null;
     stopRecording();
     setCount(""); setScale(1); setPct(0);
     if (!stopRef.current) {

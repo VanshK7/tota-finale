@@ -46,7 +46,11 @@ export default function Landing() {
         <button className="btn green big" data-act="begin" style={{ minWidth: 230 }} onClick={() => begin(name)}>
           {L("शुरू करें", "Begin")} &rarr;
         </button>
-        <p className="fine" style={{ maxWidth: 320 }}>Your voice is sent to be understood. Toto keeps short notes, not recordings.</p>
+        <p className="fine" style={{ maxWidth: 320 }}>{L(
+          "आपकी आवाज़ समझने के लिए भेजी जाती है। रिकॉर्डिंग सँभालकर रखी जाती हैं, ताकि आपके थेरेपिस्ट उन्हें सुन सकें।",
+          "Your voice is sent to be understood. Your recordings are kept so your therapist can listen to them.",
+          "Aapki awaaz samajhne ke liye bheji jaati hai. Recordings sambhal ke rakhi jaati hain, taaki aapke therapist unhe sun saken.",
+        )}</p>
       </div>
     </div>
   );

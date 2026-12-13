@@ -325,6 +325,7 @@ export async function talk() {
   try {
     setPhase("listening");
     const rec = await record({
+      tag: { kind: "talk" },
       onStop: (c) => { st.ui.stopCtl = c; },
       onLevel: (r) => { const m = document.getElementById("mic"); if (m) m.style.setProperty("--l", (1 + clamp(r * 9, 0, 0.35)).toFixed(2)); document.documentElement.style.setProperty("--l", clamp(r * 9, 0, 1).toFixed(3)); },
     });
@@ -341,7 +342,9 @@ export async function talk() {
       heard = (res && res.text) || "";
       const words = normT(heard).split(" ").filter(Boolean).length;
       const m = measures(rec, words); saveSession(m, { src: "talk" });
+      rec.annotate?.({ heard });
     } catch (e) {
+      rec.annotate?.({});
       console.warn("listen failed, continuing the flow without a transcript", e);
       if (e instanceof CapError) toast(e.message);
     }

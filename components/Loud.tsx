@@ -36,7 +36,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
     strongRef.current = 0; lastRef.current = 0; ambRef.current = null;
     try {
       const r = await record({
-        raw: true,
+        raw: true, tag: { kind: "loud" },
         vad: false, fixedMs: 16000,
         onLevel: (lv, _thr, _v, el) => {
           if (el < 1000) { // calibration second: measure the room, not the player
@@ -60,6 +60,7 @@ export default function Loud({ confetti }: { confetti: () => void }) {
       if (r.why === "cancel") { document.documentElement.style.setProperty("--l", "0"); setPct(0); setRec(false); runRef.current = false; return; }
       const secs = Math.round((strongRef.current / 1000) * 10) / 10;
       if (secs > (S.loudBest || 0)) S.loudBest = secs;
+      r.annotate?.({ note: "Strong voice for " + secs.toFixed(1) + " s of 15" });
       S.today.loud = true; persist();
       saveSession(measures(r, 0), { src: "loud" });
       setRes({ secs });
