@@ -238,7 +238,11 @@ export async function speak(text: string, lang: string, setPhase: (p: "speaking-
     await new Promise<void>((res) => {
       let d = false; const fin = () => { if (!d) { d = true; res(); } };
       player!.onended = fin; player!.onerror = fin;
-      player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch(fin);
+      player!.play().then(() => setTimeout(fin, ((isFinite(player!.duration) && player!.duration) || 8) * 1000 + 2500)).catch((e) => {
+        console.warn("playback blocked", e);
+        if (live()) toast(e instanceof DOMException && e.name === "NotAllowedError" ? "Your browser blocked Toto's voice. Tap the page once, then try again." : "Toto's voice could not play. Check the sound on this device.");
+        fin();
+      });
     });
   } catch (e) {
     failed = true;
